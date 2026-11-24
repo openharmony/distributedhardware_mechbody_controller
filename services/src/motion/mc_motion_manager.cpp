@@ -192,17 +192,46 @@ bool CheckRotatePointParam(EulerAngles rotateDegree)
     return true;
 }
 
+RotationAxesStatus MotionManager::ParseLimitStatus(uint8_t limitStatus)
+{
+    auto parseLimit = [](uint8_t val) {
+        if (val == AXIS_LIMIT_POS_VALUE) {
+            return RotationAxisLimited::POS_LIMITED;
+        } else if (val == AXIS_LIMIT_NEG_VALUE) {
+            return RotationAxisLimited::NEG_LIMITED;
+        }
+        return RotationAxisLimited::NOT_LIMITED;
+    };
+    RotationAxesStatus status;
+    status.yawLimited = parseLimit((limitStatus >> BIT_OFFSET_0) & BIT_3);
+    status.rollLimited = parseLimit((limitStatus >> BIT_OFFSET_2) & BIT_3);
+    status.pitchLimited = parseLimit((limitStatus >> BIT_OFFSET_4) & BIT_3);
+    return status;
+}
+
 void MotionManager::MechAttitudeNotify(const std::shared_ptr<CommonRegisterMechPositionInfoCmd> &cmd)
 {
     HILOGD("Received gimbal attitude change event.");
     CHECK_POINTER_RETURN(cmd, "cmd");
     EulerAngles position = cmd->GetPosition();
-    RotationAxesStatus status = status_;
     {
         std::unique_lock <std::mutex> lock(deviceStatusMutex_);
         if (deviceStatus_->eulerAngles != position) {
             HILOGI("New position: %{public}s", position.ToString().c_str());
             deviceStatus_->eulerAngles = position;
+        }
+    }
+    if (protocolVer_ >= 0x02) {
+        RotationAxesStatus limitInfo = ParseLimitStatus(
+            static_cast<NormalRegisterMechPositionInfoCmd*>(cmd.get())->GetLimitStatus());
+        HILOGI("limit info: %{public}s", limitInfo.ToString().c_str());
+        std::unique_lock<std::mutex> lock(deviceStatusMutex_);
+        if (limitInfo.IsChange(deviceStatus_->rotationAxesStatus)) {
+            deviceStatus_->rotationAxesStatus.yawLimited = limitInfo.yawLimited;
+            deviceStatus_->rotationAxesStatus.rollLimited = limitInfo.rollLimited;
+            deviceStatus_->rotationAxesStatus.pitchLimited = limitInfo.pitchLimited;
+            MechBodyControllerService::GetInstance().OnRotationAxesStatusChange(mechId_,
+                deviceStatus_->rotationAxesStatus);
         }
     }
     HILOGD("notify end");
@@ -319,12 +348,40 @@ void MotionManager::MechButtonEventNotify(const std::shared_ptr<CommonRegisterMe
     }
 }
 
+RotationAxesStatus MotionManager::GetEnabledStatusFromMechMode(MechMode mode)
+{
+    RotationAxesStatus status{};
+    // roll is not enable now, it will be available in the future
+    switch (mode) {
+        case MechMode::FOLLOW:
+        case MechMode::FPV:
+        case MechMode::ROLL:
+            status.yawEnabled = true;
+            status.rollEnabled = false;
+            status.pitchEnabled = true;
+            break;
+        case MechMode::PITCH_FREE:
+            status.yawEnabled = true;
+            status.rollEnabled = false;
+            status.pitchEnabled = false;
+            break;
+        case MechMode::FREE:
+            status.yawEnabled = false;
+            status.rollEnabled = false;
+            status.pitchEnabled = false;
+            break;
+        default:
+            break;
+    }
+    return status;
+}
+
 void MotionManager::MechParamNotify(const std::shared_ptr<CommonRegisterMechStateInfoCmd> &cmd)
 {
     HILOGD("Received gimbal param change event.");
     CHECK_POINTER_RETURN(cmd, "cmd");
     MechStateInfo info = cmd->GetInfo();
-    RotationAxesStatus status{};
+    RotationAxesStatus status = GetEnabledStatusFromMechMode(info.mechMode);
     {
         std::unique_lock <std::mutex> lock(deviceStatusMutex_);
         if (deviceStatus_->stateInfo == info) {
@@ -336,32 +393,9 @@ void MotionManager::MechParamNotify(const std::shared_ptr<CommonRegisterMechStat
             static_cast<AttachmentStateMap>(info.isPhoneOn)) {
             HandleMechPlacementChange(info.isPhoneOn);
         }
-        // roll is not enable now, it will be available in the future
-        switch (info.mechMode) {
-            case MechMode::FOLLOW:
-                status.yawEnabled = true;
-                status.rollEnabled = false;
-                status.pitchEnabled = true;
-                break;
-            case MechMode::PITCH_FREE:
-                status.yawEnabled = true;
-                status.rollEnabled = false;
-                status.pitchEnabled = false;
-                break;
-            case MechMode::FPV:
-            case MechMode::ROLL:
-                status.yawEnabled = true;
-                status.rollEnabled = false;
-                status.pitchEnabled = true;
-                break;
-            case MechMode::FREE:
-                status.yawEnabled = false;
-                status.rollEnabled = false;
-                status.pitchEnabled = false;
-                break;
-            default:
-                break;
-        }
+        status.yawLimited = deviceStatus_->rotationAxesStatus.yawLimited;
+        status.rollLimited = deviceStatus_->rotationAxesStatus.rollLimited;
+        status.pitchLimited = deviceStatus_->rotationAxesStatus.pitchLimited;
         if (deviceStatus_->rotationAxesStatus == status) {
             return;
         }
@@ -403,6 +437,9 @@ void MotionManager::MechGenericEventNotify(const std::shared_ptr<NormalRegisterM
         status.yawEnabled = !bool(info.yawDisable);
         status.rollEnabled = !bool(info.rollDisable);
         status.pitchEnabled = !bool(info.pitchDisable);
+        status.yawLimited = deviceStatus_->rotationAxesStatus.yawLimited;
+        status.rollLimited = deviceStatus_->rotationAxesStatus.rollLimited;
+        status.pitchLimited = deviceStatus_->rotationAxesStatus.pitchLimited;
         if (deviceStatus_->rotationAxesStatus == status) {
             return;
         }
@@ -1674,7 +1711,7 @@ int32_t MotionManager::Rotate(std::shared_ptr<RotateParam> rotateParam,
 std::shared_ptr<CommandBase> MotionManager::ExecuteRotateCommand(const RotateParam &param, uint8_t taskId)
 {
     std::shared_ptr<CommandBase> rotationCmd;
-    if (protocolVer_ == 0x02) {
+    if (protocolVer_ >= 0x02) {
         RotateToLocationParam rotateToLocationParam = GenerateRotateToLocationParam(param);
         rotateToLocationParam.taskId = taskId;
         rotationCmd = factory.CreateSetMechRotationToLocationCmd(rotateToLocationParam);
@@ -1688,11 +1725,22 @@ std::shared_ptr<CommandBase> MotionManager::ExecuteRotateCommand(const RotatePar
     }
     rotationCmd->SetResponseCallback([this, taskId, rotationCmd]() {
         HILOGI("Rotate command completed, taskId=%{public}d", taskId);
+        if (protocolVer_ >= 0x02) {
+            RotationAxesStatus limitInfo =
+                static_cast<NormalSetMechRotationToLocationCmd*>(rotationCmd.get())->GetRotationAxesStatus();
+            HILOGI("Rotate callback. limit info: %{public}s", limitInfo.ToString().c_str());
+            if (limitInfo.yawLimited != RotationAxisLimited::NOT_LIMITED ||
+                limitInfo.rollLimited != RotationAxisLimited::NOT_LIMITED ||
+                limitInfo.pitchLimited != RotationAxisLimited::NOT_LIMITED) {
+                HILOGI("Rotate callback. Notify limited");
+                MechBodyControllerService::GetInstance().OnRotationAxesStatusChange(mechId_, limitInfo);
+            }
+        }
         std::unique_lock<std::mutex> lock(seqCallbackMutex_);
         auto it = seqCallbacks_.find(taskId);
         if (it != seqCallbacks_.end()) {
             uint8_t cmdResult = 0;
-            if (protocolVer_ == 0x02) {
+            if (protocolVer_ >= 0x02) {
                 cmdResult = static_cast<NormalSetMechRotationToLocationCmd*>(rotationCmd.get())->GetResult();
             } else {
                 cmdResult = static_cast<SetMechRotationCmd*>(rotationCmd.get())->GetResult();
@@ -2139,7 +2187,7 @@ std::shared_ptr<CommandBase> MotionManager::CreateDoActionCommand(ActionType act
         HILOGI("actionType is LANDSCAPE_PORTRAIT_SWITCH, protocolVer_: 0x%{public}x", protocolVer_);
         if (protocolVer_ == 0x01) {
             command = factory.CreateSetMechMotionControlCmd01(ControlCommand::GO_CENTER);
-        } else if (protocolVer_ == 0x02) {
+        } else if (protocolVer_ >= 0x02) {
             command = factory.CreateSetMechMotionControlCmd(ControlCommand::HORIZONTALLY_SWITCH);
         } else {
             command = factory.CreateWheelSetMechSceneControlCmd(actionType);
@@ -2270,6 +2318,18 @@ void MotionManager::RegisterDoActionCallback(uint8_t taskId, uint32_t tokenId, s
     });
 }
 
+void MotionManager::NotifyRotationLimitChange(const RotationAxesStatus& limitInfo)
+{
+    HILOGI("limit info: %{public}s", limitInfo.ToString().c_str());
+    if (limitInfo.yawLimited == RotationAxisLimited::NOT_LIMITED &&
+        limitInfo.rollLimited == RotationAxisLimited::NOT_LIMITED &&
+        limitInfo.pitchLimited == RotationAxisLimited::NOT_LIMITED) {
+        return;
+    }
+    HILOGI("Notify limited");
+    MechBodyControllerService::GetInstance().OnRotationAxesStatusChange(mechId_, limitInfo);
+}
+
 void MotionManager::HandleDoActionResponse(uint8_t taskId, ActionType actionType,
     std::shared_ptr<CommandBase> command)
 {
@@ -2286,7 +2346,7 @@ void MotionManager::HandleDoActionResponse(uint8_t taskId, ActionType actionType
 
     ExecResult result;
     if (actionType == ActionType::LANDSCAPE_PORTRAIT_SWITCH &&
-        (protocolVer_ == 0x01 || protocolVer_ == 0x02)) {
+        (protocolVer_ == 0x01 || protocolVer_ >= 0x02)) {
         result = ExtractMotionControlResult(command);
     } else if (actionType == ActionType::NOD || actionType == ActionType::HEAD_SHAKE) {
         result = ExtractRotationTraceResult(command);
@@ -2461,14 +2521,11 @@ int32_t MotionManager::RotateBySpeedV1(std::shared_ptr<RotateBySpeedParam> rotat
         RotationAxesStatus limitInfo = static_cast<CommonSetMechRotationBySpeedCmd*>(rotationBySpeedCmd.get())
             ->GetRotationAxesStatus();
         HILOGI("Rotate By Speed callback. limit info: %{public}s", limitInfo.ToString().c_str());
-        if (limitInfo.IsChange(this->deviceStatus_->rotationAxesStatus)) {
+        if (limitInfo.yawLimited != RotationAxisLimited::NOT_LIMITED ||
+            limitInfo.rollLimited != RotationAxisLimited::NOT_LIMITED ||
+            limitInfo.pitchLimited != RotationAxisLimited::NOT_LIMITED) {
             HILOGI("Rotate By Speed callback. Notify limited");
-            std::unique_lock <std::mutex> lock(deviceStatusMutex_);
-            this->deviceStatus_->rotationAxesStatus.yawLimited = limitInfo.yawLimited;
-            this->deviceStatus_->rotationAxesStatus.rollLimited = limitInfo.rollLimited;
-            this->deviceStatus_->rotationAxesStatus.pitchLimited = limitInfo.pitchLimited;
-            MechBodyControllerService::GetInstance().OnRotationAxesStatusChange(this->mechId_,
-                this->deviceStatus_->rotationAxesStatus);
+            MechBodyControllerService::GetInstance().OnRotationAxesStatusChange(this->mechId_, limitInfo);
         }
     };
     rotationBySpeedCmd->SetResponseCallback(rotateBySpeedCallback);
@@ -2536,16 +2593,7 @@ std::shared_ptr<CommonSetMechRotationBySpeedCmd> MotionManager::CreateAndSendRot
     auto limitCallback = [rotationBySpeedCmd, this]() {
         RotationAxesStatus limitInfo = static_cast<CommonSetMechRotationBySpeedCmd*>(rotationBySpeedCmd.get())
             ->GetRotationAxesStatus();
-        HILOGI("Rotate By Speed callback. limit info: %{public}s", limitInfo.ToString().c_str());
-        if (limitInfo.IsChange(this->deviceStatus_->rotationAxesStatus)) {
-            HILOGI("Rotate By Speed callback. Notify limited");
-            std::unique_lock <std::mutex> lock(deviceStatusMutex_);
-            this->deviceStatus_->rotationAxesStatus.yawLimited = limitInfo.yawLimited;
-            this->deviceStatus_->rotationAxesStatus.rollLimited = limitInfo.rollLimited;
-            this->deviceStatus_->rotationAxesStatus.pitchLimited = limitInfo.pitchLimited;
-            MechBodyControllerService::GetInstance().OnRotationAxesStatusChange(this->mechId_,
-                this->deviceStatus_->rotationAxesStatus);
-        }
+        this->NotifyRotationLimitChange(limitInfo);
     };
     auto completionCallback = [this, responseTaskId, rotationBySpeedCmd]() {
         std::unique_lock<std::mutex> lock(seqCallbackMutex_);
@@ -3259,7 +3307,7 @@ int32_t MotionManager::IsSupportAction(uint32_t tokenId, ActionType actionType, 
         HILOGI("actionType is LANDSCAPE_PORTRAIT_SWITCH, protocolVer_: 0x%{public}x", protocolVer_);
         if (protocolVer_ == 0x01) {
             isSupport = true;
-        } else if (protocolVer_ == 0x02) {
+        } else if (protocolVer_ >= 0x02) {
             isSupport = deviceCapabilityInfo_.switchAble;
         } else {
             isSupport = isSupportMoveCapability(actionType);
