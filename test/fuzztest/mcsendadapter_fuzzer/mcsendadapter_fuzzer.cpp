@@ -33,6 +33,12 @@ namespace {
     const uint32_t MAX_DATA_SIZE = 4096;
     constexpr int32_t MAX_SEND_CMD_DELAY_MS = 1000;
 
+    std::shared_ptr<TransportSendAdapter> GetSendAdapter()
+    {
+        static auto holder = new std::shared_ptr<TransportSendAdapter>(std::make_shared<TransportSendAdapter>());
+        return *holder;
+    }
+
     static void FuzzSendCommandBasic(FuzzedDataProvider& provider)
     {
         if (provider.remaining_bytes() < 1) {
@@ -43,8 +49,7 @@ namespace {
 
         if (useNullCmd) {
             std::shared_ptr<CommandBase> nullCmd = nullptr;
-            TransportSendAdapter adapter;
-            adapter.SendCommand(nullCmd, delayMs);
+            GetSendAdapter()->SendCommand(nullCmd, delayMs);
             return;
         }
 
@@ -56,8 +61,7 @@ namespace {
         cmd->SetRetryTimes(provider.ConsumeIntegralInRange<int32_t>(0, rangeMax));
         cmd->SetTimestamp(provider.ConsumeIntegral<int64_t>());
 
-        TransportSendAdapter adapter;
-        adapter.SendCommand(cmd, delayMs);
+        GetSendAdapter()->SendCommand(cmd, delayMs);
     }
 
     static void FuzzSendCommandWithResponse(FuzzedDataProvider& provider)
@@ -74,8 +78,7 @@ namespace {
         cmd->SetTimestamp(provider.ConsumeIntegral<int64_t>());
 
         int32_t delayMs = provider.ConsumeIntegralInRange<int32_t>(0, MAX_SEND_CMD_DELAY_MS);
-        TransportSendAdapter adapter;
-        adapter.SendCommand(cmd, delayMs);
+        GetSendAdapter()->SendCommand(cmd, delayMs);
     }
 
     static void FuzzDiscardExpiredData(FuzzedDataProvider& provider)
@@ -86,8 +89,7 @@ namespace {
         auto cmd = std::make_shared<MockCommand>();
         cmd->SetTimestamp(provider.ConsumeIntegral<int64_t>());
 
-        TransportSendAdapter adapter;
-        adapter.DiscardExpiredData(cmd);
+        GetSendAdapter()->DiscardExpiredData(cmd);
     }
 
     static void FuzzOnReceive(FuzzedDataProvider& provider)
@@ -106,8 +108,7 @@ namespace {
             dataBuffer->SetRange(0, bufferSize);
         }
 
-        TransportSendAdapter adapter;
-        adapter.OnReceive(isAck, seqNo, dataBuffer);
+        GetSendAdapter()->OnReceive(isAck, seqNo, dataBuffer);
     }
 
     static void FuzzBleReceiveListenerOnReceive(FuzzedDataProvider& provider)
@@ -118,12 +119,13 @@ namespace {
         bool useNullData = provider.ConsumeBool();
         uint32_t dataLen = provider.ConsumeIntegralInRange<uint32_t>(1, MAX_DATA_SIZE);
 
-        std::shared_ptr<TransportSendAdapter> sendAdapter = std::make_shared<TransportSendAdapter>();
+        std::shared_ptr<TransportSendAdapter> sendAdapter = GetSendAdapter();
         sendAdapter->RegisterBluetoothListener();
         BleReceviceListenerImpl listener(sendAdapter);
 
         if (useNullData) {
             listener.OnReceive(nullptr, dataLen);
+            sendAdapter->UnRegisterBluetoothListener();
             return;
         }
 

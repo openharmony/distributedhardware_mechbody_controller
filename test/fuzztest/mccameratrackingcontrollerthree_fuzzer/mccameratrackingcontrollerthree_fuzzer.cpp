@@ -23,7 +23,6 @@
 #include "mc_connect_manager.h"
 #include "mock_transport_send_adapter.h"
 #include <memory>
-#include <cstdlib>
 #include <iremote_object.h>
 
 using namespace OHOS;
@@ -38,14 +37,6 @@ constexpr int32_t TEST_MECH_ID = 1;
 McCameraTrackingController* g_cameraTrackingController = nullptr;
 std::shared_ptr<MotionManager> g_motionManager = nullptr;
 std::shared_ptr<MockTransportSendAdapter> g_mockAdapter = nullptr;
-
-void CleanupCameraTrackingController()
-{
-    if (g_cameraTrackingController != nullptr) {
-        g_cameraTrackingController->UnInit();
-        g_cameraTrackingController = nullptr;
-    }
-}
 
 void InitCameraTrackingController()
 {
