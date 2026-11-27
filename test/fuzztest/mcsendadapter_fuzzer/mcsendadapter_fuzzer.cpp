@@ -33,9 +33,10 @@ namespace {
     const uint32_t MAX_DATA_SIZE = 4096;
     constexpr int32_t MAX_SEND_CMD_DELAY_MS = 1000;
 
-    std::shared_ptr<TransportSendAdapter> GetSendAdapter()
+    std::shared_ptr<TransportSendAdapter>& GetSendAdapter()
     {
-        static auto holder = new std::shared_ptr<TransportSendAdapter>(std::make_shared<TransportSendAdapter>());
+        static auto holder = std::make_unique<std::shared_ptr<TransportSendAdapter>>(
+            std::make_shared<TransportSendAdapter>()).release();
         return *holder;
     }
 
