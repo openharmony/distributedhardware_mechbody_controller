@@ -86,10 +86,11 @@ void WheelGetMechMovementCapabilityCmd::OnDataReceive(uint8_t *data, size_t leng
         HILOGE("Invalid input data");
         return;
     }
+    constexpr uint8_t lenMax = 32;
     constexpr size_t SEGMENT_HEADER_SIZE = sizeof(uint32_t) + sizeof(uint8_t);
     uint8_t segNum = data[0];
     size_t offset = 1;
-    if (segNum > 32) {
+    if (segNum > lenMax) {
         HILOGE("Invalid segNum: %{public}u", segNum);
         return;
     }
@@ -106,7 +107,7 @@ void WheelGetMechMovementCapabilityCmd::OnDataReceive(uint8_t *data, size_t leng
         offset += sizeof(uint32_t);
         uint8_t len = data[offset];
         offset++;
-        if (len > 32) {
+        if (len > lenMax) {
             HILOGE("Invalid len: %{public}u", len);
             return;
         }
