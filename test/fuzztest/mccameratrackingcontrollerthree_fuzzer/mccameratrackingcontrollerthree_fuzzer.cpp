@@ -153,16 +153,6 @@ void FuzzUpdateCurrentCameraInfo(const uint8_t *data, size_t size)
 
 } // namespace
 
-namespace {
-struct ControllerCleaner {
-    ~ControllerCleaner()
-    {
-        CleanupCameraTrackingController();
-    }
-};
-const ControllerCleaner CONTROLLER_CLEANER;
-} // namespace
-
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzSearchTarget(data, size);

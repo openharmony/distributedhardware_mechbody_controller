@@ -96,16 +96,6 @@ void FuzzSearchTargetRotateFinish(FuzzedDataProvider &provider)
 }
 } // namespace
 
-namespace {
-struct ControllerCleaner {
-    ~ControllerCleaner()
-    {
-        CleanupCameraTrackingController();
-    }
-};
-const ControllerCleaner CONTROLLER_CLEANER;
-} // namespace
-
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     if ((data == nullptr) || (size == 0)) {
