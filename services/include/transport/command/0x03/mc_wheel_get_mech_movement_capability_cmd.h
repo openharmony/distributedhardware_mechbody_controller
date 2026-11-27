@@ -38,7 +38,7 @@ public:
     uint8_t GetResult() const;
     void SetCapability(uint32_t cap);
     void SetCapabilityBitValue(uint32_t start, uint8_t value, uint8_t index);
-    void OnDataReceive(uint8_t *data);
+    void OnDataReceive(uint8_t *data, size_t length);
 private:
     uint8_t result_ = 0;
 };
