@@ -19,7 +19,6 @@
 #include "mechbody_controller_service.h"
 #include "mechbody_controller_types.h"
 #include "mechbody_controller_enums.h"
-#include <cstdlib>
 #include <memory>
 #include <mutex>
 
@@ -35,15 +34,6 @@ constexpr int32_t MAX_MOBILE_ROTATION = 270;
 
 McCameraTrackingController* g_cameraTrackingController = nullptr;
 std::once_flag g_initOnceFlag;
-bool g_initialized = false;
-
-void CleanupCameraTrackingController()
-{
-    if (g_cameraTrackingController != nullptr && g_initialized) {
-        g_cameraTrackingController->UnInit();
-        g_initialized = false;
-    }
-}
 
 void InitCameraTrackingController()
 {
@@ -52,7 +42,6 @@ void InitCameraTrackingController()
     }
     std::call_once(g_initOnceFlag, []() {
         g_cameraTrackingController->Init();
-        g_initialized = true;
     });
 }
 
@@ -105,16 +94,6 @@ void FuzzSearchTargetRotateFinish(FuzzedDataProvider &provider)
     std::string cmdId = provider.ConsumeRandomLengthString(64);
     g_cameraTrackingController->SearchTargetRotateFinish(cmdId);
 }
-} // namespace
-
-namespace {
-struct ControllerCleaner {
-    ~ControllerCleaner()
-    {
-        CleanupCameraTrackingController();
-    }
-};
-const ControllerCleaner CONTROLLER_CLEANER;
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)

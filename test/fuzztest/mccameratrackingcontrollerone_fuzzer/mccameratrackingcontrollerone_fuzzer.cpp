@@ -19,7 +19,6 @@
 #include "mechbody_controller_service.h"
 #include "mechbody_controller_types.h"
 #include "mechbody_controller_enums.h"
-#include <cstdlib>
 #include <memory>
 #include <mutex>
 #include <iremote_object.h>
@@ -39,15 +38,6 @@ constexpr int32_t MAX_LAYOUT_TYPE = 2;
 
 McCameraTrackingController* g_cameraTrackingController = nullptr;
 std::once_flag g_initOnceFlag;
-bool g_initialized = false;
-
-void CleanupCameraTrackingController()
-{
-    if (g_cameraTrackingController != nullptr && g_initialized) {
-        g_cameraTrackingController->UnInit();
-        g_initialized = false;
-    }
-}
 
 void InitCameraTrackingController()
 {
@@ -63,7 +53,6 @@ void FuzzInit(const uint8_t *data, size_t size)
     (void)provider.ConsumeIntegralInRange<uint32_t>(MIN_INIT_COUNT, MAX_INIT_COUNT);
     std::call_once(g_initOnceFlag, []() {
         g_cameraTrackingController->Init();
-        g_initialized = true;
     });
 }
 
@@ -144,16 +133,6 @@ void FuzzUserIdChangeCallback(const uint8_t *data, size_t size)
         g_cameraTrackingController->UserIdChangeCallback();
     }
 }
-} // namespace
-
-namespace {
-struct ControllerCleaner {
-    ~ControllerCleaner()
-    {
-        CleanupCameraTrackingController();
-    }
-};
-const ControllerCleaner CONTROLLER_CLEANER;
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
