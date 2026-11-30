@@ -1531,16 +1531,16 @@ bool BleSendManager::HasBluetoothServiceStoped()
 
 int32_t BleSendManager::MechbodyGattcWriteCharacteristic(uint8_t *data, uint32_t dataLen)
 {
-    HILOGI("WriteCharacteristic start");
+    HILOGD("WriteCharacteristic start");
     int32_t result = -1;
     if (data == nullptr || dataLen <= BUF_MIN_LEN) {
         HILOGE("data is nullptr or len is not enough");
         return MECHBODY_GATT_INVALID_PARAM;
     }
-    std::shared_ptr<OHOS::Bluetooth::GattClient> client = nullptr;
     uint16_t handle;
     int32_t permissions;
     int32_t properties;
+    std::shared_ptr<OHOS::Bluetooth::GattClient> client = nullptr;
     {
         std::lock_guard<std::mutex> lock(handleMutex_);
         client = gattClient_;
@@ -1560,12 +1560,10 @@ int32_t BleSendManager::MechbodyGattcWriteCharacteristic(uint8_t *data, uint32_t
         handle, permissions, properties);
     wrCharacteristic.SetValue(data, dataLen);
     wrCharacteristic.SetWriteType(GattCharacteristic::WriteType::NO_RESPONSE);
-    HILOGI("Mech writeC");
-    uint64_t beginTime = GetTimeStampMs();
+    HILOGD("Mech writeC");
     result = client->WriteCharacteristic(wrCharacteristic);
-    uint64_t endTime = GetTimeStampMs();
-    HILOGI("Mech writeC, result = %{public}d handle: %{public}d dataLen: %{public}d, castTime:%{public}s \n", \
-        result, handle, dataLen, std::to_string(endTime - beginTime).c_str());
+    HILOGD("Mech writeC, result = %{public}d handle: %{public}d dataLen: %{public}d \n", \
+        result, handle, dataLen);
     return result;
 }
 
