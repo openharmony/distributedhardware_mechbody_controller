@@ -112,6 +112,7 @@ void HisyseventUtils::DoReportMechkitControlStatisticEvent(MechkitControlInfo co
         "CONNECT_CODE", controlInfo.connectCode,
         "CMD_WORD", controlInfo.cmdWord,
         "ERROR_CODE", controlInfo.errorCode,
+        "CAMERA_STATUS", controlInfo.cameraStatus,
         "ORG_PKG", PNAMEID_PARAM_VALUE,
         "BIZ_SCENE", 1,
         "BIZ_STAGE", 1,
