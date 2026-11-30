@@ -176,7 +176,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
 {
     WheelGetMechMovementCapabilityCmd cmd;
     uint8_t data[] = {33}; // segNum = 33 > 32
-    cmd.OnDataReceive(data);
+    cmd.OnDataReceive(data, sizeof(data));
     // Should return early without processing, g_capabilityInfo should remain 0
     EXPECT_EQ(g_capabilityInfo[0], 0u);
 }
@@ -191,7 +191,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     WheelGetMechMovementCapabilityCmd cmd;
     // segNum=1, start=0x00000000, len=33 (> 32, invalid)
     uint8_t data[] = {1, 0x00, 0x00, 0x00, 0x00, 33};
-    cmd.OnDataReceive(data);
+    cmd.OnDataReceive(data, sizeof(data));
     // Should return early due to len > 32
     EXPECT_EQ(g_capabilityInfo[0], 0u);
 }
@@ -205,7 +205,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
 {
     WheelGetMechMovementCapabilityCmd cmd;
     uint8_t data[] = {0}; // segNum = 0
-    cmd.OnDataReceive(data);
+    cmd.OnDataReceive(data, sizeof(data));
     // Should set HEAD_UP(3), HEAD_DOWN(7), NOD(9), HEAD_SHAKE(10)
     EXPECT_TRUE(g_capabilityInfo[0] & (1u << 3));  // HEAD_UP
     EXPECT_TRUE(g_capabilityInfo[0] & (1u << 7));  // HEAD_DOWN
@@ -223,7 +223,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     WheelGetMechMovementCapabilityCmd cmd;
     // segNum=1, start=0x00000000, len=1, one byte=0xFF (all 8 bits set)
     uint8_t data[] = {1, 0x00, 0x00, 0x00, 0x00, 1, 0xFF};
-    cmd.OnDataReceive(data);
+    cmd.OnDataReceive(data, sizeof(data));
     // Bits 0-7 should be set from segment, plus HEAD_UP(3), HEAD_DOWN(7), NOD(9), HEAD_SHAKE(10)
     // 0xFF at start=0, index=0 sets bits 0-7
     EXPECT_EQ(g_capabilityInfo[0], 0xFFu | (1u << 3) | (1u << 7) | (1u << 9) | (1u << 10));
@@ -246,7 +246,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
         1,                          // len = 1
         0x01                        // data byte (bit 0 set)
     };
-    cmd.OnDataReceive(data);
+    cmd.OnDataReceive(data, sizeof(data));
     // Segment1: start=0, index=0, value=0x01 -> cap=0+0*8+0=0
     EXPECT_TRUE(g_capabilityInfo[0] & (1u << 0));
     // Segment2: start=32, index=0, value=0x01 -> cap=32+0*8+0=32

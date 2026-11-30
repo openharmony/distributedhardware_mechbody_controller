@@ -86,7 +86,7 @@ void FuzzOnDataReceive(FuzzedDataProvider &fdp)
         return;
     }
 
-    cmd.OnDataReceive(rawData.data());
+    cmd.OnDataReceive(rawData.data(), rawData.size());
 }
 
 void FuzzOnDataReceiveValidStructure(FuzzedDataProvider &fdp)
@@ -118,7 +118,7 @@ void FuzzOnDataReceiveValidStructure(FuzzedDataProvider &fdp)
     }
 
     if (!buffer.empty()) {
-        cmd.OnDataReceive(buffer.data());
+        cmd.OnDataReceive(buffer.data(), buffer.size());
     }
 }
 
@@ -131,7 +131,7 @@ void FuzzOnDataReceiveInvalidSegNum(FuzzedDataProvider &fdp)
     uint8_t buf[2];
     buf[0] = invalidSegNum;
     buf[1] = fdp.ConsumeIntegral<uint8_t>();
-    cmd.OnDataReceive(buf);
+    cmd.OnDataReceive(buf, sizeof(buf));
 }
 
 void FuzzOnDataReceiveInvalidLen(FuzzedDataProvider &fdp)
@@ -147,7 +147,7 @@ void FuzzOnDataReceiveInvalidLen(FuzzedDataProvider &fdp)
     buf[START_BYTE2_INDEX] = static_cast<uint8_t>((start >> SHIFT_TWO_BYTES) & 0xFF);
     buf[START_BYTE3_INDEX] = static_cast<uint8_t>((start >> SHIFT_THREE_BYTES) & 0xFF);
     buf[LEN_INDEX] = fdp.ConsumeIntegralInRange<uint8_t>(MIN_INVALID_LEN, MAX_LEN_BYTE); /* Invalid len > 32 */
-    cmd.OnDataReceive(buf);
+    cmd.OnDataReceive(buf, sizeof(buf));
 }
 
 void FuzzTriggerResponse(FuzzedDataProvider &fdp)

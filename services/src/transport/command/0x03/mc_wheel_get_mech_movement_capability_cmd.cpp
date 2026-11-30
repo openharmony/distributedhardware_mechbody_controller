@@ -78,30 +78,46 @@ void WheelGetMechMovementCapabilityCmd::SetCapabilityBitValue(uint32_t start, ui
     }
 }
 
-void WheelGetMechMovementCapabilityCmd::OnDataReceive(uint8_t *data)
+void WheelGetMechMovementCapabilityCmd::OnDataReceive(uint8_t *data, size_t length)
 {
     HILOGI("start");
-    explicit_bzero(g_capabilityInfo, sizeof(g_capabilityInfo));
-    uint8_t segNum = *(uint8_t *)data;
+    memset_s(g_capabilityInfo, MAX_CAPABILITY_BIT_NUM * sizeof(uint32_t), 0, sizeof(g_capabilityInfo));
+    if (data == nullptr || length < 1) {
+        HILOGE("Invalid input data");
+        return;
+    }
     constexpr uint8_t lenMax = 32;
-    data ++;
+    constexpr size_t SEGMENT_HEADER_SIZE = sizeof(uint32_t) + sizeof(uint8_t);
+    uint8_t segNum = data[0];
+    size_t offset = 1;
     if (segNum > lenMax) {
         HILOGE("Invalid segNum: %{public}u", segNum);
         return;
     }
     for (uint8_t i = 0; i < segNum; i++) {
-        uint32_t start = *(uint32_t *)data;
-        data += sizeof(uint32_t);
-        uint8_t len = *(uint8_t *)data;
-        data ++;
+        if (length - offset < SEGMENT_HEADER_SIZE) {
+            HILOGE("Invalid segment data, segNum: %{public}u, index: %{public}u", segNum, i);
+            return;
+        }
+        uint32_t start = 0;
+        if (memcpy_s(&start, sizeof(start), data + offset, sizeof(uint32_t)) != EOK) {
+            HILOGE("Failed to read start");
+            return;
+        }
+        offset += sizeof(uint32_t);
+        uint8_t len = data[offset];
+        offset++;
         if (len > lenMax) {
             HILOGE("Invalid len: %{public}u", len);
             return;
         }
+        if (length - offset < len) {
+            HILOGE("Invalid capability data, len: %{public}u", len);
+            return;
+        }
         for (uint8_t j = 0; j < len; j++) {
-            uint8_t temp = *data;
-            data++;
-            SetCapabilityBitValue(start, temp, j);
+            SetCapabilityBitValue(start, data[offset], j);
+            offset++;
         }
     }
     SetCapability(HEAD_UP);
@@ -121,7 +137,7 @@ void WheelGetMechMovementCapabilityCmd::TriggerResponse(std::shared_ptr<MechData
     CHECK_ERR_RETURN(data->ReadUint8(offset, result_), "read result_");
     HILOGI("response code: %{public}u", result_);
     offset++;
-    OnDataReceive(data->Data() + offset);
+    OnDataReceive(data->Data() + offset, data->Size() - offset);
     if (responseCb_) {
         HILOGI("trigger response callback.");
         responseCb_();
