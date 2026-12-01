@@ -86,7 +86,7 @@ void FuzzMechTrackingStatusNotify(const uint8_t *data, size_t size)
         unmarshalBuffer->AppendUint8(0x45);
 
         // 添加测试数据
-        uint8_t isEnabled = provider.ConsumeIntegralInRange<uint8_t>(1, RANGE_MAX_VALUE);
+        uint16_t isEnabled = provider.ConsumeIntegralInRange<uint16_t>(1, RANGE_MAX_VALUE);
         unmarshalBuffer->AppendUint8(isEnabled);
         // 调用Unmarshal
         (void)cmd->Unmarshal(unmarshalBuffer);
@@ -187,7 +187,7 @@ void FuzzMMIKeyEvent(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
     InitMotionManager();
-    int32_t eventTypeValue = provider.ConsumeIntegral<int32_t>();
+    int32_t eventTypeValue = provider.ConsumeIntegral<uint8_t>();
     CameraKeyEvent eventType = static_cast<CameraKeyEvent>(eventTypeValue);
     g_motionManager->MMIKeyEvent(eventType);
 }

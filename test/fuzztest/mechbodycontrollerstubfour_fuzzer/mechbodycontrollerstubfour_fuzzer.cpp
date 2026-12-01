@@ -35,24 +35,17 @@
 #include "token_setproc.h"
 #include "system_ability.h"
 
-namespace {
-enum InnerFuzzTestIndex : uint8_t {
-    INNER_FUZZ_STOP_MOVING = 0,
-    INNER_FUZZ_GET_ROTATION_ANGLES,
-    INNER_FUZZ_GET_ROTATION_DEGREE_LIMITS,
-    INNER_FUZZ_GET_ROTATION_AXES_STATUS,
-    INNER_FUZZ_ROTATION_AXES_STATUS_CHANGE_LISTEN_ON,
-    INNER_FUZZ_TEST_COUNT
-};
-}  // namespace
-
 namespace OHOS {
 using namespace OHOS::MechBodyController;
-
 MechBodyControllerService& MechBodyControllerService::GetInstance()
 {
     static auto instance = new MechBodyControllerService();
     return *instance;
+}
+
+std::string MechBodyControllerService::GetAppNameByTokenId(uint32_t tokenId)
+{
+    return "";
 }
 
 MechBodyControllerService::MechBodyControllerService()
@@ -63,8 +56,7 @@ MechBodyControllerService::~MechBodyControllerService()
 {
 }
 
-int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId, bool isFirstConnect,
-    const uint32_t &deviceIdentifier)
+int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId, bool isFirstConnect, const uint32_t &deviceIdentifier)
 {
     return 0;
 }
@@ -120,7 +112,7 @@ int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObje
 {
     return 0;
 }
- 
+
 int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
 {
     return 0;
@@ -199,11 +191,10 @@ int32_t MechBodyControllerService::UnRegisterRotationAxesStatusChangeCallback()
     return 0;
 }
 
-std::string MechBodyControllerService::GetAppNameByTokenId(uint32_t tokenId)
+int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
 {
-    return "";
+    return 0;
 }
-
 
 int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
 {
@@ -211,9 +202,7 @@ int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
 }
 
 void MechBodyControllerService::OnStart(const SystemAbilityOnDemandReason &startReason) {}
-
 void MechBodyControllerService::OnStop() {}
-
 
 int32_t MechBodyControllerService::SearchTarget(std::string &napiCmdId,
     const std::shared_ptr<TargetInfo> &targetInfo, const std::shared_ptr<SearchParams> &searchParams)
@@ -259,7 +248,13 @@ int32_t MechBodyControllerService::UnSubscribeCallback(MechEventType mechEventTy
     return 0;
 }
 
-int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
+int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
+    const std::shared_ptr<AddressInfo> &addrInfo, const std::shared_ptr<ConnectParam> &params)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t mechId)
 {
     return 0;
 }
@@ -351,7 +346,6 @@ void RotationAxesStatusChangeListenOnInnerFuzzTest(std::shared_ptr<MechBodyContr
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
 }
-
 }
 
 /* Fuzzer entry point */
@@ -362,21 +356,21 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % INNER_FUZZ_TEST_COUNT;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 5;
     switch (funcIndex) {
-        case INNER_FUZZ_STOP_MOVING:
+        case 0:
             OHOS::StopMovingInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_GET_ROTATION_ANGLES:
+        case 1:
             OHOS::GetRotationAnglesInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_GET_ROTATION_DEGREE_LIMITS:
+        case 2:
             OHOS::GetRotationDegreeLimitsInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_GET_ROTATION_AXES_STATUS:
+        case 3:
             OHOS::GetRotationAxesStatusInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_ROTATION_AXES_STATUS_CHANGE_LISTEN_ON:
+        case 4:
             OHOS::RotationAxesStatusChangeListenOnInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
         default:

@@ -18,6 +18,7 @@
 
 #include <string>
 #include <mutex>
+#include <atomic>
 #include <thread>
 #include <sys/prctl.h>
 
@@ -35,6 +36,7 @@
 #include "iservice_registry.h"
 #include "string_wrapper.h"
 #include "int_wrapper.h"
+#include "notification_utils.h"
 #include "application_state_observer_stub.h"
 #include "../dotReport/hisysevent_utils.h"
 
@@ -144,6 +146,7 @@ public:
         uint32_t totalDuration);
     int32_t CheckWheelSpeedLimit(const std::vector<RotateParam>& rotateParams);
     int32_t ConnectAbility();
+    int32_t StartFirstConnectWindow();
     void RegisterAbilityStateChangeListener();
     void UnRegisterAbilityStateChangeListener();
     bool GetIsFirstConnect() const;
@@ -157,6 +160,7 @@ public:
     void UpdateEndtimeAndCompute();
 
 public:
+    bool isFirstConnectedAbilityForground = false;
     bool IsCeliaForeground() const
     {
         return isCeliaForeground_.load();
@@ -224,8 +228,6 @@ private:
     std::shared_ptr<CommandBase> ExecuteRotateCommand(const RotateParam &param, uint8_t taskId);
     std::shared_ptr<CommonSetMechRotationBySpeedCmd> CreateAndSendRotateBySpeedCommand(
         std::shared_ptr<RotateBySpeedParam> rotateSpeedParam, uint8_t responseTaskId);
-    void DoActionSendAndTimeout(std::shared_ptr<WheelSetMechSceneControlCmd> sceneControlCmd,
-        uint8_t taskId, bool needRestoreTracking);
     std::shared_ptr<CommandBase> CreateDoActionCommand(ActionType actionType);
     void RegisterDoActionCallback(uint8_t taskId, uint32_t tokenId, std::string &napiCmdId,
         ActionType actionType, std::shared_ptr<CommandBase> command, bool needRestoreTracking);
@@ -248,6 +250,7 @@ private:
     void DfxGetSendCmdInfo(uint16_t cmdType, uint8_t result);
     ExecResult MapDeviceErrorCodeToExecResult(uint16_t cmdType, uint8_t deviceErrorCode);
     void UpdateSendCmdInfoToDfx();
+    void MechkitDfxGetStick(int16_t stickX, int16_t stickY);
 private:
     std::shared_ptr<DeviceStatus> deviceStatus_;
     std::mutex deviceStatusMutex_;
@@ -302,9 +305,9 @@ private:
     std::mutex deviceBaseInfoMutex_;
     std::condition_variable deviceBaseInfoCon_;
     bool deviceBaseInfoReady_ = false;
-    bool isFirstConnect_ = false;
-    bool isFirstConnectWheelBase_ = false;
+    std::atomic<bool> isFirstConnect_{false};
     std::atomic<bool> isCeliaForeground_{false};
+    bool isFirstConnectWheelBase_ = false;
     uint32_t deviceIdentifier_ = 0x00000000;
     sptr<AppExecFwk::IApplicationStateObserver> appChangeListener_;
     std::set<AppForegroundInfo> appForegroundInfos_;

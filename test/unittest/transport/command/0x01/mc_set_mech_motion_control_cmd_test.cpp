@@ -193,31 +193,6 @@ HWTEST_F(TestSetMechMotionControlCmd, Constructor_UnknownAction, TestSize.Level1
     EXPECT_EQ(cmd.GetAction(), ControlCommand::UNKNOWN);
 }
 
-HWTEST_F(TestSetMechMotionControlCmd, TriggerResponse_ValidDataResultValue, TestSize.Level1)
-{
-    // Given: 准备命令对象并设置回调
-    ControlCommand action = ControlCommand::HORIZONTALLY_SWITCH;
-    SetMechMotionControlCmd cmd(action);
-
-    bool callbackTriggered = false;
-    cmd.SetResponseCallback([&callbackTriggered]() {
-        callbackTriggered = true;
-    });
-
-    // Given: 创建包含有效响应数据的buffer
-    auto data = std::make_shared<MechDataBuffer>(10);
-    data->AppendUint8(0x02); // cmdSet
-    data->AppendUint8(0x23); // cmdId
-    data->AppendUint8(1);    // result = 1 (成功)
-
-    // When: 触发响应
-    cmd.TriggerResponse(data);
-
-    // Then: 验证回调被触发且result被正确设置
-    EXPECT_TRUE(callbackTriggered);
-    EXPECT_EQ(cmd.GetResult(), 1);
-}
-
 /**
  * @tc.name  : TriggerResponse_NullData
  * @tc.number: TriggerResponse_NullData

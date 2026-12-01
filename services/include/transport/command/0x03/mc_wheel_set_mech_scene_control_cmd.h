@@ -35,7 +35,7 @@ public:
     bool Unmarshal(std::shared_ptr<MechDataBuffer> data);
     void TriggerResponse(std::shared_ptr<MechDataBuffer> data) override;
 
-    ActionType GetActionType() const;
+     ActionType GetActionType() const;
     uint8_t GetResult() const;
 
 private:

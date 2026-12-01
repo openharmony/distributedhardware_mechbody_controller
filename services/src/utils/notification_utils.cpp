@@ -16,6 +16,7 @@
 #include "notification_utils.h"
 
 #include "mechbody_controller_log.h"
+#include "subscribe_event_utils.h"
 #include "os_account_manager.h"
 #include "image_source.h"
 #include "want_agent_info.h"
@@ -63,6 +64,10 @@ void NotificationUtils::SendNotification(NotificationType notificationType)
                 HILOGW("NOTIFICATION_TYPE_CONNECTED_CAPSULE, not support sw!");
                 return;
             }
+            if (isCameraDisabled_.load()) {
+                HILOGW("NOTIFICATION_TYPE_CONNECTED_CAPSULE, camera is disabled, skip");
+                return;
+            }
             SubscribeLocalLiveViewNotification();
             notificationConfig = GetConnectedCapsuleNotificationConfig();
             isSendConnectedCapsule_ = true;
@@ -87,7 +92,11 @@ void NotificationUtils::CancelNotification(NotificationType notificationType)
     int32_t ret = ERR_OK;
     if (notificationType == NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE) {
         ret = Notification::NotificationHelper::CancelNotification(MECHBODY_CONNECTED_CAPSULE_NOTIFICATION_ID);
-        isSendConnectedCapsule_ = false;
+        if (ret == ERR_OK) {
+            isSendConnectedCapsule_ = false;
+        } else {
+            HILOGE("CancelNotification failed, result: %{public}d", ret);
+        }
     }
     HILOGI("result = %{public}d", ret);
 }
@@ -131,6 +140,7 @@ json NotificationUtils::GetConnectedCapsuleNotificationConfig()
         {"unremovable", true},
         {"slotType", Notification::NotificationConstant::SlotType::LIVE_VIEW},
         {"extraInfo", {
+            {"hw_button_accessibility_text", {trackingEnableChangeButtonCall}},
             {"hw_live_view_hidden_when_keyguard", true}
         }},
         {"liveViewContent", BuildConnectedCapsuleLiveViewContent(contentTitle, contentText, capsuleTitle, icon)},
@@ -190,15 +200,15 @@ void NotificationUtils::ParseBasicFields(Notification::NotificationRequest& requ
 
 void NotificationUtils::ParseBasicIntegerFields(Notification::NotificationRequest& request, const json& configJson)
 {
-    ParseIntegerField(request, configJson, "creatorUid",
+    ParseIntegerField(request, configJson, "creatorUid", 
         [&request](int32_t value) { request.SetCreatorUid(value); });
-    ParseIntegerField(request, configJson, "creatorPid",
+    ParseIntegerField(request, configJson, "creatorPid", 
         [&request](pid_t value) { request.SetCreatorPid(value); });
-    ParseIntegerField(request, configJson, "creatorUserId",
+    ParseIntegerField(request, configJson, "creatorUserId", 
         [&request](int32_t value) { request.SetCreatorUserId(value); });
-    ParseIntegerField(request, configJson, "notificationId",
+    ParseIntegerField(request, configJson, "notificationId", 
         [&request](int32_t value) { request.SetNotificationId(value); });
-    ParseUnsignedField(request, configJson, "notificationControlFlags",
+    ParseUnsignedField(request, configJson, "notificationControlFlags", 
         [&request](uint32_t value) { request.SetNotificationControlFlags(value); });
 }
 
@@ -236,18 +246,19 @@ void NotificationUtils::ParseUnsignedField(Notification::NotificationRequest &re
 
 void NotificationUtils::ParseBasicBooleanFields(Notification::NotificationRequest &request, const json &configJson)
 {
-    auto parseBool = [&](const std::string& fieldName, auto setter) {
+    auto parseBool = [&](const std::string &fieldName, auto setter) {
         if (configJson.contains(fieldName)) {
             const auto &value = configJson[fieldName];
             if (value.is_boolean()) {
                 setter(value.get<bool>());
             } else {
-                HILOGW("%{public}s type mismatch , expected boolean!", fieldName.c_str());
+                HILOGW("%{public}s type mismatch, expected boolean!", fieldName.c_str());
             }
         } else {
             HILOGW("%{public}s is not exist!", fieldName.c_str());
         }
     };
+
     parseBool("tapDismissed", [&request](bool v) { request.SetTapDismissed(v); });
     parseBool("unremovable", [&request](bool v) { request.SetUnremovable(v); });
 }
@@ -638,12 +649,14 @@ Notification::NotificationLocalLiveViewButton NotificationUtils::ParseLiveViewBu
 
 void NotificationUtils::SubscribeLocalLiveViewNotification()
 {
-    std::call_once(localLiveViewSubscriberOnceFlag_, []() {
+    HILOGI("start isLocalLiveViewSubscriber: %{public}d", isLocalLiveViewSubscriber_);
+    if (!isLocalLiveViewSubscriber_) {
+        isLocalLiveViewSubscriber_ = true;
         localLiveViewSubscriber_ = std::make_shared<LocalLiveViewSubscriber>();
         int32_t result = Notification::NotificationHelper::SubscribeLocalLiveViewNotification(
             *localLiveViewSubscriber_, true);
         HILOGI("SubscribeLocalLiveViewNotification result : %{public}d", result);
-    });
+    }
 }
 
 void NotificationUtils::RegisterConfigurationObserver()
@@ -678,6 +691,7 @@ void NotificationUtils::RegisterConfigurationObserver()
     }
     if (appMgrClient->RegisterConfigurationObserver(observer) != ERR_OK) {
         HILOGE("Register configuration observer failed.");
+        configChangeObserver_ = nullptr;
     }
 }
 
@@ -700,7 +714,10 @@ void LocalLiveViewSubscriber::OnResponse(
     int32_t notificationId, sptr<Notification::NotificationButtonOption> buttonOption)
 {
     HILOGI("LocalLiveViewSubscriber enter notificationId: %{public}d", notificationId);
-
+    if (buttonOption == nullptr) {
+        HILOGE("buttonOption is nullptr");
+        return;
+    }
     auto buttonName = buttonOption->GetButtonName();
     if (buttonName == TRACKING_ENABLE_CHANGE_BUTTON_NAME) {
         HILOGI("TRACKING_ENABLE_CHANGE_BUTTON_NAME, TrackingEnabled: %{public}d",

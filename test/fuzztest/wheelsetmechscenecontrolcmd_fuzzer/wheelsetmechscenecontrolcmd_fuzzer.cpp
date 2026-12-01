@@ -13,11 +13,12 @@
  * limitations under the License.
  */
 
-#include <securec.h>
 #include <fuzzer/FuzzedDataProvider.h>
 #include "wheelsetmechscenecontrolcmd_fuzzer.h"
 #include "mc_wheel_set_mech_scene_control_cmd.h"
 #include "mc_data_buffer.h"
+#include <memory>
+#include <securec.h>
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
@@ -27,133 +28,87 @@ namespace {
 constexpr size_t BIT_OFFSET_2 = 2;
 constexpr size_t RSP_SIZE = 1;
 
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR_LANDSCAPE_PORTRAIT_SWITCH = 0,
-    FUZZ_CONSTRUCTOR_PATROL_MODE = 1,
-    FUZZ_CONSTRUCTOR_GREET_MODE = 2,
-    FUZZ_CONSTRUCTOR_HEAD_UP = 3,
-    FUZZ_CONSTRUCTOR_HAPPY = 4,
-    FUZZ_CONSTRUCTOR_DANCE = 5,
-    FUZZ_CONSTRUCTOR_RANDOM = 6,
-    FUZZ_MARSHAL = 7,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 8,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 9,
-    FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA = 10,
-    FUZZ_GET_ACTION_TYPE = 11,
-    FUZZ_GET_RESULT = 12,
-    FUZZ_FULL_WORKFLOW = 13,
-    FUZZ_TRIGGER_RESPONSE_WITH_FUZZ_DATA = 14
-};
-
-void FuzzConstructorLandscapePortraitSwitch(FuzzedDataProvider &provider)
+void FuzzConstructor(FuzzedDataProvider &provider)
 {
-    ActionType actionType = provider.ConsumeBool() ? ActionType::LANDSCAPE_PORTRAIT_SWITCH :
-        static_cast<ActionType>(provider.ConsumeIntegral<int32_t>());
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
+    ActionType actionType = static_cast<ActionType>(actionValue);
     WheelSetMechSceneControlCmd cmd(actionType);
-}
-
-void FuzzConstructorPatrolMode(FuzzedDataProvider &provider)
-{
-    ActionType actionType = provider.ConsumeBool() ? ActionType::PATROL_MODE :
-        static_cast<ActionType>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechSceneControlCmd cmd(actionType);
-}
-
-void FuzzConstructorGreetMode(FuzzedDataProvider &provider)
-{
-    ActionType actionType = provider.ConsumeBool() ? ActionType::GREET_MODE :
-        static_cast<ActionType>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechSceneControlCmd cmd(actionType);
-}
-
-void FuzzConstructorHeadUp(FuzzedDataProvider &provider)
-{
-    ActionType actionType = provider.ConsumeBool() ? ActionType::HEAD_UP :
-        static_cast<ActionType>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechSceneControlCmd cmd(actionType);
-}
-
-void FuzzConstructorHappy(FuzzedDataProvider &provider)
-{
-    ActionType actionType = provider.ConsumeBool() ? ActionType::HAPPY :
-        static_cast<ActionType>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechSceneControlCmd cmd(actionType);
-}
-
-void FuzzConstructorDance(FuzzedDataProvider &provider)
-{
-    ActionType actionType = provider.ConsumeBool() ? ActionType::DANCE :
-        static_cast<ActionType>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechSceneControlCmd cmd(actionType);
-}
-
-void FuzzConstructorRandom(FuzzedDataProvider &provider)
-{
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-10, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
 }
 
 void FuzzMarshal(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(0, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
+    ActionType actionType = static_cast<ActionType>(actionValue);
+    WheelSetMechSceneControlCmd cmd(actionType);
     auto buffer = cmd.Marshal();
+    (void)buffer;
+}
+
+void FuzzTriggerResponseWithData(FuzzedDataProvider &provider)
+{
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
+    ActionType actionType = static_cast<ActionType>(actionValue);
+    WheelSetMechSceneControlCmd cmd(actionType);
+
+    size_t dataSize = RSP_SIZE + BIT_OFFSET_2;
+    auto buffer = cmd.Marshal();
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
+        if (dataBuffer->Data() != nullptr) {
+            size_t offset = 0;
+            uint8_t result = provider.ConsumeIntegral<uint8_t>();
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &result, sizeof(result));
+        }
+    }
+    cmd.TriggerResponse(dataBuffer);
+    uint8_t result = cmd.GetResult();
+    (void)result;
 }
 
 void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(0, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
+    ActionType actionType = static_cast<ActionType>(actionValue);
+    WheelSetMechSceneControlCmd cmd(actionType);
     cmd.TriggerResponse(nullptr);
 }
 
 void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(0, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 5);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
+    ActionType actionType = static_cast<ActionType>(actionValue);
+    WheelSetMechSceneControlCmd cmd(actionType);
+
+    size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, RSP_SIZE + BIT_OFFSET_2 - 1);
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
     }
-}
-
-void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
-{
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(0, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
-
-    auto buffer = std::make_shared<MechDataBuffer>(RSP_SIZE + BIT_OFFSET_2);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    buffer->AppendUint8(0x03);
-    buffer->AppendUint8(0x24);
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-
-    cmd.TriggerResponse(buffer);
+    cmd.TriggerResponse(dataBuffer);
 }
 
 void FuzzGetActionType(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(0, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
-    ActionType actionType = cmd.GetActionType();
-    (void)actionType;
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
+    ActionType actionType = static_cast<ActionType>(actionValue);
+    WheelSetMechSceneControlCmd cmd(actionType);
+    ActionType result = cmd.GetActionType();
+    (void)result;
 }
 
 void FuzzGetResult(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(0, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
+    ActionType actionType = static_cast<ActionType>(actionValue);
+    WheelSetMechSceneControlCmd cmd(actionType);
     uint8_t result = cmd.GetResult();
     (void)result;
 }
 
 void FuzzTriggerResponseWithFuzzData(FuzzedDataProvider &provider)
 {
-    uint8_t actionValue = provider.ConsumeIntegral<uint8_t>();
+    int32_t actionValue = provider.ConsumeIntegral<int32_t>();
     ActionType actionType = static_cast<ActionType>(actionValue);
     WheelSetMechSceneControlCmd cmd(actionType);
 
@@ -170,67 +125,18 @@ void FuzzTriggerResponseWithFuzzData(FuzzedDataProvider &provider)
     }
     cmd.TriggerResponse(dataBuffer);
 }
-
-void FuzzFullWorkflow(FuzzedDataProvider &provider)
-{
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(0, 3000);
-    WheelSetMechSceneControlCmd cmd(static_cast<ActionType>(actionValue));
-
-    auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        auto buffer = std::make_shared<MechDataBuffer>(RSP_SIZE + BIT_OFFSET_2);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(0x03);
-            buffer->AppendUint8(0x24);
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-
-            cmd.TriggerResponse(buffer);
-
-            ActionType actionType = cmd.GetActionType();
-            uint8_t result = cmd.GetResult();
-            (void)actionType;
-            (void)result;
-        }
-    }
-}
-
-using FuzzFunc = void (*)(FuzzedDataProvider &);
-const FuzzFunc FUZZ_FUNCS[] = {
-    FuzzConstructorLandscapePortraitSwitch,
-    FuzzConstructorPatrolMode,
-    FuzzConstructorGreetMode,
-    FuzzConstructorHeadUp,
-    FuzzConstructorHappy,
-    FuzzConstructorDance,
-    FuzzConstructorRandom,
-    FuzzMarshal,
-    FuzzTriggerResponseWithNull,
-    FuzzTriggerResponseWithSmallBuffer,
-    FuzzTriggerResponseWithValidData,
-    FuzzGetActionType,
-    FuzzGetResult,
-    FuzzFullWorkflow,
-    FuzzTriggerResponseWithFuzzData,
-};
-constexpr size_t FUZZ_FUNC_COUNT = sizeof(FUZZ_FUNCS) / sizeof(FUZZ_FUNCS[0]);
-
-void RunFuzzTest(FuzzedDataProvider &provider)
-{
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_FUNC_COUNT - 1);
-    if (testFunctionId < static_cast<int32_t>(FUZZ_FUNC_COUNT)) {
-        FUZZ_FUNCS[testFunctionId](provider);
-    }
-}
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-    RunFuzzTest(provider);
+    FuzzConstructor(provider);
+    FuzzMarshal(provider);
+    FuzzTriggerResponseWithData(provider);
+    FuzzTriggerResponseWithNull(provider);
+    FuzzTriggerResponseWithSmallBuffer(provider);
+    FuzzGetActionType(provider);
+    FuzzGetResult(provider);
+    FuzzTriggerResponseWithFuzzData(provider);
     return 0;
 }

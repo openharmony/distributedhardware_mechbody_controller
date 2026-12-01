@@ -44,6 +44,7 @@ ohos_fuzztest("NormalSetMechRotationBySpeedCmdFuzzTest") {
     "access_token:libnativetoken",
     "access_token:libtokenid_sdk",
     "access_token:libtoken_setproc",
+    "access_token:libprivacy_sdk",
     "bluetooth:btframework",
     "bluetooth:btcommon",
     "camera_framework:camera_framework",
@@ -65,7 +66,6 @@ ohos_fuzztest("NormalSetMechRotationBySpeedCmdFuzzTest") {
     "window_manager:libdm_lite",
     "hisysevent:libhisysevent",
     "distributed_notification_service:ans_innerkits",
-    "resource_management:global_resmgr",
     "ability_runtime:ability_manager",  
     "ability_runtime:app_manager",
   ]

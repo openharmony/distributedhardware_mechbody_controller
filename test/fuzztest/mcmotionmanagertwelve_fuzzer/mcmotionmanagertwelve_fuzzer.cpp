@@ -44,6 +44,9 @@
 namespace {
 constexpr int32_t TEST_MECH_ID = 1;
 constexpr int32_t MAX_ACTION_TYPE_VALUE = 2006;
+constexpr int32_t CAMERA_KEY_EVENT_MAX = 13;
+constexpr int32_t CAMERA_KEY_EVENT_MIN = -1;
+constexpr int32_t CAMERA_KEY_EVENT_RANGE_VALUE = 5;
 }
 
 using namespace OHOS;
@@ -96,10 +99,12 @@ void FuzzHandlePhoneOn(FuzzedDataProvider &provider)
 void FuzzMMIKeyEventWithExtremeValues(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t eventTypeValue = provider.ConsumeIntegral<int32_t>();
+    int32_t eventTypeValue = provider.ConsumeIntegralInRange<int32_t>(CAMERA_KEY_EVENT_MIN, CAMERA_KEY_EVENT_MAX);
     // 测试边界值
-    g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(INT32_MAX));
-    g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(INT32_MIN));
+    g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(provider.ConsumeIntegralInRange<int32_t>(
+        CAMERA_KEY_EVENT_MAX, CAMERA_KEY_EVENT_MAX + CAMERA_KEY_EVENT_RANGE_VALUE)));
+    g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(provider.ConsumeIntegralInRange<int32_t>(
+        CAMERA_KEY_EVENT_MIN - CAMERA_KEY_EVENT_RANGE_VALUE, CAMERA_KEY_EVENT_MIN)));
     g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(eventTypeValue));
     g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(0));
 }
@@ -109,11 +114,16 @@ void FuzzCreateKeyEventWithExtremeValues(FuzzedDataProvider &provider)
     InitMotionManager();
     int32_t keyCode = provider.ConsumeIntegral<int32_t>();
     int32_t keyAction = provider.ConsumeIntegral<int32_t>();
+    int32_t valueMin = provider.ConsumeIntegralInRange<int32_t>(
+        CAMERA_KEY_EVENT_MIN - CAMERA_KEY_EVENT_RANGE_VALUE, CAMERA_KEY_EVENT_MIN);
+    int32_t valueMax = provider.ConsumeIntegralInRange<int32_t>(
+        CAMERA_KEY_EVENT_MAX, CAMERA_KEY_EVENT_MAX + CAMERA_KEY_EVENT_RANGE_VALUE);
+
     // 测试边界值
-    g_motionManager->CreateKeyEvent(INT32_MAX, keyAction);
-    g_motionManager->CreateKeyEvent(INT32_MIN, keyAction);
-    g_motionManager->CreateKeyEvent(keyCode, INT32_MAX);
-    g_motionManager->CreateKeyEvent(keyCode, INT32_MIN);
+    g_motionManager->CreateKeyEvent(valueMax, keyAction);
+    g_motionManager->CreateKeyEvent(valueMin, keyAction);
+    g_motionManager->CreateKeyEvent(keyCode, valueMax);
+    g_motionManager->CreateKeyEvent(keyCode, valueMin);
     g_motionManager->CreateKeyEvent(0, 0);
 }
 

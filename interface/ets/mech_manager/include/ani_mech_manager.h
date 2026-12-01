@@ -147,9 +147,9 @@ public:
     void IsSupportAction(int32_t mechId, const ActionTypeTaihe &actionTypeTaihe, bool &isSupport);
     void DoAction(int32_t mechId, const ActionTypeTaihe &actionTypeTaihe, uintptr_t &promise);
     void Subscribe(::taihe::array_view<MechEventTypeTaihe> mechEventTypes, const SubscribeCBTaihe &callback);
+    void UnSubscribe(::taihe::array_view<MechEventTypeTaihe> mechEventTypes);
     void OnBatteryLevelChange(int32_t mechId, const BatteryLevelCBTaihe &callback);
     void OffBatteryLevelChange(int32_t mechId, const ::taihe::optional_view<BatteryLevelCBTaihe> &callback);
-    void UnSubscribe(::taihe::array_view<MechEventTypeTaihe> mechEventTypes);
     void IsControlSupported(
         const ::taihe::optional_view<MechDeviceTypeTaihe> &mechDeviceTypeTaihe, bool &isControlSupported);
     void ConnectDevice(const AddressInfoTaihe &addrInfo, const ConnectParamTaihe &connectParam, uintptr_t &promise);
@@ -181,6 +181,8 @@ private:
     bool InitMechClient();
     std::string GenerateUniqueID();
     bool RegisterCmdChannel();
+    static void ConvertConnectDeviceParams(const AddressInfoTaihe &addrInfoTaihe,
+        const ConnectParamTaihe &connectParamTaihe, AddressInfo &addrInfo, ConnectParam &connectParam);
 
     bool InitRotatePrimiseFulfillmentParam(AniRotatePrimiseFulfillmentParam &param, bool retVoid = false);
     void VoidPromise(ani_env *env, ani_resolver deferred);
@@ -194,6 +196,7 @@ private:
     bool AniSendEvent(std::function<void()> task);
     int32_t CheckControlL1();
     int32_t CheckDeviceL1();
+    int32_t CheckControlIsControllerL1();
     int32_t CheckEmulator();
     bool PreCheck();
     bool PreCheckDevice();

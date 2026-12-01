@@ -43,7 +43,7 @@ namespace {
     constexpr uint8_t TRIPLE_CLICK = 3;
 }
 
-NormalRegisterMechKeyEventCmd::NormalRegisterMechKeyEventCmd()
+NormalRegisterMechKeyEventCmd::NormalRegisterMechKeyEventCmd() : buttonFrequency_(0)
 {
     cmdSet_ = CMD_SET;
     cmdId_ = CMD_ID;

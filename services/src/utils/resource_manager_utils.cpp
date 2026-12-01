@@ -25,7 +25,7 @@ namespace {
 }
 using namespace Global::Resource;
 
-const char *HAP_PATH = "/system/app/DHardware_UI/DHardware_UI.hap";
+const char *HAP_PATH = "/system/app/MechBody_UI/MechBody_UI.hap";
 
 std::mutex ResourceManagerUtils::resourceManagerMutex_;
 

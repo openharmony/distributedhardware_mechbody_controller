@@ -80,6 +80,9 @@ int32_t MechConnectManager::NotifyMechDisconnect(const MechInfo& mechInfo)
 {
     HILOGI("called, mechId: %{public}d.", mechInfo.mechId);
     McCameraTrackingController::GetInstance().OnConnectChange();
+    // Notify OnDeviceDisconnected BEFORE erasing from mechInfos_, so that
+    // OnDeviceDisconnected can still look up the device's mac via GetMechBasicInfo
+    // for battery capability cleanup.
     MechBodyControllerService::GetInstance().OnDeviceDisconnected(mechInfo.mechId);
     {
         std::lock_guard<std::mutex> autoLock(mechInfosMutex_);
@@ -88,7 +91,6 @@ int32_t MechConnectManager::NotifyMechDisconnect(const MechInfo& mechInfo)
             mechInfos_.erase(it);
         }
     }
-    
     auto offlineNotifyTask = [this, mechInfo]() {
         std::lock_guard<std::mutex> autoLock(listenerSetMutex_);
         for (auto& listener : listenerSet_) {
@@ -190,7 +192,7 @@ bool MechConnectManager::NotifyMechState(int32_t mechId, bool isAttached, bool f
     mechInfos_.insert(newMechInfo);
 
     HILOGI("newMechInfo mechType: %{public}d, newMechInfo isFirstConnect %{public}d",
-        newMechInfo.mechType, newMechInfo.isFirstConnect);
+            newMechInfo.mechType, newMechInfo.isFirstConnect);
     if (newMechInfo.mechType == MechType::WHEEL_BASE && newMechInfo.isFirstConnect && !forceDisconnect) {
         newMechInfo.isFirstConnect = false;
         auto newIt = std::find_if(mechInfos_.begin(), mechInfos_.end(),
@@ -216,7 +218,7 @@ bool MechConnectManager::NotifyMechState(int32_t mechId, bool isAttached, bool f
 
 AttachmentStateMap MechConnectManager::GetMechState(int32_t mechId)
 {
-    HILOGI("called, mechId: %{public}d", mechId);
+    HILOGD("called, mechId: %{public}d", mechId);
     std::lock_guard<std::mutex> autoLock(mechInfosMutex_);
     auto it = std::find_if(mechInfos_.begin(), mechInfos_.end(), [mechId](const MechInfo& mechInfo) {
         return mechInfo.mechId == mechId;
@@ -225,7 +227,7 @@ AttachmentStateMap MechConnectManager::GetMechState(int32_t mechId)
         HILOGE("not found");
         return AttachmentStateMap::UNKNOWN;
     }
-    HILOGI("found");
+    HILOGD("found");
     MechInfo mechInfo = *it;
     if (mechInfo.state == AttachmentState::UNKNOWN) {
         return AttachmentStateMap::UNKNOWN;
@@ -247,7 +249,7 @@ bool MechConnectManager::UpdateBleStatus(bool isBLEActive)
 
 bool MechConnectManager::GetLocalDeviceBleStatus()
 {
-    HILOGI("called");
+    HILOGD("called");
     return isBLEActive_.load();
 }
 
@@ -301,10 +303,7 @@ int32_t MechConnectManager::CleanMechInfo()
     return ERR_OK;
 }
 
-std::set<MechInfo> MechConnectManager::GetMechInfos()
-{
-    HILOGI("called");
-    std::lock_guard<std::mutex> autoLock(mechInfosMutex_);
+const std::set<MechInfo> &MechConnectManager::GetMechInfos() const {
     return mechInfos_;
 }
 
@@ -325,6 +324,7 @@ int32_t MechConnectManager::GetMechInfo(std::string &mac, MechInfo &mechInfo)
         }
     }
     return MECH_INFO_NOT_FOUND;
+
 }
 
 void MechConnectManager::SetRealMechName(int32_t mechId, std::string &name)
@@ -340,7 +340,7 @@ void MechConnectManager::SetRealMechName(int32_t mechId, std::string &name)
         newInfo.mechName = name;
         mechInfos_.erase(it);
         mechInfos_.insert(newInfo);
-        HILOGI("set real name: %{public}s", newInfo.mechName.c_str());
+        HILOGI("set real name: %{public}s", GetAnonymStr(newInfo.mechName).c_str());
     }
 }
 
@@ -395,6 +395,7 @@ int32_t MechConnectManager::SetMechanicPairState(std::string &mac, bool state)
         }
     }
     return MECH_INFO_NOT_FOUND;
+
 }
 
 int32_t MechConnectManager::GetMechanicPairState(std::string &mac, bool &state)
@@ -435,5 +436,7 @@ int32_t MechConnectManager::GetMechanicHidState(std::string &mac, bool &state)
     }
     return MECH_INFO_NOT_FOUND;
 }
+
+
 } // namespace MechBodyController
 } // namespace OHOS

@@ -21,6 +21,9 @@ namespace MechBodyController {
 
 constexpr uint8_t MC_CONFIG_VERSION = 0x00;
 
+constexpr const char* PARAM_FIRST_CONNECT_SHOWN = "persist.mechbody.first_connect_shown";
+constexpr const char* PARAM_TRACKING_ENABLED = "persist.mechbody.tracking_enabled";
+
 constexpr uint16_t CMD_TYPE_BUTTON_EVENT_NOTIFY = 0x0240;
 constexpr uint16_t CMD_TYPE_PARAM_NOTIFY = 0x0241;
 constexpr uint16_t CMD_TYPE_ATTITUDE_NOTIFY = 0x0242;
@@ -50,15 +53,6 @@ constexpr size_t BIT_OFFSET_7 = 7;
 constexpr size_t BIT_OFFSET_8 = 8;
 constexpr size_t BIT_OFFSET_10 = 10;
 constexpr size_t BIT_OFFSET_13 = 13;
-constexpr uint8_t CODENUM_0 = 0;
-constexpr uint8_t CODENUM_1 = 1;
-constexpr uint8_t CODENUM_2 = 2;
-constexpr uint8_t CODENUM_3 = 3;
-constexpr uint8_t CODENUM_4 = 4;
-constexpr uint8_t CODENUM_5 = 5;
-constexpr uint8_t CODENUM_6 = 6;
-constexpr uint8_t CODENUM_7 = 7;
-constexpr uint16_t CODENUM_100 = 100;
 constexpr float FLOAT_EPSILON = 0.01f;
 constexpr int32_t CMD_PRIORITY_HIGH = 5;
 constexpr int32_t CMD_PRIORITY_MIDDLE = 3;

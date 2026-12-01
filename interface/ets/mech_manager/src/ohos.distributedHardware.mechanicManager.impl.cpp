@@ -208,7 +208,7 @@ uintptr_t DoActionInner(int32_t mechId, ActionTypeTaihe const& actionTypeTaihe)
     return promise;
 }
 
-void SubscribeInner(::taihe::array_view<MechEventTypeTaihe> events,
+void SubscribeInner(::taihe::array_view<MechEventTypeTaihe> events, 
     ::taihe::callback_view<void(MechEventInfoTaihe const&)> callback)
 {
     HILOGI("subscribe inner begin!");
@@ -226,7 +226,7 @@ void OnBatteryLevelChangeInner(int32_t mechId, ::taihe::callback_view<void(Batte
     HILOGI("onBatteryLevelChange inner begin! mechId: %{public}d", mechId);
     AniMechManager::GetInstance().OnBatteryLevelChange(mechId, callback);
 }
- 
+
 void OffBatteryLevelChangeInner(int32_t mechId, ::taihe::optional_view<BatteryLevelCBTaihe> callback)
 {
     HILOGI("offBatteryLevelChange inner begin! mechId: %{public}d", mechId);
@@ -293,8 +293,8 @@ TH_EXPORT_CPP_API_UnSubscribeInner(UnSubscribeInner);
 TH_EXPORT_CPP_API_OnBatteryLevelChangeInner(OnBatteryLevelChangeInner);
 TH_EXPORT_CPP_API_OffBatteryLevelChangeInner(OffBatteryLevelChangeInner);
 TH_EXPORT_CPP_API_IsControlSupportedInner(IsControlSupportedInner);
-TH_EXPORT_CPP_API_GetDeviceAdsorbStateInner(GetDeviceAdsorbStateInner);
 TH_EXPORT_CPP_API_ConnectDeviceInner(ConnectDeviceInner);
 TH_EXPORT_CPP_API_DisconnectDeviceInner(DisconnectDeviceInner);
+TH_EXPORT_CPP_API_GetDeviceAdsorbStateInner(GetDeviceAdsorbStateInner);
 // NOLINTEND
 

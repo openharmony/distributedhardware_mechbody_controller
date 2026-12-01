@@ -35,25 +35,12 @@
 #include "token_setproc.h"
 #include "system_ability.h"
 
-namespace {
-enum InnerFuzzTestIndex : uint8_t {
-    INNER_FUZZ_REGISTER_CMD_CHANNEL = 0,
-    INNER_FUZZ_ROTATE_BY_DEGREE,
-    INNER_FUZZ_GET_MAX_ROTATION_TIME,
-    INNER_FUZZ_GET_MAX_ROTATION_SPEED,
-    INNER_FUZZ_ROTATE_BY_SPEED,
-    INNER_FUZZ_UNSUBSCRIBE_CALLBACK,
-    INNER_FUZZ_TEST_COUNT
-};
-}  // namespace
-
 namespace OHOS {
 using namespace OHOS::MechBodyController;
 namespace {
 constexpr int32_t MIN_MECH_EVENT_TYPE = static_cast<int32_t>(MechEventType::DEVICE_ADSORBED);
 constexpr int32_t MAX_MECH_EVENT_TYPE = static_cast<int32_t>(MechEventType::LOW_POWER);
 } // namespace
-
 MechBodyControllerService& MechBodyControllerService::GetInstance()
 {
     static auto instance = new MechBodyControllerService();
@@ -130,7 +117,7 @@ int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObje
 {
     return 0;
 }
- 
+
 int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
 {
     return 0;
@@ -209,6 +196,11 @@ int32_t MechBodyControllerService::UnRegisterRotationAxesStatusChangeCallback()
     return 0;
 }
 
+int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
+{
+    return 0;
+}
+
 int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
 {
     return 0;
@@ -261,7 +253,13 @@ int32_t MechBodyControllerService::UnSubscribeCallback(MechEventType mechEventTy
     return 0;
 }
 
-int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
+int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
+    const std::shared_ptr<AddressInfo> &addrInfo, const std::shared_ptr<ConnectParam> &params)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t mechId)
 {
     return 0;
 }
@@ -401,24 +399,24 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % INNER_FUZZ_TEST_COUNT;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 6;
     switch (funcIndex) {
-        case INNER_FUZZ_REGISTER_CMD_CHANNEL:
+        case 0:
             OHOS::RegisterCmdChannelInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_ROTATE_BY_DEGREE:
+        case 1:
             OHOS::RotateByDegreeInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_GET_MAX_ROTATION_TIME:
+        case 2:
             OHOS::GetMaxRotationTimeInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_GET_MAX_ROTATION_SPEED:
+        case 3:
             OHOS::GetMaxRotationSpeedInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_ROTATE_BY_SPEED:
+        case 4:
             OHOS::RotateBySpeedInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_UNSUBSCRIBE_CALLBACK:
+        case 5:
             OHOS::UnSubscribeCallbackInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
         default:

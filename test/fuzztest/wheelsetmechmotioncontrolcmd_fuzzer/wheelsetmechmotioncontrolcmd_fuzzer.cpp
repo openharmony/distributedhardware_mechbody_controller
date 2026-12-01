@@ -17,6 +17,8 @@
 #include "wheelsetmechmotioncontrolcmd_fuzzer.h"
 #include "mc_wheel_set_mech_motion_control_cmd.h"
 #include "mc_data_buffer.h"
+#include <memory>
+#include <securec.h>
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
@@ -26,191 +28,99 @@ namespace {
 constexpr size_t BIT_OFFSET_2 = 2;
 constexpr size_t RSP_SIZE = 1;
 
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR_STOP = 0,
-    FUZZ_CONSTRUCTOR_GO_CENTER = 1,
-    FUZZ_CONSTRUCTOR_HORIZONTALLY_SWITCH = 2,
-    FUZZ_CONSTRUCTOR_UNKNOWN = 3,
-    FUZZ_CONSTRUCTOR_RANDOM = 4,
-    FUZZ_MARSHAL = 5,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 6,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 7,
-    FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA = 8,
-    FUZZ_GET_ACTION = 9,
-    FUZZ_GET_RESULT = 10,
-    FUZZ_FULL_WORKFLOW = 11
-};
-
-void FuzzConstructorStop(FuzzedDataProvider &provider)
+void FuzzConstructor(FuzzedDataProvider &provider)
 {
-    ControlCommand action = provider.ConsumeBool() ? ControlCommand::STOP :
-        static_cast<ControlCommand>(provider.ConsumeIntegral<int32_t>());
+    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 2);
+    ControlCommand action = static_cast<ControlCommand>(actionValue);
     WheelSetMechMotionControlCmd cmd(action);
-}
-
-void FuzzConstructorGoCenter(FuzzedDataProvider &provider)
-{
-    ControlCommand action = provider.ConsumeBool() ? ControlCommand::GO_CENTER :
-        static_cast<ControlCommand>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechMotionControlCmd cmd(action);
-}
-
-void FuzzConstructorHorizontallySwitch(FuzzedDataProvider &provider)
-{
-    ControlCommand action = provider.ConsumeBool() ? ControlCommand::HORIZONTALLY_SWITCH :
-        static_cast<ControlCommand>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechMotionControlCmd cmd(action);
-}
-
-void FuzzConstructorUnknown(FuzzedDataProvider &provider)
-{
-    ControlCommand action = provider.ConsumeBool() ? ControlCommand::UNKNOWN :
-        static_cast<ControlCommand>(provider.ConsumeIntegral<int32_t>());
-    WheelSetMechMotionControlCmd cmd(action);
-}
-
-void FuzzConstructorRandom(FuzzedDataProvider &provider)
-{
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-10, 10);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
 }
 
 void FuzzMarshal(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 3);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
+    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 2);
+    ControlCommand action = static_cast<ControlCommand>(actionValue);
+    WheelSetMechMotionControlCmd cmd(action);
     auto buffer = cmd.Marshal();
+    (void)buffer;
+}
+
+void FuzzTriggerResponseWithData(FuzzedDataProvider &provider)
+{
+    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 2);
+    ControlCommand action = static_cast<ControlCommand>(actionValue);
+    WheelSetMechMotionControlCmd cmd(action);
+
+    size_t dataSize = RSP_SIZE + BIT_OFFSET_2;
+    auto buffer = cmd.Marshal();
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
+        if (dataBuffer->Data() != nullptr) {
+            size_t offset = 0;
+            uint8_t reserved = 0;
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+            offset += sizeof(reserved);
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+            offset += sizeof(reserved);
+            uint8_t result = provider.ConsumeIntegral<uint8_t>();
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &result, sizeof(result));
+        }
+    }
+    cmd.TriggerResponse(dataBuffer);
+    uint8_t result = cmd.GetResult();
+    (void)result;
 }
 
 void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 3);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
+    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 2);
+    ControlCommand action = static_cast<ControlCommand>(actionValue);
+    WheelSetMechMotionControlCmd cmd(action);
     cmd.TriggerResponse(nullptr);
 }
 
 void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 3);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 5);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
+    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 2);
+    ControlCommand action = static_cast<ControlCommand>(actionValue);
+    WheelSetMechMotionControlCmd cmd(action);
+
+    size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, RSP_SIZE + BIT_OFFSET_2 - 1);
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
     }
-}
-
-void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
-{
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 3);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
-
-    auto buffer = std::make_shared<MechDataBuffer>(RSP_SIZE + BIT_OFFSET_2);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    buffer->AppendUint8(0x03);
-    buffer->AppendUint8(0x23);
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-
-    cmd.TriggerResponse(buffer);
+    cmd.TriggerResponse(dataBuffer);
 }
 
 void FuzzGetAction(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 3);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
-    ControlCommand action = cmd.GetAction();
-    (void)action;
+    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 2);
+    ControlCommand action = static_cast<ControlCommand>(actionValue);
+    WheelSetMechMotionControlCmd cmd(action);
+    ControlCommand result = cmd.GetAction();
+    (void)result;
 }
 
 void FuzzGetResult(FuzzedDataProvider &provider)
 {
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 3);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
+    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 2);
+    ControlCommand action = static_cast<ControlCommand>(actionValue);
+    WheelSetMechMotionControlCmd cmd(action);
     uint8_t result = cmd.GetResult();
     (void)result;
 }
-
-void FuzzFullWorkflow(FuzzedDataProvider &provider)
-{
-    int32_t actionValue = provider.ConsumeIntegralInRange<int32_t>(-1, 3);
-    WheelSetMechMotionControlCmd cmd(static_cast<ControlCommand>(actionValue));
-
-    auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        auto buffer = std::make_shared<MechDataBuffer>(RSP_SIZE + BIT_OFFSET_2);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(0x03);
-            buffer->AppendUint8(0x23);
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-
-            cmd.TriggerResponse(buffer);
-
-            ControlCommand action = cmd.GetAction();
-            uint8_t result = cmd.GetResult();
-            (void)action;
-            (void)result;
-        }
-    }
-}
-
-void RunFuzzTest(FuzzedDataProvider &provider)
-{
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 11);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR_STOP:
-            FuzzConstructorStop(provider);
-            break;
-        case TestFunctionId::FUZZ_CONSTRUCTOR_GO_CENTER:
-            FuzzConstructorGoCenter(provider);
-            break;
-        case TestFunctionId::FUZZ_CONSTRUCTOR_HORIZONTALLY_SWITCH:
-            FuzzConstructorHorizontallySwitch(provider);
-            break;
-        case TestFunctionId::FUZZ_CONSTRUCTOR_UNKNOWN:
-            FuzzConstructorUnknown(provider);
-            break;
-        case TestFunctionId::FUZZ_CONSTRUCTOR_RANDOM:
-            FuzzConstructorRandom(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER:
-            FuzzTriggerResponseWithSmallBuffer(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA:
-            FuzzTriggerResponseWithValidData(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_ACTION:
-            FuzzGetAction(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_RESULT:
-            FuzzGetResult(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-}
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-    RunFuzzTest(provider);
+    FuzzConstructor(provider);
+    FuzzMarshal(provider);
+    FuzzTriggerResponseWithData(provider);
+    FuzzTriggerResponseWithNull(provider);
+    FuzzTriggerResponseWithSmallBuffer(provider);
+    FuzzGetAction(provider);
+    FuzzGetResult(provider);
     return 0;
 }

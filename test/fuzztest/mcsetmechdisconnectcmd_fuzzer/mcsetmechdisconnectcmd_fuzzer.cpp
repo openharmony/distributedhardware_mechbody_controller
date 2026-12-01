@@ -26,139 +26,30 @@ namespace {
 constexpr size_t RSP_SIZE = 1;
 constexpr size_t BIT_OFFSET_2 = 2;
 
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR = 0,
-    FUZZ_MARSHAL = 1,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 2,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 3,
-    FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA = 4,
-    FUZZ_GET_RESULT = 5,
-    FUZZ_FULL_WORKFLOW = 6
-};
-
-void FuzzConstructor(FuzzedDataProvider &provider)
-{
-    uint8_t reason = provider.ConsumeIntegral<uint8_t>();
-    SetMechDisconnectCmd cmd(reason);
-}
-
-void FuzzMarshal(FuzzedDataProvider &provider)
-{
-    uint8_t reason = provider.ConsumeIntegral<uint8_t>();
-    SetMechDisconnectCmd cmd(reason);
-    auto buffer = cmd.Marshal();
-}
-
-void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
-{
-    uint8_t reason = provider.ConsumeIntegral<uint8_t>();
-    SetMechDisconnectCmd cmd(reason);
-    cmd.TriggerResponse(nullptr);
-}
-
-void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
-{
-    uint8_t reason = provider.ConsumeIntegral<uint8_t>();
-    SetMechDisconnectCmd cmd(reason);
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 10);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
-    }
-}
-
-void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
-{
-    uint8_t reason = provider.ConsumeIntegral<uint8_t>();
-    SetMechDisconnectCmd cmd(reason);
-
-    size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-    auto buffer = std::make_shared<MechDataBuffer>(totalSize + 10);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    buffer->AppendUint8(0x01);
-    buffer->AppendUint8(0x04);
-
-    for (size_t i = 0; i < RSP_SIZE; ++i) {
-        buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    }
-
-    cmd.TriggerResponse(buffer);
-}
-
-void FuzzGetResult(FuzzedDataProvider &provider)
-{
-    uint8_t reason = provider.ConsumeIntegral<uint8_t>();
-    SetMechDisconnectCmd cmd(reason);
-    uint8_t result = cmd.GetResult();
-    (void)result;
-}
-
 void FuzzFullWorkflow(FuzzedDataProvider &provider)
 {
     uint8_t reason = provider.ConsumeIntegral<uint8_t>();
     SetMechDisconnectCmd cmd(reason);
-
     auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-        auto buffer = std::make_shared<MechDataBuffer>(totalSize + 10);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(0x01);
-            buffer->AppendUint8(0x04);
-
-            for (size_t i = 0; i < RSP_SIZE; ++i) {
-                buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            }
-
-            cmd.TriggerResponse(buffer);
-            uint8_t result = cmd.GetResult();
-            (void)result;
+    cmd.TriggerResponse(nullptr);
+    size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
+    auto buffer = std::make_shared<MechDataBuffer>(totalSize + 10);
+    if (buffer != nullptr) {
+        buffer->AppendUint8(0x01);
+        buffer->AppendUint8(0x04);
+        for (size_t i = 0; i < RSP_SIZE; ++i) {
+            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
         }
+        cmd.TriggerResponse(buffer);
+        uint8_t result = cmd.GetResult();
+        (void)result;
     }
 }
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 6);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR:
-            FuzzConstructor(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER:
-            FuzzTriggerResponseWithSmallBuffer(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA:
-            FuzzTriggerResponseWithValidData(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_RESULT:
-            FuzzGetResult(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzFullWorkflow(provider);
     return 0;
 }

@@ -35,6 +35,15 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+const int8_t RANGE_VALUE = 2;
+bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)
+{
+    return true;
+}
+int Security::AccessToken::AccessTokenKit::VerifyAccessToken(uint32_t tokenId, const std::string &permissionName)
+{
+    return Security::AccessToken::PermissionState::PERMISSION_GRANTED;
+}
 void SetUserOperationFuzzTest(const uint8_t *data, size_t size)
 {
     if ((data == nullptr) || (size == 0)) {
@@ -78,7 +87,7 @@ void DoActionFuzzTest(const uint8_t *data, size_t size)
     FuzzedDataProvider fdp(data, size);
     int32_t mechId = fdp.ConsumeIntegralInRange<int32_t>(0, 3);
     std::string cmdId = fdp.ConsumeRandomLengthString();
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 10;
+    uint32_t enumIdx = fdp.ConsumeIntegralInRange<uint32_t>(0, 2006);
     ActionType actionType = static_cast<ActionType>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();
@@ -108,7 +117,7 @@ void SubscribeCallbackFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 10;
+    uint8_t enumIdx = fdp.ConsumeIntegralInRange<uint8_t>(0, 4);
     MechEventType mechEventType = static_cast<MechEventType>(enumIdx);
     sptr<IRemoteObject> callback;
 
@@ -148,7 +157,7 @@ void FuzzFullWorkflow(FuzzedDataProvider &provider)
     if (moveParams != nullptr) {
         moveParams->distance = provider.ConsumeIntegral<int32_t>();
         moveParams->angle = provider.ConsumeFloatingPoint<float>();
-        moveParams->speedGear = static_cast<SpeedGear>(provider.ConsumeIntegral<int32_t>());
+        moveParams->speedGear = static_cast<SpeedGear>(provider.ConsumeIntegralInRange<uint8_t>(0, RANGE_VALUE));
         moveParams->mode = static_cast<MarchingMode>(provider.ConsumeIntegral<int32_t>());
     }
     service.Move(mechId, cmdId, moveParams);
@@ -158,14 +167,14 @@ void FuzzFullWorkflow(FuzzedDataProvider &provider)
     if (speedParams != nullptr) {
         speedParams->speed = provider.ConsumeIntegral<int16_t>();
         speedParams->angle = provider.ConsumeFloatingPoint<float>();
-        speedParams->mode = static_cast<MarchingMode>(provider.ConsumeIntegral<int32_t>());
+        speedParams->mode = static_cast<MarchingMode>(provider.ConsumeIntegralInRange<uint8_t>(0, RANGE_VALUE));
     }
     service.MoveBySpeed(mechId, cmdId, duration, speedParams);
     
     float angleSpeed = provider.ConsumeFloatingPoint<float>();
     service.TurnBySpeed(mechId, cmdId, angleSpeed, duration);
     
-    ActionType actionType = static_cast<ActionType>(provider.ConsumeIntegral<int32_t>());
+    ActionType actionType = static_cast<ActionType>(provider.ConsumeIntegralInRange<uint32_t>(0, 2006));
     bool isSupport = false;
     service.IsSupportAction(mechId, actionType, isSupport);
     service.DoAction(mechId, cmdId, actionType);

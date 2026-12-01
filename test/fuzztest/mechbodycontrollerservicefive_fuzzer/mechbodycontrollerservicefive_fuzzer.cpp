@@ -47,9 +47,9 @@ void GetRotationAnglesFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    float yaw = fdp.ConsumeIntegral<uint32_t>();
-    float roll = fdp.ConsumeIntegral<uint32_t>();
-    float pitch = fdp.ConsumeIntegral<uint32_t>();
+    float yaw = fdp.ConsumeFloatingPoint<float>();
+    float roll = fdp.ConsumeFloatingPoint<float>();
+    float pitch = fdp.ConsumeFloatingPoint<float>();
     EulerAngles eulerAngles;
     eulerAngles.yaw = yaw;
     eulerAngles.roll = roll;
@@ -68,12 +68,12 @@ void GetRotationDegreeLimitsFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    float yawNeg = fdp.ConsumeIntegral<uint32_t>();
-    float rollNeg = fdp.ConsumeIntegral<uint32_t>();
-    float pitchNeg = fdp.ConsumeIntegral<uint32_t>();
-    float yawPos = fdp.ConsumeIntegral<uint32_t>();
-    float rollPos = fdp.ConsumeIntegral<uint32_t>();
-    float pitchPos = fdp.ConsumeIntegral<uint32_t>();
+    float yawNeg = fdp.ConsumeFloatingPoint<float>();
+    float rollNeg = fdp.ConsumeFloatingPoint<float>();
+    float pitchNeg = fdp.ConsumeFloatingPoint<float>();
+    float yawPos = fdp.ConsumeFloatingPoint<float>();
+    float rollPos = fdp.ConsumeFloatingPoint<float>();
+    float pitchPos = fdp.ConsumeFloatingPoint<float>();
     RotateDegreeLimit rotationLimit;
     rotationLimit.negMax.yaw = yawNeg;
     rotationLimit.negMax.roll = rollNeg;
@@ -94,7 +94,7 @@ void GetRotationAxesStatusFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    bool boolIdx = fdp.ConsumeIntegral<uint32_t>() % 2;
+    bool boolIdx = fdp.ConsumeBool();
     uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 3;
     RotationAxisLimited limited = static_cast<RotationAxisLimited>(enumIdx);
     uint32_t mechId = fdp.ConsumeIntegral<uint32_t>();
@@ -117,7 +117,7 @@ void OnRotationAxesStatusChangeFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    bool boolIdx = fdp.ConsumeIntegral<uint32_t>() % 2;
+    bool boolIdx = fdp.ConsumeBool();
     uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 3;
     RotationAxisLimited limited = static_cast<RotationAxisLimited>(enumIdx);
     uint32_t mechId = fdp.ConsumeIntegral<uint32_t>();

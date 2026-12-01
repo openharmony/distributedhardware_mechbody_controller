@@ -12,22 +12,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #include "ani_mech_manager.h"
- 
+
 #include <algorithm>
 #include <memory>
 #include <utility>
 #include <vector>
- 
+
 #include "mechbody_controller_log.h"
- 
+
 namespace OHOS {
 namespace MechBodyController {
 namespace {
     const std::string TAG = "AniMechManager";
 }
- 
+
 void AniMechManager::OnBatteryLevelChange(int32_t mechId, const BatteryLevelCBTaihe &callback)
 {
     if (CheckEmulator()) {
@@ -39,7 +39,7 @@ void AniMechManager::OnBatteryLevelChange(int32_t mechId, const BatteryLevelCBTa
     int32_t result = ExecuteOnBatteryLevelChange(mechId, callback);
     ProcessOnResultCode(result);
 }
- 
+
 void AniMechManager::OffBatteryLevelChange(int32_t mechId, const ::taihe::optional_view<BatteryLevelCBTaihe> &callback)
 {
     if (CheckEmulator()) {
@@ -51,7 +51,7 @@ void AniMechManager::OffBatteryLevelChange(int32_t mechId, const ::taihe::option
     int32_t result = ExecuteOffBatteryLevelChange(mechId, callback);
     ProcessOffResultCode(result);
 }
- 
+
 int32_t AniMechManager::ExecuteOnBatteryLevelChange(int32_t mechId, const BatteryLevelCBTaihe &callback)
 {
     HILOGI("enter, mechId: %{public}d", mechId);
@@ -89,7 +89,7 @@ int32_t AniMechManager::ExecuteOnBatteryLevelChange(int32_t mechId, const Batter
     }
     return registerResult;
 }
- 
+
 int32_t AniMechManager::ExecuteOffBatteryLevelChange(
     int32_t mechId, const ::taihe::optional_view<BatteryLevelCBTaihe> &callback)
 {
@@ -131,7 +131,7 @@ int32_t AniMechManager::ExecuteOffBatteryLevelChange(
     }
     return registerResult;
 }
- 
+
 bool AniMechManager::InitBatteryLevelStub()
 {
     if (batteryLevelStub_ != nullptr) {
@@ -154,7 +154,7 @@ bool AniMechManager::InitBatteryLevelStub()
     batteryLevelStub_ = stub;
     return batteryLevelStub_ != nullptr;
 }
- 
+
 int32_t AniMechManager::BatteryLevelChangeCallbackInvoke(
     const int32_t &mechId, const int32_t &batteryLevel, const bool &isCharging)
 {
@@ -184,7 +184,7 @@ int32_t AniMechManager::BatteryLevelChangeCallbackInvoke(
     }
     return ERR_OK;
 }
- 
+
 void AniMechManager::AniBatteryLevelStubDeathListener::OnRemoteDied(const wptr<IRemoteObject> &object)
 {
     HILOGE("BatteryLevelStub RemoteObject dead; ");
@@ -196,6 +196,6 @@ void AniMechManager::AniBatteryLevelStubDeathListener::OnRemoteDied(const wptr<I
     std::lock_guard<std::mutex> cbLock(instance.batteryLevelCallbackMutex_);
     instance.batteryLevelCallback_.clear();
 }
- 
+
 } // namespace MechBodyController
 } // namespace OHOS

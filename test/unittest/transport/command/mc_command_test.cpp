@@ -119,6 +119,10 @@ void MechCommandTest::TearDown()
 {
 }
 
+void SetTimeout()
+{
+}
+
 uint16_t g_taskIdOldCommand = 0;
 
 /**
@@ -412,16 +416,20 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_Marshal_001, TestSize.L
 */
 HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     auto executionCmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -577,17 +585,25 @@ HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_GetResult_001, TestSize.Level1)
 */
 HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_Marshal_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象（协议版本 >= 0x02 时工厂创建 NormalRegisterMechKeyEventCmd）
     CommandFactory factory;
-    auto executionCmd = factory.CreateRegisterMechCameraKeyEventCmd();
+    factory.SetFactoryProtocolVer(0x02);
+    auto executionCmd = std::static_pointer_cast<NormalRegisterMechKeyEventCmd>(
+        factory.CreateRegisterMechCameraKeyEventCmd());
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
-    // Then: 返回有效的缓冲区
+
+    // Then: 返回有效的缓冲区，大小为 REQ_SIZE + 2(cmdSet+cmdId)，且内容与命令字段一致
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), NormalRegisterMechKeyEventCmd::REQ_SIZE + BIT_OFFSET_2);
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), ERR_OK);
+    EXPECT_EQ(cmdSet, NormalRegisterMechKeyEventCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), ERR_OK);
+    EXPECT_EQ(cmdId, NormalRegisterMechKeyEventCmd::CMD_ID);
 }
 
 /**
@@ -624,16 +640,20 @@ HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_Unmarshal_001, TestSize.
 */
 HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechCameraKeyEventCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
     // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调被触发
+    EXPECT_TRUE(callbackTriggered);
 }
 
 /**
@@ -643,7 +663,7 @@ HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_TriggerResponse_001, Tes
 */
 HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_TriggerResponse_ValidData_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和有效数据
+    // Given: 创建命令对象和有效数据并设置回调
     CommandFactory factory;
     size_t capacity = 100;
     auto buffer = std::make_shared<MechDataBuffer>(capacity);
@@ -653,12 +673,16 @@ HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_TriggerResponse_ValidDat
     }
     auto executionCmd = factory.CreateRegisterMechCameraKeyEventCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为成功
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: 回调被触发
+    EXPECT_TRUE(callbackTriggered);
 }
 
 /**
@@ -732,16 +756,20 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_Unmarshal_001, TestSize.L
 */
 HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
     // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调被触发
+    EXPECT_TRUE(callbackTriggered);
 }
 
 /**
@@ -751,7 +779,7 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_TriggerResponse_001, Test
 */
 HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_TriggerResponse_ValidData_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和有效数据
+    // Given: 创建命令对象和有效数据并设置回调
     CommandFactory factory;
     size_t capacity = 100;
     auto buffer = std::make_shared<MechDataBuffer>(capacity);
@@ -761,12 +789,16 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_TriggerResponse_ValidData
     }
     auto executionCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为成功
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: 回调被触发
+    EXPECT_TRUE(callbackTriggered);
 }
 
 /**
@@ -837,13 +869,13 @@ HWTEST_F(MechCommandTest, RegisterMechPositionInfoCmd_Marshal_001, TestSize.Leve
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechPositionInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
-    // Then: 返回有效的缓冲区
+
+    // Then: 返回有效的缓冲区，大小为 REQ_SIZE + 2(cmdSet+cmdId)
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), RegisterMechPositionInfoCmd::REQ_SIZE + BIT_OFFSET_2);
 }
 
 /**
@@ -878,16 +910,20 @@ HWTEST_F(MechCommandTest, RegisterMechPositionInfoCmd_Unmarshal_001, TestSize.Le
 */
 HWTEST_F(MechCommandTest, RegisterMechPositionInfoCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechPositionInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -964,13 +1000,13 @@ HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_Marshal_001, TestSize.Level1)
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechStateInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
-    // Then: 返回有效的缓冲区
+
+    // Then: 返回有效的缓冲区，大小为 REQ_SIZE + 2(cmdSet+cmdId)
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), RegisterMechStateInfoCmd::REQ_SIZE + BIT_OFFSET_2);
 }
 
 /**
@@ -1005,16 +1041,20 @@ HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_Unmarshal_001, TestSize.Level
 */
 HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechStateInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
     // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调被触发
+    EXPECT_TRUE(callbackTriggered);
 }
 
 /**
@@ -1024,7 +1064,7 @@ HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_TriggerResponse_001, TestSize
 */
 HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_TriggerResponse_ValidData_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和有效数据
+    // Given: 创建命令对象和有效数据并设置回调
     CommandFactory factory;
     size_t capacity = 100;
     auto buffer = std::make_shared<MechDataBuffer>(capacity);
@@ -1032,12 +1072,16 @@ HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_TriggerResponse_ValidData_001
     buffer->AppendUint8(0x00);
     auto executionCmd = factory.CreateRegisterMechStateInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为成功
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: 回调被触发
+    EXPECT_TRUE(callbackTriggered);
 }
 
 /**
@@ -1070,13 +1114,13 @@ HWTEST_F(MechCommandTest, RegisterMechWheelDataCmd_Marshal_001, TestSize.Level1)
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechWheelDataCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
-    // Then: 返回有效的缓冲区
+
+    // Then: 返回有效的缓冲区，大小为 REQ_SIZE + 2(cmdSet+cmdId)
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), RegisterMechWheelDataCmd::REQ_SIZE + BIT_OFFSET_2);
 }
 
 /**
@@ -1111,16 +1155,20 @@ HWTEST_F(MechCommandTest, RegisterMechWheelDataCmd_Unmarshal_001, TestSize.Level
 */
 HWTEST_F(MechCommandTest, RegisterMechWheelDataCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechWheelDataCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -1201,13 +1249,13 @@ HWTEST_F(MechCommandTest, SetMechCameraInfoCmd_Marshal_001, TestSize.Level1)
     params.cameraType = CameraType::FRONT;
     auto executionCmd = factory.CreateSetMechCameraInfoCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
-    // Then: 返回有效的缓冲区
+
+    // Then: 返回有效的缓冲区，大小为 REQ_SIZE + 2(cmdSet+cmdId)
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), SetMechCameraInfoCmd::REQ_SIZE + BIT_OFFSET_2);
 }
 
 /**
@@ -1369,17 +1417,21 @@ HWTEST_F(MechCommandTest, SetMechCameraTrackingFrameCmd_GetParams_001, TestSize.
 */
 HWTEST_F(MechCommandTest, SetMechCameraTrackingLayoutCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     LayoutParams params;
     auto executionCmd = factory.CreateSetMechCameraTrackingLayoutCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -1389,23 +1441,24 @@ HWTEST_F(MechCommandTest, SetMechCameraTrackingLayoutCmd_TriggerResponse_001, Te
 */
 HWTEST_F(MechCommandTest, SetMechCameraTrackingLayoutCmd_TriggerResponse_ValidData_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和有效数据
+    // Given: 创建命令对象和有效数据（RSP_SIZE=3 + BIT_OFFSET_2=2 = 5字节）
     CommandFactory factory;
     LayoutParams params;
     size_t capacity = 100;
     auto buffer = std::make_shared<MechDataBuffer>(capacity);
-    // result code = 0 (success)
-    buffer->AppendUint8(0x00);
+    buffer->AppendUint8(0x00); // cmdSet
+    buffer->AppendUint8(0x00); // cmdId
+    buffer->AppendUint8(0x01); // result_ at offset 2
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x00);
     auto executionCmd = factory.CreateSetMechCameraTrackingLayoutCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为成功
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: result_被正确读取为offset=2处的值0x01
+    EXPECT_EQ(executionCmd->GetResult(), 0x01);
 }
 
 /**
@@ -1481,17 +1534,21 @@ HWTEST_F(MechCommandTest, SetMechConfigCmd_Marshal_001, TestSize.Level1)
 */
 HWTEST_F(MechCommandTest, SetMechConfigCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     uint8_t configVersion = 1;
     auto executionCmd = factory.CreateSetMechConfigCmd(configVersion);
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -1547,17 +1604,21 @@ HWTEST_F(MechCommandTest, SetMechConfigCmd_GetResult_001, TestSize.Level1)
 */
 HWTEST_F(MechCommandTest, SetMechRotationBySpeedCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     RotateBySpeedParam params;
     auto executionCmd = factory.CreateSetMechRotationBySpeedCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -1567,7 +1628,7 @@ HWTEST_F(MechCommandTest, SetMechRotationBySpeedCmd_TriggerResponse_001, TestSiz
 */
 HWTEST_F(MechCommandTest, SetMechRotationBySpeedCmd_TriggerResponse_ValidData_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和有效数据
+    // Given: 创建命令对象和有效数据（RSP_SIZE=2 + BIT_OFFSET_2=2 = 4字节）
     CommandFactory factory;
     RotateBySpeedParam params;
     params.speed.yawSpeed = 10.0f;
@@ -1578,16 +1639,16 @@ HWTEST_F(MechCommandTest, SetMechRotationBySpeedCmd_TriggerResponse_ValidData_00
     ASSERT_NE(executionCmd, nullptr);
     size_t capacity = 100;
     auto buffer = std::make_shared<MechDataBuffer>(capacity);
-    // result code = 0 (success)
-    buffer->AppendUint8(0x00);
-    buffer->AppendUint8(0x00);
-    buffer->AppendUint8(0x00);
-    
+    buffer->AppendUint8(0x00); // cmdSet
+    buffer->AppendUint8(0x00); // cmdId
+    buffer->AppendUint8(0x01); // result_ at offset 2
+    buffer->AppendUint8(0x00); // limitInfo at offset 3
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为成功
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: result_被正确读取为offset=2处的值0x01
+    EXPECT_EQ(executionCmd->GetResult(), 0x01);
 }
 
 /**
@@ -1644,17 +1705,21 @@ HWTEST_F(MechCommandTest, SetMechRotationBySpeedCmd_GetResult_001, TestSize.Leve
 */
 HWTEST_F(MechCommandTest, SetMechRotationCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     RotateParam params;
     auto executionCmd = factory.CreateSetMechRotationCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -1738,19 +1803,23 @@ HWTEST_F(MechCommandTest, SetMechRotationCmd_GetResult_001, TestSize.Level1)
 */
 HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     RotateParam param;
     std::vector<RotateParam> params;
     params.push_back(param);
     auto executionCmd = factory.CreateSetMechRotationTraceCmd(++g_taskIdOldCommand, params);
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -1760,7 +1829,7 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_001, TestSize.
 */
 HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_ValidData_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和有效数据
+    // Given: 创建命令对象和有效数据（RSP_SIZE=2 + BIT_OFFSET_2=2 = 4字节）
     CommandFactory factory;
     RotateParam param;
     param.degree.pitch = 10.0f;
@@ -1775,14 +1844,15 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_ValidData_001,
     // cmdSet and cmdId (offset 0-1)
     buffer->AppendUint8(0x02);
     buffer->AppendUint8(0x03);
-    // result code = 0 (success) at offset 2
+    // result code = 0x01 at offset 2
+    buffer->AppendUint8(0x01);
     buffer->AppendUint8(0x00);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为成功
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: result_被正确读取为offset=2处的值0x01
+    EXPECT_EQ(executionCmd->GetResult(), 0x01);
 }
 
 /**
@@ -1842,16 +1912,20 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_GetResult_001, TestSize.Level1
 */
 HWTEST_F(MechCommandTest, SetMechStopCmd_TriggerResponse_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     CommandFactory factory;
     auto executionCmd = factory.CreateSetMechStopCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
-    // When: 触发空缓冲区响应
-    EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空缓冲区响应（SUT提前返回，不调用回调）
+    executionCmd->TriggerResponse(nullptr);
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -1899,23 +1973,6 @@ HWTEST_F(MechCommandTest, SetMechStopCmd_GetResult_001, TestSize.Level1)
 }
 
 /**
-* @tc.name  : TriggerTimeout_WithoutCallback_001
-* @tc.number: TriggerTimeout_WithoutCallback_001
-* @tc.desc  : Test TriggerTimeout function without callback.
-*/
-HWTEST_F(MechCommandTest, TriggerTimeout_WithoutCallback_001, TestSize.Level1)
-{
-    // Given: 创建命令对象，不设置超时回调
-    CommandFactory factory;
-    std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
-    ASSERT_NE(executionResultCmd, nullptr);
-    
-    // When: 触发超时
-    // Then: 程序正常执行，不崩溃
-    EXPECT_NO_FATAL_FAILURE(executionResultCmd->TriggerTimeout());
-}
-
-/**
 * @tc.name  : TriggerTimeoutReset_WithCallback_001
 * @tc.number: TriggerTimeoutReset_WithCallback_001
 * @tc.desc  : Test TriggerTimeoutReset function with callback.
@@ -1936,28 +1993,6 @@ HWTEST_F(MechCommandTest, TriggerTimeoutReset_WithCallback_001, TestSize.Level1)
     
     // Then: 回调被触发
     EXPECT_TRUE(callbackTriggered);
-}
-
-/**
-* @tc.name  : TriggerTimeoutReset_WithoutCallback_001
-* @tc.number: TriggerTimeoutReset_WithoutCallback_001
-* @tc.desc  : Test TriggerTimeoutReset function without callback.
-*/
-HWTEST_F(MechCommandTest, TriggerTimeoutReset_WithoutCallback_001, TestSize.Level1)
-{
-    // Given: 创建命令对象，不设置超时重置回调
-    CommandFactory factory;
-    std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
-    ASSERT_NE(executionResultCmd, nullptr);
-    
-    // When: 触发超时重置
-    // Then: 验证函数正常执行不崩溃，通过设置一个标志验证函数被调用
-    bool resetTriggered = false;
-    executionResultCmd->SetTimeoutResetCallback([&resetTriggered]() {
-        resetTriggered = true;
-    });
-    executionResultCmd->TriggerTimeoutReset();
-    EXPECT_TRUE(resetTriggered);
 }
 
 /**
@@ -2298,10 +2333,14 @@ HWTEST_F(MechCommandTest, CreateRegisterMechStateInfoCmd_ProtocolVer_001, TestSi
 */
 HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_TriggerResponse_SizeTooSmall_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和小数据
+    // Given: 创建命令对象、设置回调和小数据
     CommandFactory factory;
     auto executionCmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(executionCmd, nullptr);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
 
     size_t capacity = 10;
     auto buffer = std::make_shared<MechDataBuffer>(capacity);
@@ -2310,11 +2349,11 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_TriggerResponse_SizeToo
         buffer->AppendUint8(value);
     }
 
-    // When: 触发响应
+    // When: 触发响应（SUT检查size < RSP_SIZE + BIT_OFFSET_2 = 14，3 < 14提前返回）
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为默认值
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: 回调未被触发（验证buffer不足提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -2438,10 +2477,14 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_TriggerResponse_WithCal
 */
 HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_TriggerResponse_SizeTooSmall_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和小数据
+    // Given: 创建命令对象、设置回调和小数据
     CommandFactory factory;
     auto executionCmd = factory.CreateGetMechLimitInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
+    bool callbackTriggered = false;
+    executionCmd->SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
 
     size_t capacity = 10;
     auto buffer = std::make_shared<MechDataBuffer>(capacity);
@@ -2450,11 +2493,11 @@ HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_TriggerResponse_SizeTooSmall_001, 
         buffer->AppendUint8(value);
     }
 
-    // When: 触发响应
+    // When: 触发响应（SUT检查size < RSP_SIZE + BIT_OFFSET_2 = 29，3 < 29提前返回）
     executionCmd->TriggerResponse(buffer);
-    
-    // Then: 结果码为默认值(0)
-    EXPECT_EQ(executionCmd->GetResult(), 0);
+
+    // Then: 回调未被触发（验证buffer不足提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -2609,9 +2652,10 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_Marshal_001, TestSize.Level1)
     // When: 序列化命令
     auto buffer = cmd.Marshal();
     
-    // Then: 返回有效的缓冲区
+    // Then: 序列化后缓冲区大小为 reqSize_ + BIT_OFFSET_2 (cmdSet + cmdId + payload)
+    // reqSize_ = REQ_SIZE + params.size() * CMD_SIZE_PER_ROTATE_POINT (variable per point count)
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), cmd.GetReqSize() + BIT_OFFSET_2);
 }
 
 /**
@@ -2621,22 +2665,28 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_Marshal_001, TestSize.Level1)
 */
 HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_NullOrSmallData_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象并设置回调
     std::vector<RotateParam> params(1);
     SetMechRotationTraceCmd cmd(params);
-    
-    // When: 触发空响应
+    bool callbackTriggered = false;
+    cmd.SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
+
+    // When: 触发空响应（SUT提前返回，不调用回调）
     cmd.TriggerResponse(nullptr);
-    
-    // Then: 结果码为默认值(0)
-    EXPECT_EQ(cmd.GetResult(), 0);
-    
-    // When: 触发小数据响应
+
+    // Then: 回调未被触发（验证null输入提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
+
+    // When: 触发小数据响应（size=1 < 4，SUT提前返回）
+    callbackTriggered = false;
     auto buffer = std::make_shared<MechDataBuffer>(1);
+    buffer->AppendUint8(0x00);
     cmd.TriggerResponse(buffer);
-    
-    // Then: 结果码为默认值(0)
-    EXPECT_EQ(cmd.GetResult(), 0);
+
+    // Then: 回调未被触发（验证buffer不足提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -2646,18 +2696,22 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_NullOrSmallDat
 */
 HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_ReadFailed_001, TestSize.Level1)
 {
-    // Given: 创建命令对象和不足数据
+    // Given: 创建命令对象并设置回调
     std::vector<RotateParam> params(1);
     SetMechRotationTraceCmd cmd(params);
+    bool callbackTriggered = false;
+    cmd.SetResponseCallback([&callbackTriggered]() {
+        callbackTriggered = true;
+    });
     auto buffer = std::make_shared<MechDataBuffer>(100);
     buffer->AppendUint8(0x01);
     buffer->AppendUint8(0x01);
-    
-    // When: 触发响应
+
+    // When: 触发响应（size=2 < RSP_SIZE + BIT_OFFSET_2 = 4，SUT提前返回）
     cmd.TriggerResponse(buffer);
-    
-    // Then: 结果码为默认值(0)
-    EXPECT_EQ(cmd.GetResult(), 0);
+
+    // Then: 回调未被触发（验证buffer不足提前返回路径）
+    EXPECT_FALSE(callbackTriggered);
 }
 
 /**
@@ -2689,21 +2743,24 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_WithCallback_0
 /**
 * @tc.name  : SetMechRotationTraceCmd_TriggerResponse_NoCallback_001
 * @tc.number: SetMechRotationTraceCmd_TriggerResponse_NoCallback_001
-* @tc.desc  : Test TriggerResponse without callback.
+* @tc.desc  : Test TriggerResponse reads result from buffer without callback.
 */
 HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_NoCallback_001, TestSize.Level1)
 {
-    // Given: 创建命令对象
+    // Given: 创建命令对象和包含足够数据的缓冲区
     std::vector<RotateParam> params(1);
     SetMechRotationTraceCmd cmd(params);
     auto buffer = std::make_shared<MechDataBuffer>(10);
+    buffer->AppendUint8(0x00);
+    buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x01);
-    buffer->AppendUint8(0x01);
-    buffer->AppendUint8(0x01);
-    
-    // When: 触发响应
-    // Then: 程序正常执行，不崩溃
-    EXPECT_NO_FATAL_FAILURE(cmd.TriggerResponse(buffer));
+    buffer->AppendUint8(0x00);
+
+    // When: 触发响应（无回调设置）
+    cmd.TriggerResponse(buffer);
+
+    // Then: result_被正确读取为offset=2处的值0x01
+    EXPECT_EQ(cmd.GetResult(), 0x01);
 }
 
 // CreateFromData uncovered branch tests

@@ -36,7 +36,7 @@ NormalRegisterMechPositionInfoCmd::NormalRegisterMechPositionInfoCmd()
 
 std::shared_ptr<MechDataBuffer> NormalRegisterMechPositionInfoCmd::Marshal() const
 {
-    HILOGI("start.");
+    HILOGD("start.");
     auto buffer = std::make_shared<MechDataBuffer>(reqSize_ + BIT_OFFSET_2);
     if (buffer == nullptr) {
         HILOGE("Failed to allocate memory for Marshal buffer");
@@ -46,7 +46,7 @@ std::shared_ptr<MechDataBuffer> NormalRegisterMechPositionInfoCmd::Marshal() con
     CHECK_ERR_RETURN_VALUE(buffer->AppendUint8(cmdSet_), nullptr, "append cmdSet_");
     CHECK_ERR_RETURN_VALUE(buffer->AppendUint8(cmdId_), nullptr, "append cmdId_");
 
-    HILOGI("end.");
+    HILOGD("end.");
     return buffer;
 }
 
@@ -60,7 +60,7 @@ bool NormalRegisterMechPositionInfoCmd::Unmarshal(std::shared_ptr<MechDataBuffer
 
     size_t offset = BIT_OFFSET_2;
     CHECK_ERR_RETURN_VALUE(data->ReadUint8(offset, limitStatus_), false, "read limitStatus");
-    HILOGI("get limitStatus: %{public}u", limitStatus_);
+    HILOGD("get limitStatus: %{public}u", limitStatus_);
     offset++;
 
     CHECK_ERR_RETURN_VALUE(data->ReadFloat(offset, position_.yaw), false, "read yaw");
@@ -79,20 +79,20 @@ bool NormalRegisterMechPositionInfoCmd::Unmarshal(std::shared_ptr<MechDataBuffer
 
 void NormalRegisterMechPositionInfoCmd::TriggerResponse(std::shared_ptr<MechDataBuffer> data)
 {
-    HILOGI("start.");
+    HILOGD("start.");
     if (data == nullptr || data->Size() < RSP_SIZE) {
         HILOGE("Invalid input data for response");
         return;
     }
 
     CHECK_ERR_RETURN(data->ReadUint8(0, result_), "read result_");
-    HILOGI("response code: %{public}u", result_);
+    HILOGD("response code: %{public}u", result_);
 
     if (responseCb_) {
         HILOGI("trigger response callback.");
         responseCb_();
     }
-    HILOGI("end.");
+    HILOGD("end.");
 }
 
 const EulerAngles& NormalRegisterMechPositionInfoCmd::GetPosition() const

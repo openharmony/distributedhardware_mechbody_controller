@@ -102,10 +102,6 @@ void FuzzMMIKeyEventAndCreateKeyEvent(FuzzedDataProvider &provider)
     // 先创建事件再处理
     g_motionManager->CreateKeyEvent(keyCode, keyAction);
     g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(eventTypeValue));
-    
-    // 反向顺序
-    g_motionManager->MMIKeyEvent(static_cast<CameraKeyEvent>(keyAction));
-    g_motionManager->CreateKeyEvent(keyAction, keyCode);
 }
 
 void FuzzHandlePhoneOffAndOnCombination(FuzzedDataProvider &provider)
@@ -142,16 +138,6 @@ void FuzzHandleMechPlacementChangeWithPhoneState(FuzzedDataProvider &provider)
 
 }  // namespace
 
-using FuzzFunc = void (*)(FuzzedDataProvider &);
-const FuzzFunc FUZZ_FUNCS[] = {
-    FuzzHandlePhoneOffMultipleCalls,
-    FuzzHandlePhoneOnMultipleCalls,
-    FuzzMMIKeyEventAndCreateKeyEvent,
-    FuzzHandlePhoneOffAndOnCombination,
-    FuzzHandleMechPlacementChangeWithPhoneState,
-};
-constexpr size_t FUZZ_FUNC_COUNT = sizeof(FUZZ_FUNCS) / sizeof(FUZZ_FUNCS[0]);
-
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     if ((data == nullptr) || (size == 0)) {
@@ -159,9 +145,25 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider provider(data, size);
-    uint8_t choice = provider.ConsumeIntegral<uint8_t>() % FUZZ_FUNC_COUNT;
-    if (choice < FUZZ_FUNC_COUNT) {
-        FUZZ_FUNCS[choice](provider);
+    uint8_t choice = provider.ConsumeIntegral<uint8_t>() % 5;
+    switch (choice) {
+        case 0:
+            FuzzHandlePhoneOffMultipleCalls(provider);
+            break;
+        case 1:
+            FuzzHandlePhoneOnMultipleCalls(provider);
+            break;
+        case 2:
+            FuzzMMIKeyEventAndCreateKeyEvent(provider);
+            break;
+        case 3:
+            FuzzHandlePhoneOffAndOnCombination(provider);
+            break;
+        case 4:
+            FuzzHandleMechPlacementChangeWithPhoneState(provider);
+            break;
+        default:
+            break;
     }
     return 0;
 }

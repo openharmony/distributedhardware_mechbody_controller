@@ -1606,20 +1606,18 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_012, TestSize.
 /**
  * @tc.name  : HandleTrackingFrame_013
  * @tc.number: HandleTrackingFrame_013
- * @tc.desc  : Test HandleTrackingFrame snapshot traversal of motionManagers_. Verifies the
- *             lock-snapshot-then-iterate pattern: the manager present at snapshot time is
- *             safely invoked (guarding the C7 CFI/iterator-invalidation crash regression),
- *             and concurrent mutation of the original map during iteration cannot crash.
+ * @tc.desc  : Test HandleTrackingFrame snapshot traversal of motionManagers_.
  */
 HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_013 begin" << std::endl;
-
+ 
     McCameraTrackingController& controller = McCameraTrackingController::GetInstance();
     MobileRotation origRotation = controller.sensorRotation_;
     auto origCameraInfo = controller.currentCameraInfo_;
     bool origAutoCentering = controller.isAutoCentering_.load();
     bool origCameraDisabled = controller.isCameraDisabled_.load();
+    int64_t origLastFrameTimeNs = controller.lastTrackingFrameTimeNs_.load();
 
     controller.sensorRotation_ = MobileRotation::UP;
     controller.currentCameraInfo_ = std::make_shared<CameraInfo>();
@@ -1629,18 +1627,26 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
     controller.currentCameraInfo_->isRecording = false;
     controller.isAutoCentering_.store(false);
     controller.isCameraDisabled_.store(false);
-
+ 
     TrackingFrameParams params;
     params.roi.x = 0.3f;
     params.roi.y = 0.4f;
     params.roi.width = 0.2f;
     params.roi.height = 0.2f;
     params.objectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_FACE);
+    constexpr uint64_t EXPECTED_TRACKING_DURATION = 777;
+    params.timeDelay = EXPECTED_TRACKING_DURATION;
 
     int32_t mechId = 513;
     std::shared_ptr<MotionManager> motionMgr =
         std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
     MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
+    MechInfo mechInfo;
+    mechInfo.mechId = mechId;
+    mechInfo.mac = "00:11:22:33:44:55";
+    mechInfo.state = AttachmentState::ATTACHED;
+    MechConnectManager::GetInstance().AddMechInfo(mechInfo);
+    motionMgr->deviceStatus_->trackingStatus = MechTrackingStatus::MECH_TK_ENABLE_NO_TARGET;
 
     // Given: a concurrent thread erases the manager from the original map while
     // HandleTrackingFrame iterates its internal snapshot — this mirrors the crash
@@ -1652,23 +1658,28 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
             MechBodyControllerService::GetInstance().motionManagers_.erase(mechId);
         });
     }
-
+ 
     // When: call HandleTrackingFrame while the original map is being mutated
     controller.HandleTrackingFrame(params);
-
+ 
     eraserThread.join();
 
-    // Then: no crash/CFI failure occurs; snapshot kept the shared_ptr alive during
-    // iteration even though the map entry was concurrently erased
-    EXPECT_FALSE(controller.isAutoCentering_.load());
+    EXPECT_GT(controller.lastTrackingFrameTimeNs_.load(), origLastFrameTimeNs);
+    MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
+    motionMgr->controlInfo_.trackingDuration = 0;
+    controller.HandleTrackingFrame(params);
+    EXPECT_EQ(motionMgr->controlInfo_.trackingDuration, EXPECTED_TRACKING_DURATION);
 
     // Clean up
     MechBodyControllerService::GetInstance().motionManagers_.erase(mechId);
+    std::string mockMac = "00:11:22:33:44:55";
+    MechConnectManager::GetInstance().RemoveMechInfoByMac(mockMac);
     controller.sensorRotation_ = origRotation;
     controller.currentCameraInfo_ = origCameraInfo;
     controller.isAutoCentering_.store(origAutoCentering);
     controller.isCameraDisabled_.store(origCameraDisabled);
-
+    controller.lastTrackingFrameTimeNs_.store(origLastFrameTimeNs);
+ 
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_013 end" << std::endl;
 }
 

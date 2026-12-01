@@ -137,7 +137,7 @@ void FuzzWriteObstacleDetails(FuzzedDataProvider &provider, std::shared_ptr<Mech
 
         for (uint8_t j = 0; j < detailLen; j++) {
             uint8_t detailType = provider.ConsumeIntegral<uint8_t>();
-            uint8_t dataLen = provider.ConsumeIntegral<uint8_t>();
+            uint8_t dataLen = provider.ConsumeIntegralInRange<uint8_t>(0, detailLength);
             uint8_t reserved2 = 0;
             memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved2, sizeof(reserved2));
             offset += sizeof(reserved2);
@@ -147,6 +147,9 @@ void FuzzWriteObstacleDetails(FuzzedDataProvider &provider, std::shared_ptr<Mech
             offset++;
             (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &dataLen, sizeof(dataLen));
             offset++;
+            if (offset + dataLen > dataSize) {
+                break;
+            }
             offset += dataLen;
         }
     }

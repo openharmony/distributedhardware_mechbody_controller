@@ -216,7 +216,7 @@ void FuzzOnTrackingEvent(const uint8_t *data, size_t size)
     for (int32_t i = 0; i < callbackCount; i++) {
         sptr<IRemoteObject> callbackInFor = new MockIRemoteObject();
         uint32_t tokenIdInFor = provider.ConsumeIntegral<uint32_t>();
-        tokenIds.push_back(tokenId);
+        tokenIds.push_back(tokenIdInFor);
         g_cameraTrackingController->RegisterTrackingEventCallback(tokenIdInFor, callbackInFor);
     }
     g_cameraTrackingController->OnTrackingEvent(mechId, event);

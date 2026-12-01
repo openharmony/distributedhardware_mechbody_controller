@@ -65,7 +65,8 @@ void AniMechManager::ProcessOnResultCode(int32_t &result)
 {
     HILOGE("Register the callback function result code: %{public}d ", result);
     if (result == MechNapiErrorCode::PARAMETER_CHECK_FAILED) {
-        ::taihe::set_business_error(result, "Invalid event type.");
+        ::taihe::set_business_error(401,
+            "Parameter error. Possible causes: 2. Incorrect parameter types;");
         return;
     }
     if (result == MechNapiErrorCode::PERMISSION_DENIED) {
@@ -960,7 +961,7 @@ void AniMechManager::IsControlSupported(
     if (CheckEmulator()) {
         return;
     }
-    if (CheckControlL1()) {
+    if (CheckControlIsControllerL1()) {
         return;
     }
 
@@ -1337,12 +1338,12 @@ int32_t AniMechManager::ExecuteUnSubscribe(
     }
     return registerResult;
 }
-
 void AniMechManager::ProcessOffResultCode(int32_t &result)
 {
     HILOGE("UnRegister the callback function result code: %{public}d ", result);
     if (result == MechNapiErrorCode::PARAMETER_CHECK_FAILED) {
-        ::taihe::set_business_error(MechNapiErrorCode::PARAMETER_CHECK_FAILED, "Invalid event type.");
+        ::taihe::set_business_error(401,
+            "Parameter error. Possible causes: 2. Incorrect parameter types;");
         return;
     }
     if (result != ERR_OK) {
@@ -1466,6 +1467,16 @@ int32_t AniMechManager::CheckControlL1()
 #endif
 }
 
+int32_t AniMechManager::CheckControlIsControllerL1()
+{
+#ifdef MECHBODY_CONTROLLER_L1
+    HILOGI("Device not support.");
+    return static_cast<int32_t>(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY);
+#else
+    return 0;
+#endif
+}
+
 int32_t AniMechManager::CheckDeviceL1()
 {
 #ifdef MECHBODY_CONTROLLER_L1
@@ -1541,6 +1552,16 @@ bool AniMechManager::RegisterCmdChannel()
         return true;
     }
     return false;
+}
+
+void AniMechManager::ConvertConnectDeviceParams(const AddressInfoTaihe &addrInfoTaihe,
+    const ConnectParamTaihe &connectParamTaihe, AddressInfo &addrInfo, ConnectParam &connectParam)
+{
+    addrInfo.address = std::string(addrInfoTaihe.address);
+    addrInfo.addressType = static_cast<AddressType>(static_cast<int32_t>(addrInfoTaihe.addressType));
+    connectParam.deviceName = std::string(connectParamTaihe.deviceName);
+    connectParam.identifier = static_cast<uint32_t>(connectParamTaihe.identifier);
+    connectParam.custdata = std::string(connectParamTaihe.custdata);
 }
 
 int32_t AniMechManager::AttachStateChangeCallback(const AttachmentState &attachmentState,
@@ -1900,20 +1921,16 @@ void AniMechManager::ConnectDevice(const AddressInfoTaihe &addrInfoTaihe,
 {
     HILOGI("start");
     promise = 0;
+    if (CheckEmulator()) {
+        return;
+    }
     if (!IsSystemApp()) {
         ::taihe::set_business_error(MechNapiErrorCode::PERMISSION_DENIED, "Not system application");
         return;
     }
     AddressInfo addrInfo;
-    std::string address(addrInfoTaihe.address);
-    addrInfo.address = address;
-    addrInfo.addressType = static_cast<AddressType>(static_cast<int32_t>(addrInfoTaihe.addressType));
     ConnectParam connectParam;
-    std::string deviceName(connectParamTaihe.deviceName);
-    connectParam.deviceName = deviceName;
-    connectParam.identifier = connectParamTaihe.identifier;
-    std::string custdata(connectParamTaihe.custdata);
-    connectParam.custdata = custdata;
+    ConvertConnectDeviceParams(addrInfoTaihe, connectParamTaihe, addrInfo, connectParam);
 
     auto rotatePromiseParam = std::make_shared<AniRotatePrimiseFulfillmentParam>();
     if (!InitRotatePrimiseFulfillmentParam(*rotatePromiseParam)) {
@@ -1921,23 +1938,31 @@ void AniMechManager::ConnectDevice(const AddressInfoTaihe &addrInfoTaihe,
         ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
         return;
     }
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("InitMechClient or RegisterCmdChannel failed;");
+    if (!InitMechClient()) {
+        HILOGE("InitMechClient failed;");
         ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
         return;
+    }
+    RegisterCmdChannel();
+    sptr<AniMechManagerStub> cmdChannelStub = cmdChannel_;
+    if (cmdChannelStub == nullptr) {
+        cmdChannelStub = new (std::nothrow) AniMechManagerStub();
+        sptr<IRemoteObject::DeathRecipient> deathListener = new (std::nothrow) AniCmdChannelDeathListener();
+        if (cmdChannelStub != nullptr && deathListener != nullptr) {
+            cmdChannelStub->SetDeathRecipient(deathListener);
+        }
     }
     {
         std::lock_guard<std::mutex> lock(connectCallbackMutex_);
         connectCallback_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
-    int32_t result = mechClient_->ConnectDevice(rotatePromiseParam->cmdId, addrInfo, connectParam);
+    int32_t result = mechClient_->StartConnectDevice(
+        rotatePromiseParam->cmdId, addrInfo, connectParam, cmdChannelStub);
     HILOGI("result code: %{public}d ", result);
     if (result != ERR_OK) {
         std::lock_guard<std::mutex> lock(connectCallbackMutex_);
         connectCallback_.erase(rotatePromiseParam->cmdId);
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessOnResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -1947,6 +1972,9 @@ void AniMechManager::DisconnectDevice(int32_t mechId, uintptr_t &promise)
 {
     HILOGI("start");
     promise = 0;
+    if (CheckEmulator()) {
+        return;
+    }
     if (!IsSystemApp()) {
         ::taihe::set_business_error(MechNapiErrorCode::PERMISSION_DENIED, "Not system application");
         return;
@@ -1971,13 +1999,7 @@ void AniMechManager::DisconnectDevice(int32_t mechId, uintptr_t &promise)
     if (result != ERR_OK) {
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_.erase(rotatePromiseParam->cmdId);
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessOnResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);

@@ -89,9 +89,9 @@ void RotateByDegreeFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     uint32_t duration = fdp.ConsumeIntegral<uint32_t>();
-    float yaw = fdp.ConsumeIntegral<uint32_t>();
-    float roll = fdp.ConsumeIntegral<uint32_t>();
-    float pitch = fdp.ConsumeIntegral<uint32_t>();
+    float yaw = fdp.ConsumeFloatingPoint<float>();
+    float roll = fdp.ConsumeFloatingPoint<float>();
+    float pitch = fdp.ConsumeFloatingPoint<float>();
     RotateByDegreeParam rotateParam;
     rotateParam.duration = static_cast<int32_t>(duration);
     rotateParam.degree.yaw = yaw;

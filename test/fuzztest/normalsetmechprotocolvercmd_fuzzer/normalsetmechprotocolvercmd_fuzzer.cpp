@@ -17,98 +17,35 @@
 #include "normalsetmechprotocolvercmd_fuzzer.h"
 #include "mc_normal_set_mech_protocol_ver_cmd.h"
 #include "mc_data_buffer.h"
+#include <memory>
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 namespace {
 
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR = 0,
-    FUZZ_MARSHAL = 1,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 2,
-    FUZZ_TRIGGER_RESPONSE_WITH_DATA = 3,
-    FUZZ_FULL_WORKFLOW = 4
-};
-
-void FuzzConstructor(FuzzedDataProvider &provider)
-{
-    uint8_t protocolVer = provider.ConsumeIntegral<uint8_t>();
-    NormalSetMechProtocolVerCmd cmd(protocolVer);
-}
-
-void FuzzMarshal(FuzzedDataProvider &provider)
+void FuzzMarshalMethod(FuzzedDataProvider &provider)
 {
     uint8_t protocolVer = provider.ConsumeIntegral<uint8_t>();
     NormalSetMechProtocolVerCmd cmd(protocolVer);
     auto buffer = cmd.Marshal();
+    (void)buffer;
 }
 
-void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
+void FuzzTriggerResponse(FuzzedDataProvider &provider)
 {
     uint8_t protocolVer = provider.ConsumeIntegral<uint8_t>();
     NormalSetMechProtocolVerCmd cmd(protocolVer);
+
     cmd.TriggerResponse(nullptr);
+    cmd.TriggerResponse(std::make_shared<MechDataBuffer>(1));
 }
-
-void FuzzTriggerResponseWithData(FuzzedDataProvider &provider)
-{
-    uint8_t protocolVer = provider.ConsumeIntegral<uint8_t>();
-    NormalSetMechProtocolVerCmd cmd(protocolVer);
-
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
-    }
-}
-
-void FuzzFullWorkflow(FuzzedDataProvider &provider)
-{
-    uint8_t protocolVer = provider.ConsumeIntegral<uint8_t>();
-    NormalSetMechProtocolVerCmd cmd(protocolVer);
-
-    auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
-        auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-        if (buffer != nullptr) {
-            cmd.TriggerResponse(buffer);
-        }
-    }
-}
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 4);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR:
-            FuzzConstructor(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_DATA:
-            FuzzTriggerResponseWithData(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzMarshalMethod(provider);
+    FuzzTriggerResponse(provider);
     return 0;
 }

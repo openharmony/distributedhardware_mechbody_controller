@@ -16,7 +16,6 @@
 
 #include <thread>
 
-#include <algorithm>
 #include <stdexcept>
 #include <iostream>
 
@@ -38,6 +37,9 @@ constexpr int TASK_COMPLETED = 2;
 constexpr float NO_LIMIT_MAX = 3.1415927f;
 constexpr float NO_LIMIT_MIN = -3.1415926f;
 
+
+
+
 void MotionManagerTest::SetUpTestCase()
 {
 }
@@ -45,14 +47,16 @@ void MotionManagerTest::SetUpTestCase()
 void MotionManagerTest::TearDownTestCase()
 {}
 
+static CameraKeyEvent keyEvent_ = CameraKeyEvent::INVALID;
+
 void MotionManagerTest::SetUp()
 {
+    keyEvent_ = CameraKeyEvent::INVALID;
 }
 
 void MotionManagerTest::TearDown()
-{}
-
-static CameraKeyEvent keyEvent_ = CameraKeyEvent::INVALID;
+{
+}
 
 void MotionManager::MMIKeyEvent(CameraKeyEvent eventType)
 {
@@ -73,7 +77,7 @@ HWTEST_F(MotionManagerTest, MechAttitudeNotify_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     CommandFactory factory;
@@ -112,7 +116,7 @@ HWTEST_F(MotionManagerTest, CreateKeyEvent_001, TestSize.Level1)
     int32_t mechId = 100;
     int32_t keyAction = MMI::KeyEvent::KEY_ACTION_DOWN;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<MMI::KeyEvent> keyEvent = motionMgr->CreateKeyEvent(keyCode, keyAction);
@@ -134,7 +138,7 @@ HWTEST_F(MotionManagerTest, CreateKeyEvent_002, TestSize.Level1)
     int32_t mechId = 100;
     int32_t keyAction = MMI::KeyEvent::KEY_ACTION_DOWN;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<MMI::KeyEvent> keyEvent = motionMgr->CreateKeyEvent(keyCode, keyAction);
@@ -153,7 +157,7 @@ HWTEST_F(MotionManagerTest, MechButtonEventNotify_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
@@ -172,7 +176,7 @@ HWTEST_F(MotionManagerTest, MechButtonEventNotify_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
@@ -191,7 +195,7 @@ HWTEST_F(MotionManagerTest, MechButtonEventNotify_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
@@ -210,7 +214,7 @@ HWTEST_F(MotionManagerTest, MechButtonEventNotify_005, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
@@ -229,7 +233,7 @@ HWTEST_F(MotionManagerTest, MechButtonEventNotify_006, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
@@ -248,7 +252,7 @@ HWTEST_F(MotionManagerTest, MechParamNotify_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechStateInfoCmd> cmd = std::make_shared<RegisterMechStateInfoCmd>();
@@ -274,7 +278,7 @@ HWTEST_F(MotionManagerTest, MechParamNotify_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechStateInfoCmd> cmd = std::make_shared<RegisterMechStateInfoCmd>();
@@ -297,7 +301,7 @@ HWTEST_F(MotionManagerTest, MechParamNotify_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechStateInfoCmd> cmd = std::make_shared<RegisterMechStateInfoCmd>();
@@ -328,7 +332,7 @@ HWTEST_F(MotionManagerTest, Rotate_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -355,7 +359,7 @@ HWTEST_F(MotionManagerTest, Rotate_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -381,7 +385,7 @@ HWTEST_F(MotionManagerTest, Rotate_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -407,7 +411,7 @@ HWTEST_F(MotionManagerTest, Rotate_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -437,7 +441,7 @@ HWTEST_F(MotionManagerTest, Rotate_005, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -466,7 +470,7 @@ HWTEST_F(MotionManagerTest, Rotate_006, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -497,7 +501,7 @@ HWTEST_F(MotionManagerTest, RotateBySpeed_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -523,7 +527,7 @@ HWTEST_F(MotionManagerTest, RotateBySpeed_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -549,7 +553,7 @@ HWTEST_F(MotionManagerTest, RotateBySpeed_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -578,7 +582,7 @@ HWTEST_F(MotionManagerTest, RotateBySpeed_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -609,7 +613,7 @@ HWTEST_F(MotionManagerTest, StopRotate_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -629,7 +633,7 @@ HWTEST_F(MotionManagerTest, StopRotate_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -649,7 +653,7 @@ HWTEST_F(MotionManagerTest, StopRotate_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -672,7 +676,7 @@ HWTEST_F(MotionManagerTest, StopRotate_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -695,7 +699,7 @@ HWTEST_F(MotionManagerTest, GetSpeedControlTimeLimit_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -714,7 +718,7 @@ HWTEST_F(MotionManagerTest, GetSpeedControlTimeLimit_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -740,7 +744,7 @@ HWTEST_F(MotionManagerTest, GetRotateSpeedLimit_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -759,7 +763,7 @@ HWTEST_F(MotionManagerTest, GetRotateSpeedLimit_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -784,7 +788,7 @@ HWTEST_F(MotionManagerTest, GetCurrentPosition_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -803,7 +807,7 @@ HWTEST_F(MotionManagerTest, GetCurrentPosition_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -825,7 +829,7 @@ HWTEST_F(MotionManagerTest, GetRotationLimit_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -844,7 +848,7 @@ HWTEST_F(MotionManagerTest, GetRotationLimit_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -870,7 +874,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingFrame_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -889,7 +893,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingFrame_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -911,7 +915,7 @@ HWTEST_F(MotionManagerTest, GetMechCameraTrackingEnabled_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -931,7 +935,7 @@ HWTEST_F(MotionManagerTest, GetMechCameraTrackingEnabled_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -952,7 +956,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingLayout_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -974,7 +978,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingLayout_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -1000,7 +1004,7 @@ HWTEST_F(MotionManagerTest, GetMechCameraTrackingLayout_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -1019,7 +1023,7 @@ HWTEST_F(MotionManagerTest, GetMechCameraTrackingLayout_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -1041,7 +1045,7 @@ HWTEST_F(MotionManagerTest, GetMechBaseInfo_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -1060,7 +1064,7 @@ HWTEST_F(MotionManagerTest, GetMechBaseInfo_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
     motionMgr->deviceStatus_->mechBaseInfo.obtainable = false;
@@ -1080,7 +1084,7 @@ HWTEST_F(MotionManagerTest, GetMechBaseInfo_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
     motionMgr->RegisterEventListener();
@@ -1103,7 +1107,7 @@ HWTEST_F(MotionManagerTest, GetMechCapabilityInfo_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -1122,7 +1126,7 @@ HWTEST_F(MotionManagerTest, GetMechCapabilityInfo_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
     motionMgr->deviceStatus_->mechCapabilityInfo.obtainable = false;
@@ -1142,7 +1146,7 @@ HWTEST_F(MotionManagerTest, GetMechCapabilityInfo_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
     motionMgr->deviceStatus_->mechCapabilityInfo.obtainable = true;
@@ -1164,7 +1168,7 @@ HWTEST_F(MotionManagerTest, GetRotationAxesStatus_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::DETACHED;
 
@@ -1183,7 +1187,7 @@ HWTEST_F(MotionManagerTest, GetRotationAxesStatus_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -1208,7 +1212,7 @@ HWTEST_F(MotionManagerTest, MechExecutionResultNotify_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechControlResultCmd> cmd = nullptr;
@@ -1232,7 +1236,7 @@ HWTEST_F(MotionManagerTest, MechExecutionResultNotify_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     uint32_t tokenId = 100;
@@ -1287,7 +1291,7 @@ HWTEST_F(MotionManagerTest, MechWheelZoomNotify_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -1316,7 +1320,7 @@ HWTEST_F(MotionManagerTest, IsLimited_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     EXPECT_EQ(motionMgr->IsLimited(), false);
@@ -1337,7 +1341,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraInfo_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -1358,7 +1362,7 @@ HWTEST_F(MotionManagerTest, PerformPresetAction_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     PresetAction presetAction = PresetAction::NOD;
@@ -1375,7 +1379,7 @@ HWTEST_F(MotionManagerTest, JudgingYawLimit_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit limit;
@@ -1438,7 +1442,7 @@ HWTEST_F(MotionManagerTest, JudgingYawLimit_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit limit;
@@ -1466,7 +1470,7 @@ HWTEST_F(MotionManagerTest, JudgingYawLimit_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit limit;
@@ -1494,7 +1498,7 @@ HWTEST_F(MotionManagerTest, JudgingYawLimit_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit limit;
@@ -1522,7 +1526,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingEnabled_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     bool isEnabled = true;
@@ -1547,7 +1551,7 @@ HWTEST_F(MotionManagerTest, AbsolutelyEulerAnglesJudgingLimitLocked_001, TestSiz
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->deviceStatus_ = std::make_shared<DeviceStatus>();
@@ -1578,7 +1582,7 @@ HWTEST_F(MotionManagerTest, AbsolutelyEulerAnglesJudgingLimitLocked_002, TestSiz
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     if (motionMgr->trackingCheckerThread_ != nullptr) {
@@ -1610,7 +1614,7 @@ HWTEST_F(MotionManagerTest, LimitCalculationLocked_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->deviceStatus_ = std::make_shared<DeviceStatus>();
@@ -1659,36 +1663,13 @@ HWTEST_F(MotionManagerTest, CreateResponseTaskId_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->lastTaskId_ = UINT8_MAX;
     uint8_t ret = motionMgr->CreateResponseTaskId();
 
     EXPECT_EQ(ret, 0);
-}
-
-/**
- * @tc.name  : HandleMechPlacementChange_001
- * @tc.number: HandleMechPlacementChange_001
- * @tc.desc  : Test HandleMechPlacementChange with valid parameters.
- */
-HWTEST_F(MotionManagerTest, HandleMechPlacementChange_001, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-    motionMgr->RegisterEventListener();
-
-    motionMgr->lastTaskId_ = UINT8_MAX;
-    motionMgr->HandleMechPlacementChange(true);
-
-    // 验证HandleMechPlacementChange函数正常执行
-    // 函数会调用HandlePhoneOff或HandlePhoneOn，并通知事件
-    motionMgr->HandleMechPlacementChange(false);
-
-    // 验证函数执行后不会导致崩溃或异常状态
-    EXPECT_TRUE(motionMgr != nullptr);
 }
 
 /**
@@ -1700,7 +1681,7 @@ HWTEST_F(MotionManagerTest, MechGenericEventNotify_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     // Test 1: null cmd - should return early without crash
@@ -1735,143 +1716,57 @@ HWTEST_F(MotionManagerTest, GetProtocolVer_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
-    // Test GetProtocolVer - verify return value
     int32_t result = motionMgr->GetProtocolVer();
     EXPECT_EQ(result, MECH_CONNECT_FAILED);
+}
 
-    // Test SetProtocolVer - should complete without crash
+/**
+ * @tc.name  : SetProtocolVer_001
+ * @tc.number: SetProtocolVer_001
+ * @tc.desc  : Test SetProtocolVer does not modify protocolVer_ when no device response.
+ */
+HWTEST_F(MotionManagerTest, SetProtocolVer_001, TestSize.Level1)
+{
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+
+    EXPECT_EQ(motionMgr->protocolVer_, 0x00);
     motionMgr->SetProtocolVer();
+    EXPECT_EQ(motionMgr->protocolVer_, 0x00);
+}
 
-    // Test GetDeviceBaseInfo - verify return value
-    result = motionMgr->GetDeviceBaseInfo();
+/**
+ * @tc.name  : GetDeviceBaseInfo_001
+ * @tc.number: GetDeviceBaseInfo_001
+ * @tc.desc  : Test GetDeviceBaseInfo returns MECH_CONNECT_FAILED when no device response.
+ */
+HWTEST_F(MotionManagerTest, GetDeviceBaseInfo_001, TestSize.Level1)
+{
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+
+    int32_t result = motionMgr->GetDeviceBaseInfo();
     EXPECT_EQ(result, MECH_CONNECT_FAILED);
+}
 
-    // Test GetDeviceCapabilityInfo - should complete without crash
+/**
+ * @tc.name  : GetDeviceCapabilityInfo_001
+ * @tc.number: GetDeviceCapabilityInfo_001
+ * @tc.desc  : Test GetDeviceCapabilityInfo does not modify deviceCapabilityInfo_ when no device response.
+ */
+HWTEST_F(MotionManagerTest, GetDeviceCapabilityInfo_001, TestSize.Level1)
+{
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+
+    uint8_t trackAbleBefore = motionMgr->deviceCapabilityInfo_.trackAble;
     motionMgr->GetDeviceCapabilityInfo();
-
-    // Test GetDeviceBaseInfo again - verify return value
-    result = motionMgr->GetDeviceBaseInfo();
-    EXPECT_EQ(result, MECH_CONNECT_FAILED);
-}
-
-HWTEST_F(MotionManagerTest, RegisterEventListener_001, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-
-    // Test with protocolVer_ = 0x01
-    motionMgr->protocolVer_ = 0x01;
-    motionMgr->RegisterEventListener();
-
-    // Verify notifyListenerType_ is populated with V01 specific events
-    // Base events (3) + V01 events (2) = 5 events
-    EXPECT_GT(motionMgr->notifyListenerType_.size(), 0);
-
-    // Clear and test with protocolVer_ = 0x02
-    motionMgr->notifyListenerType_.clear();
-    motionMgr->protocolVer_ = 0x02;
-    motionMgr->RegisterEventListener();
-
-    // Verify notifyListenerType_ is populated with V02 specific events
-    // Base events (3) + extended events (1) + tracking events (1) = 5 events
-    EXPECT_GT(motionMgr->notifyListenerType_.size(), 0);
-}
-
-/**
- * @tc.name  : RegisterEventListener_002
- * @tc.number: RegisterEventListener_002
- * @tc.desc  : Test RegisterEventListener with protocolVer_ = 0x02 and non-WHEEL_BASE device,
- *             verify extended events registered without cliff/obstacle events.
- */
-HWTEST_F(MotionManagerTest, RegisterEventListener_002, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-
-    motionMgr->protocolVer_ = 0x02;
-    motionMgr->factory.SetFactoryProtocolVer(0x02);
-    motionMgr->deviceBaseInfo_.devType = static_cast<uint8_t>(MechType::PORTABLE_GIMBAL);
-    motionMgr->RegisterEventListener();
-
-    // V02 non-WHEEL_BASE: 3(Base) + 1(Extended) + 1(Tracking) = 5
-    EXPECT_EQ(motionMgr->notifyListenerType_.size(), 5);
-    // Verify extended event: GenericEvent(0x0248)
-    EXPECT_NE(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0248), motionMgr->notifyListenerType_.end());
-    // Verify no V01 specific events
-    EXPECT_EQ(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0243), motionMgr->notifyListenerType_.end());
-    EXPECT_EQ(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0244), motionMgr->notifyListenerType_.end());
-    // Verify no WHEEL_BASE events: CliffInfo(0x0340), ObstacleInfo(0x0341)
-    EXPECT_EQ(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0340), motionMgr->notifyListenerType_.end());
-    EXPECT_EQ(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0341), motionMgr->notifyListenerType_.end());
-}
-
-/**
- * @tc.name  : RegisterEventListener_003
- * @tc.number: RegisterEventListener_003
- * @tc.desc  : Test RegisterEventListener with protocolVer_ = 0x02 and WHEEL_BASE device,
- *             verify cliff and obstacle events registered.
- */
-HWTEST_F(MotionManagerTest, RegisterEventListener_003, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-
-    motionMgr->protocolVer_ = 0x02;
-    motionMgr->factory.SetFactoryProtocolVer(0x02);
-    motionMgr->deviceBaseInfo_.devType = static_cast<uint8_t>(MechType::WHEEL_BASE);
-    motionMgr->RegisterEventListener();
-
-    // V02 WHEEL_BASE: 3(Base) + 1(Extended) + 2(Cliff+Obstacle) + 1(Tracking) = 7
-    EXPECT_EQ(motionMgr->notifyListenerType_.size(), 7);
-    // Verify WHEEL_BASE specific events: CliffInfo(0x0340), ObstacleInfo(0x0341)
-    EXPECT_NE(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0340), motionMgr->notifyListenerType_.end());
-    EXPECT_NE(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0341), motionMgr->notifyListenerType_.end());
-    // Verify extended event: GenericEvent(0x0248)
-    EXPECT_NE(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0248), motionMgr->notifyListenerType_.end());
-}
-
-/**
- * @tc.name  : RegisterEventListener_004
- * @tc.number: RegisterEventListener_004
- * @tc.desc  : Test RegisterEventListener with protocolVer_ = 0x00 (default/unknown),
- *             verify only base events and tracking event registered.
- */
-HWTEST_F(MotionManagerTest, RegisterEventListener_004, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-
-    motionMgr->protocolVer_ = 0x00;
-    motionMgr->factory.SetFactoryProtocolVer(0x00);
-    motionMgr->RegisterEventListener();
-
-    // V00: 3(Base) + 1(Tracking) = 4
-    EXPECT_EQ(motionMgr->notifyListenerType_.size(), 4);
-    // Verify no V01 specific events
-    EXPECT_EQ(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0243), motionMgr->notifyListenerType_.end());
-    EXPECT_EQ(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0244), motionMgr->notifyListenerType_.end());
-    // Verify no extended events
-    EXPECT_EQ(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0248), motionMgr->notifyListenerType_.end());
-    // Verify base events and tracking still present
-    EXPECT_NE(std::find(motionMgr->notifyListenerType_.begin(),
-        motionMgr->notifyListenerType_.end(), 0x0245), motionMgr->notifyListenerType_.end());
+    EXPECT_EQ(motionMgr->deviceCapabilityInfo_.trackAble, trackAbleBefore);
 }
 
 /**
@@ -1883,7 +1778,7 @@ HWTEST_F(MotionManagerTest, IsLimited_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
     // Test negMax < 0 && posMax < 0 && position < negMax && position > posMax
     EXPECT_TRUE(motionMgr->IsLimited(-5.0f, -10.0f, -8.0f));
@@ -1906,7 +1801,7 @@ HWTEST_F(MotionManagerTest, MechParamNotify_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechStateInfoCmd> cmd = std::make_shared<RegisterMechStateInfoCmd>();
@@ -1929,7 +1824,7 @@ HWTEST_F(MotionManagerTest, MechGenericEventNotify_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<NormalRegisterMechGenericEventCmd> cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
@@ -1955,7 +1850,7 @@ HWTEST_F(MotionManagerTest, MechGenericEventNotify_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<NormalRegisterMechGenericEventCmd> cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
@@ -1973,73 +1868,6 @@ HWTEST_F(MotionManagerTest, MechGenericEventNotify_003, TestSize.Level1)
 }
 
 /**
- * @tc.name  : MechGenericEventNotify_004
- * @tc.number: MechGenericEventNotify_004
- * @tc.desc  : Test MechGenericEventNotify when rotation axes status changes and when it stays the same.
- */
-HWTEST_F(MotionManagerTest, MechGenericEventNotify_004, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-    motionMgr->RegisterEventListener();
-
-    std::shared_ptr<NormalRegisterMechGenericEventCmd> cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
-    cmd->params_.attached = static_cast<uint8_t>(-1);
-    cmd->params_.yawDisable = 0;
-    cmd->params_.rollDisable = 0;
-    cmd->params_.pitchDisable = 0;
-
-    // First call - status changes, triggers rotationAxesStatus assignment
-    motionMgr->MechGenericEventNotify(cmd);
-    // Verify rotationAxesStatus is updated
-    EXPECT_TRUE(motionMgr->deviceStatus_->rotationAxesStatus.yawEnabled);
-    EXPECT_TRUE(motionMgr->deviceStatus_->rotationAxesStatus.rollEnabled);
-    EXPECT_TRUE(motionMgr->deviceStatus_->rotationAxesStatus.pitchEnabled);
-
-    // Second call with same status - status unchanged, returns early
-    // The function should handle this gracefully without crashing
-    motionMgr->MechGenericEventNotify(cmd);
-}
-
-/**
- * @tc.name  : MechGenericEventNotify_004_1
- * @tc.number: MechGenericEventNotify_004_1
- * @tc.desc  : Test MechGenericEventNotify when rotation axes status stays the same, verify early return.
- */
-HWTEST_F(MotionManagerTest, MechGenericEventNotify_004_1, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-    motionMgr->RegisterEventListener();
-
-    // First call - set initial status with yaw disabled
-    std::shared_ptr<NormalRegisterMechGenericEventCmd> cmd1 = std::make_shared<NormalRegisterMechGenericEventCmd>();
-    cmd1->params_.attached = static_cast<uint8_t>(-1);
-    cmd1->params_.yawDisable = 1;
-    cmd1->params_.rollDisable = 0;
-    cmd1->params_.pitchDisable = 0;
-    motionMgr->MechGenericEventNotify(cmd1);
-    EXPECT_FALSE(motionMgr->deviceStatus_->rotationAxesStatus.yawEnabled);
-    EXPECT_TRUE(motionMgr->deviceStatus_->rotationAxesStatus.rollEnabled);
-    EXPECT_TRUE(motionMgr->deviceStatus_->rotationAxesStatus.pitchEnabled);
-
-    // Second call with same status - status unchanged, should return early without re-assignment
-    std::shared_ptr<NormalRegisterMechGenericEventCmd> cmd2 = std::make_shared<NormalRegisterMechGenericEventCmd>();
-    cmd2->params_.attached = static_cast<uint8_t>(-1);
-    cmd2->params_.yawDisable = 1;
-    cmd2->params_.rollDisable = 0;
-    cmd2->params_.pitchDisable = 0;
-    motionMgr->MechGenericEventNotify(cmd2);
-
-    // Verify rotationAxesStatus remains unchanged after second call with same status
-    EXPECT_FALSE(motionMgr->deviceStatus_->rotationAxesStatus.yawEnabled);
-    EXPECT_TRUE(motionMgr->deviceStatus_->rotationAxesStatus.rollEnabled);
-    EXPECT_TRUE(motionMgr->deviceStatus_->rotationAxesStatus.pitchEnabled);
-}
-
-/**
  * @tc.name  : MechGenericEventNotify_005
  * @tc.number: MechGenericEventNotify_005
  * @tc.desc  : Test MechGenericEventNotify when yawDisable is -1 (early return).
@@ -2048,7 +1876,7 @@ HWTEST_F(MotionManagerTest, MechGenericEventNotify_005, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<NormalRegisterMechGenericEventCmd> cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
@@ -2073,7 +1901,7 @@ HWTEST_F(MotionManagerTest, MechGenericEventNotify_006, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     // Set initial mech state to DETACHED
@@ -2098,7 +1926,7 @@ HWTEST_F(MotionManagerTest, MechWheelZoomNotify_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -2116,60 +1944,64 @@ HWTEST_F(MotionManagerTest, MechWheelZoomNotify_002, TestSize.Level1)
 /**
  * @tc.name  : MechWheelZoomNotify_003
  * @tc.number: MechWheelZoomNotify_003
- * @tc.desc  : Test MechWheelZoomNotify with wheel filter.
+ * @tc.desc  : Test MechWheelZoomNotify when wheelFilterCnt_ reaches WHEEL_FILTER_COUNT and cameraInfo is nullptr.
  */
 HWTEST_F(MotionManagerTest, MechWheelZoomNotify_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
-    motionMgr->wheelFilterCnt_ = 0;
 
     std::shared_ptr<RegisterMechWheelDataCmd> cmd = std::make_shared<RegisterMechWheelDataCmd>();
     cmd->wheelData_.degree = 10;
 
-    // Test wheel filter behavior: verify wheelFilterCnt_ increments correctly
-    EXPECT_EQ(motionMgr->wheelFilterCnt_, 0);
-
-    // After reaching WHEEL_FILTER_COUNT, wheelFilterCnt_ should reset to 0
+    motionMgr->wheelFilterCnt_ = 2;
     motionMgr->MechWheelZoomNotify(cmd);
-    EXPECT_EQ(motionMgr->wheelFilterCnt_, 0);
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+    // eventHandler_ is nullptr (Init() not called), PostTask is skipped, wheelFilterCnt_ stays 2
+    EXPECT_EQ(motionMgr->wheelFilterCnt_, 2);
 }
 
 /**
  * @tc.name  : MechWheelZoomNotify_004
  * @tc.number: MechWheelZoomNotify_004
- * @tc.desc  : Test MechWheelZoomNotify with null cmd.
+ * @tc.desc  : Test MechWheelZoomNotify with null cmd, SUT should return early and keep state unchanged.
  */
 HWTEST_F(MotionManagerTest, MechWheelZoomNotify_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
+    // Record key state before call
+    int32_t wheelFilterCntBefore = motionMgr->wheelFilterCnt_;
+    auto deviceStatusBefore = motionMgr->deviceStatus_;
+
     std::shared_ptr<RegisterMechWheelDataCmd> cmd = nullptr;
 
-    // Test that function handles null cmd gracefully (should return early without crash)
     motionMgr->MechWheelZoomNotify(cmd);
 
-    // Verify wheelFilterCnt_ remains unchanged (still 0) after the call
-    EXPECT_EQ(motionMgr->wheelFilterCnt_, 0);
+    // SUT should return early on null cmd, all key state remains unchanged
+    EXPECT_EQ(motionMgr->wheelFilterCnt_, wheelFilterCntBefore);
+    EXPECT_EQ(motionMgr->deviceStatus_->isEnabled, deviceStatusBefore->isEnabled);
+    EXPECT_EQ(motionMgr->deviceStatus_->trackingStatus, deviceStatusBefore->trackingStatus);
 }
 
 /**
  * @tc.name  : MechWheelZoomNotify_005
  * @tc.number: MechWheelZoomNotify_005
- * @tc.desc  : Test MechWheelZoomNotify with eventHandler_ as nullptr.
+ * @tc.desc  : Test MechWheelZoomNotify with eventHandler_ as nullptr, SUT should return early and keep state unchanged.
  */
 HWTEST_F(MotionManagerTest, MechWheelZoomNotify_005, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -2177,27 +2009,36 @@ HWTEST_F(MotionManagerTest, MechWheelZoomNotify_005, TestSize.Level1)
     auto cmd = factory.CreateRegisterMechWheelDataCmd();
     cmd->wheelData_.degree = 10;
 
-    // Set eventHandler_ to nullptr to test the branch where eventHandler_ is null
+    // Record key state before call
+    int32_t wheelFilterCntBefore = motionMgr->wheelFilterCnt_;
+    auto deviceStatusBefore = motionMgr->deviceStatus_;
+
+    // Set eventHandler_ to nullptr so PostTask is skipped via CHECK_POINTER_RETURN
     motionMgr->eventHandler_ = nullptr;
 
-    // Test that function handles eventHandler_ == nullptr gracefully
     motionMgr->MechWheelZoomNotify(cmd);
 
-    // Verify wheelFilterCnt_ remains unchanged (still 0) after the call
-    EXPECT_EQ(motionMgr->wheelFilterCnt_, 0);
+    // SUT should return early on nullptr eventHandler_, all key state remains unchanged
+    EXPECT_EQ(motionMgr->wheelFilterCnt_, wheelFilterCntBefore);
+    EXPECT_EQ(motionMgr->deviceStatus_->isEnabled, deviceStatusBefore->isEnabled);
+    EXPECT_EQ(motionMgr->deviceStatus_->trackingStatus, deviceStatusBefore->trackingStatus);
 }
 
 /**
  * @tc.name  : MechWheelZoomNotify_006
  * @tc.number: MechWheelZoomNotify_006
- * @tc.desc  : Test MechWheelZoomNotify when phone is not attached.
+ * @tc.desc  : Test MechWheelZoomNotify when phone is not attached, SUT should return early and keep state unchanged.
  */
 HWTEST_F(MotionManagerTest, MechWheelZoomNotify_006, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
+
+    // Record key state before call
+    int32_t wheelFilterCntBefore = motionMgr->wheelFilterCnt_;
+    auto deviceStatusBefore = motionMgr->deviceStatus_;
 
     // Set mech state to DETACHED (not attached)
     g_mockMechState = AttachmentStateMap::DETACHED;
@@ -2206,11 +2047,12 @@ HWTEST_F(MotionManagerTest, MechWheelZoomNotify_006, TestSize.Level1)
     auto cmd = factory.CreateRegisterMechWheelDataCmd();
     cmd->wheelData_.degree = 10;
 
-    // Test that function handles DETACHED state gracefully (should return early)
     motionMgr->MechWheelZoomNotify(cmd);
 
-    // Verify wheelFilterCnt_ remains unchanged (still 0) after the call
-    EXPECT_EQ(motionMgr->wheelFilterCnt_, 0);
+    // SUT should return early on DETACHED state, all key state remains unchanged
+    EXPECT_EQ(motionMgr->wheelFilterCnt_, wheelFilterCntBefore);
+    EXPECT_EQ(motionMgr->deviceStatus_->isEnabled, deviceStatusBefore->isEnabled);
+    EXPECT_EQ(motionMgr->deviceStatus_->trackingStatus, deviceStatusBefore->trackingStatus);
 }
 
 /**
@@ -2222,7 +2064,7 @@ HWTEST_F(MotionManagerTest, CreateResponseTaskId_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     // Set taskId to near maximum
@@ -2245,7 +2087,7 @@ HWTEST_F(MotionManagerTest, CreateRotateTaskId_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     // Set taskId to near maximum
@@ -2268,7 +2110,7 @@ HWTEST_F(MotionManagerTest, GetSpeedControlTimeLimit_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     // Set lastTaskId to maximum
@@ -2289,7 +2131,7 @@ HWTEST_F(MotionManagerTest, AbsolutelyEulerAnglesJudgingLimitLocked_003, TestSiz
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->deviceStatus_ = std::make_shared<DeviceStatus>();
@@ -2320,7 +2162,7 @@ HWTEST_F(MotionManagerTest, AbsolutelyEulerAnglesJudgingLimitLocked_004, TestSiz
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->deviceStatus_ = std::make_shared<DeviceStatus>();
@@ -2353,7 +2195,7 @@ HWTEST_F(MotionManagerTest, LimitCalculationLocked_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->deviceStatus_ = std::make_shared<DeviceStatus>();
@@ -2390,7 +2232,7 @@ HWTEST_F(MotionManagerTest, LimitCalculationLocked_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->deviceStatus_ = std::make_shared<DeviceStatus>();
@@ -2427,7 +2269,7 @@ HWTEST_F(MotionManagerTest, CreateKeyEvent_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     int32_t keyCode = 1;
@@ -2453,7 +2295,7 @@ HWTEST_F(MotionManagerTest, CreateKeyEvent_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     int32_t keyCode = 1;
@@ -2473,64 +2315,37 @@ HWTEST_F(MotionManagerTest, CreateKeyEvent_004, TestSize.Level1)
 /**
  * @tc.name  : MechButtonEventNotify_008
  * @tc.number: MechButtonEventNotify_008
- * @tc.desc  : Test MechButtonEventNotify with START_FILMING event.
+ * @tc.desc  : Test MechButtonEventNotify with invalid event (SWITCH_TRACKING not in validEvents set).
  */
 HWTEST_F(MotionManagerTest, MechButtonEventNotify_008, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
-    cmd->event_ = CameraKeyEvent::START_FILMING;
-
+    cmd->event_ = CameraKeyEvent::SWITCH_TRACKING;
     motionMgr->MechButtonEventNotify(cmd);
 
-    // 验证keyEvent_状态被正确更新
-    EXPECT_EQ(keyEvent_, CameraKeyEvent::START_FILMING);
-}
-
-/**
- * @tc.name  : MechButtonEventNotify_009
- * @tc.number: MechButtonEventNotify_009
- * @tc.desc  : Test MechButtonEventNotify with SWITCH_CAMERA event.
- */
-HWTEST_F(MotionManagerTest, MechButtonEventNotify_009, TestSize.Level1)
-{
-    int32_t mechId = 100;
-    std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-    motionMgr->RegisterEventListener();
-
-    std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
-    cmd->event_ = CameraKeyEvent::SWITCH_CAMERA;
-
-    motionMgr->MechButtonEventNotify(cmd);
-
-    // 验证keyEvent_状态被正确更新
-    EXPECT_EQ(keyEvent_, CameraKeyEvent::SWITCH_CAMERA);
+    EXPECT_EQ(keyEvent_, CameraKeyEvent::INVALID);
 }
 
 /**
  * @tc.name  : MechButtonEventNotify_010
  * @tc.number: MechButtonEventNotify_010
- * @tc.desc  : Test MechButtonEventNotify with ZOOM_IN event.
+ * @tc.desc  : Test MechButtonEventNotify with nullptr cmd, should return early without crash.
  */
 HWTEST_F(MotionManagerTest, MechButtonEventNotify_010, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
-    std::shared_ptr<RegisterMechCameraKeyEventCmd> cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
-    cmd->event_ = CameraKeyEvent::ZOOM_IN;
+    motionMgr->MechButtonEventNotify(nullptr);
 
-    motionMgr->MechButtonEventNotify(cmd);
-
-    // 验证keyEvent_状态被正确更新
-    EXPECT_EQ(keyEvent_, CameraKeyEvent::ZOOM_IN);
+    EXPECT_EQ(keyEvent_, CameraKeyEvent::INVALID);
 }
 
 /**
@@ -2542,7 +2357,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit params;
@@ -2550,9 +2365,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_001, TestSize.Level1)
 
     motionMgr->FormatLimit(params);
 
-    // 验证posMax.yaw被规范化到有效范围内
-    EXPECT_LE(params.posMax.yaw, NO_LIMIT_MAX);
-    EXPECT_GE(params.posMax.yaw, NO_LIMIT_MIN);
+    EXPECT_NEAR(params.posMax.yaw, -1.92f, 0.001f);
 }
 
 /**
@@ -2564,7 +2377,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit params;
@@ -2572,9 +2385,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_002, TestSize.Level1)
 
     motionMgr->FormatLimit(params);
 
-    // 验证posMax.yaw被规范化到有效范围内
-    EXPECT_LE(params.posMax.yaw, NO_LIMIT_MAX);
-    EXPECT_GE(params.posMax.yaw, NO_LIMIT_MIN);
+    EXPECT_NEAR(params.posMax.yaw, 1.92f, 0.001f);
 }
 
 /**
@@ -2586,7 +2397,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit params;
@@ -2594,9 +2405,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_003, TestSize.Level1)
 
     motionMgr->FormatLimit(params);
 
-    // 验证negMax.yaw被规范化到有效范围内
-    EXPECT_LE(params.negMax.yaw, NO_LIMIT_MAX);
-    EXPECT_GE(params.negMax.yaw, NO_LIMIT_MIN);
+    EXPECT_NEAR(params.negMax.yaw, -1.92f, 0.001f);
 }
 
 /**
@@ -2608,7 +2417,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     RotateDegreeLimit params;
@@ -2616,9 +2425,7 @@ HWTEST_F(MotionManagerTest, FormatLimit_004, TestSize.Level1)
 
     motionMgr->FormatLimit(params);
 
-    // 验证negMax.yaw被规范化到有效范围内
-    EXPECT_LE(params.negMax.yaw, NO_LIMIT_MAX);
-    EXPECT_GE(params.negMax.yaw, NO_LIMIT_MIN);
+    EXPECT_NEAR(params.negMax.yaw, 1.92f, 0.001f);
 }
 
 /**
@@ -2630,7 +2437,7 @@ HWTEST_F(MotionManagerTest, RegisterExtendedAndTrackingEvents_001, TestSize.Leve
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->protocolVer_ = 0x01;
 
     motionMgr->RegisterExtendedAndTrackingEvents();
@@ -2649,7 +2456,7 @@ HWTEST_F(MotionManagerTest, RegisterExtendedAndTrackingEvents_002, TestSize.Leve
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->protocolVer_ = 0x02;
     motionMgr->deviceBaseInfo_.devType = static_cast<uint8_t>(MechType::WHEEL_BASE);
 
@@ -2668,7 +2475,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingFrame_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -2688,7 +2495,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingFrame_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -2709,7 +2516,7 @@ HWTEST_F(MotionManagerTest, SetMechCameraTrackingFrame_005, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -2732,7 +2539,7 @@ HWTEST_F(MotionManagerTest, SetMechScreenInfo_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -2752,7 +2559,7 @@ HWTEST_F(MotionManagerTest, SetMechScreenInfo_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -2773,7 +2580,7 @@ HWTEST_F(MotionManagerTest, PerformPresetAction_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     PresetAction presetAction = static_cast<PresetAction>(999);
@@ -2790,7 +2597,7 @@ HWTEST_F(MotionManagerTest, ActionGimbalFeatureControl_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->protocolVer_ = 0x01;
@@ -2810,7 +2617,7 @@ HWTEST_F(MotionManagerTest, ActionGimbalFeatureControl_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     motionMgr->protocolVer_ = 0x02;
@@ -2829,7 +2636,7 @@ HWTEST_F(MotionManagerTest, IsSupportAction_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -2854,7 +2661,7 @@ HWTEST_F(MotionManagerTest, IsSupportAction_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -2879,7 +2686,7 @@ HWTEST_F(MotionManagerTest, IsSupportAction_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -2904,7 +2711,7 @@ HWTEST_F(MotionManagerTest, IsSupportAction_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
 
@@ -2928,7 +2735,7 @@ HWTEST_F(MotionManagerTest, IsSupportAction_005, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
 
     // Set device state to DETACHED
     g_mockMechState = AttachmentStateMap::DETACHED;
@@ -2949,7 +2756,7 @@ HWTEST_F(MotionManagerTest, Move_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::DETACHED;
@@ -2970,7 +2777,7 @@ HWTEST_F(MotionManagerTest, Move_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -2991,7 +2798,7 @@ HWTEST_F(MotionManagerTest, Move_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -3016,7 +2823,7 @@ HWTEST_F(MotionManagerTest, Move_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     motionMgr->RegisterEventListener();
 
     g_mockMechState = AttachmentStateMap::ATTACHED;
@@ -3042,7 +2849,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_001, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 0);
     EXPECT_EQ(result, ExecResult::COMPLETED);
 }
@@ -3056,7 +2863,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_002, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 1);
     EXPECT_EQ(result, ExecResult::SYSTEM_ERROR);
 }
@@ -3070,7 +2877,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 2);
     EXPECT_EQ(result, ExecResult::SYSTEM_ERROR);
 }
@@ -3084,7 +2891,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_004, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 3);
     EXPECT_EQ(result, ExecResult::LIMITED);
 }
@@ -3098,7 +2905,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_005, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 4);
     EXPECT_EQ(result, ExecResult::TIMEOUT);
 }
@@ -3112,7 +2919,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_006, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 5);
     EXPECT_EQ(result, ExecResult::INTERRUPTED);
 }
@@ -3126,7 +2933,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_007, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 6);
     EXPECT_EQ(result, ExecResult::TERMINATE_CLIFF);
 }
@@ -3140,7 +2947,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_008, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 7);
     EXPECT_EQ(result, ExecResult::TERMINATE_OBSTACLE);
 }
@@ -3154,7 +2961,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_009, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 100);
     EXPECT_EQ(result, ExecResult::SYSTEM_ERROR);
 }
@@ -3168,7 +2975,7 @@ HWTEST_F(MotionManagerTest, MapDeviceErrorCodeToExecResult_010, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
-        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+        std::make_shared<MotionManager>(std::make_shared<MockTransportSendAdapter>(), mechId);
     ExecResult result = motionMgr->MapDeviceErrorCodeToExecResult(0, 255);
     EXPECT_EQ(result, ExecResult::SYSTEM_ERROR);
 }

@@ -151,7 +151,10 @@ void MechbodyAdapterUtils::RegisterBackgroundTracking(const GetBackgroundXYFn& G
 {
     HILOGI("RegisterBackgroundTracking called");
     std::lock_guard<std::mutex> lock(mechGimbalMutex_);
-
+    if (backgroundRegisterFunc_ == nullptr) {
+        HILOGE("backgroundRegisterFunc_ is nullptr");
+        return;
+    }
     HILOGI("RegisterBackgroundTracking exec.");
     backgroundRegisterFunc_(GetBackgroundXYFn, deviceType);
 }
@@ -161,6 +164,10 @@ void MechbodyAdapterUtils::UnRegisterBackgroundTracking()
     HILOGI("UnRegisterBackgroundTracking called");
     std::lock_guard<std::mutex> lock(mechGimbalMutex_);
 
+    if (backgroundUnRegisterFunc_ == nullptr) {
+        HILOGE("backgroundUnRegisterFunc_ is nullptr");
+        return;
+    }
     HILOGI("UnRegisterBackgroundTracking exec.");
     backgroundUnRegisterFunc_();
 }

@@ -695,13 +695,13 @@ struct TrackingFrameParams {
     uint16_t targetId = 0;
     uint64_t timeStamp = 0;
     CameraType cameraType = CameraType::OTHER;
-    ConfidenceLevel confidence;
-    uint8_t objectType;
+    ConfidenceLevel confidence = ConfidenceLevel::LOST;
+    uint8_t objectType = 0;
     ROI roi;
-    float fovV;
-    float fovH;
-    bool isRecording;
-    uint32_t timeDelay;
+    float fovV = 0.0f;
+    float fovH = 0.0f;
+    bool isRecording = false;
+    uint32_t timeDelay = 0;
 
     std::string ToString() const
     {
@@ -784,8 +784,8 @@ struct SpeedParams : public OHOS::Parcelable {
     float angle;
     MarchingMode mode;
 
-    SpeedParams(int16_t speed = 0, float angle = 0.0, MarchingMode mode = MarchingMode::TURN_THEN_MOVE)
-        :speed(speed), angle(angle), mode(mode) {}
+    SpeedParams(int16_t speed = 0, float angle = 0.0, MarchingMode mode = MarchingMode::TURN_THEN_MOVE):
+        speed(speed), angle(angle), mode(mode) {}
 
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
@@ -978,8 +978,11 @@ struct AddressInfo : public OHOS::Parcelable {
 
 struct ConnectParam : public OHOS::Parcelable {
     std::string deviceName;
-    int32_t identifier = 0;
+    uint32_t identifier = 0;
     std::string custdata;
+
+    ConnectParam(std::string deviceName = "", uint32_t identifier = 0, std::string custdata = ""):
+        deviceName(deviceName), identifier(identifier), custdata(custdata) {}
 
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
@@ -995,10 +998,12 @@ struct ConnectParam : public OHOS::Parcelable {
             delete obj;
             return nullptr;
         }
-        if (!parcel.ReadInt32(obj->identifier)) {
+        uint32_t identifier;
+        if (!parcel.ReadUint32(identifier)) {
             delete obj;
             return nullptr;
         }
+        obj->identifier = identifier;
         if (!parcel.ReadString(obj->custdata)) {
             delete obj;
             return nullptr;

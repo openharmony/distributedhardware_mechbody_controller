@@ -912,7 +912,7 @@ int32_t MechClient::UnRegisterSubscribeChannel(MechEventType mechEventType)
     if (error != ERR_NONE) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     int32_t unRegisterResult = reply.ReadInt32();
     if (unRegisterResult == ERR_OK && systemAbilityStatusChangeListener_ != nullptr) {
         systemAbilityStatusChangeListener_->RemoveSubscribeCallback(mechEventType);
@@ -931,7 +931,7 @@ int32_t MechClient::RegisterBatteryChannel(sptr<JsMechManagerStub> &stub, int32_
     HILOGI("SendBatteryLevelListenOn result: %{public}d", res);
     return res;
 }
- 
+
 int32_t MechClient::UnRegisterBatteryChannel()
 {
     sptr<IRemoteObject> remote = GetDmsProxy();
@@ -957,7 +957,29 @@ int32_t MechClient::UnRegisterBatteryChannel()
     return result;
 }
 
-int32_t MechClient::ConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
+int32_t MechClient::StartConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
+    const ConnectParam &connectParam, const sptr<JsMechManagerStub> &cmdChannelStub)
+{
+    HILOGI("start Mech body service for ConnectDevice.");
+    auto samgrProxy = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+    if (samgrProxy == nullptr) {
+        HILOGE("Mech body service start fail: samgrProxy is nullptr.");
+        return MECH_GET_SAMGR_EXCEPTION;
+    }
+    std::shared_ptr<MechClient> mechClient = shared_from_this();
+    sptr<MechBodyConnectDeviceLoadCallback> callback(
+        new MechBodyConnectDeviceLoadCallback(mechClient, cmdId, addrInfo, connectParam, cmdChannelStub));
+    int32_t executeStartResult = samgrProxy->LoadSystemAbility(MECH_SERVICE_SA_ID, callback);
+    if (executeStartResult != ERR_OK) {
+        HILOGE("LoadSystemAbility fail, code: %{public}d", executeStartResult);
+        return START_MECH_BODY_SERVICE_FAILED;
+    }
+    SubscribeMechAbility();
+    HILOGI("Mech body service start success.");
+    return ERR_OK;
+}
+
+int32_t MechClient::SendConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
     const ConnectParam &connectParam)
 {
     sptr<IRemoteObject> remote = GetDmsProxy();
@@ -1040,7 +1062,7 @@ int32_t MechClient::GetDeviceAdsorbState(int32_t mechId, AttachmentState &state)
     if (error != ERR_NONE) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     int32_t result = reply.ReadInt32();
     if (result == ERR_OK) {
         state = static_cast<AttachmentState>(reply.ReadInt32());
@@ -1402,6 +1424,42 @@ void MechBodyServiceLoadCallback::OnLoadSystemAbilityFail(int32_t systemAbilityI
 MechBodyServiceLoadCallback::MechBodyServiceLoadCallback(const std::weak_ptr<MechClient> &client,
     Operation operation, const std::string &mac, const std::string &param) : client(client),
     operation(operation), mac(mac), param(param) {}
+
+void MechBodyConnectDeviceLoadCallback::OnLoadSystemAbilitySuccess(int32_t systemAbilityId,
+    const sptr <IRemoteObject> &remoteObject)
+{
+    HILOGI("OnLoadSystemAbilitySuccess systemAbilityId: %{public}d, IRmoteObject result: %{public}s",
+           systemAbilityId, (remoteObject != nullptr) ? "true" : "false");
+    if (systemAbilityId != MECH_SERVICE_SA_ID) {
+        HILOGE("start systemabilityId is not sourceSAId!");
+        return;
+    }
+    if (remoteObject == nullptr) {
+        HILOGE("remoteObject is null.");
+        return;
+    }
+    std::shared_ptr<MechClient> mechClient = client.lock();
+    if (mechClient == nullptr) {
+        return;
+    }
+    mechClient->RegisterCmdChannel(cmdChannelStub_);
+    mechClient->SendConnectDevice(cmdId, addrInfo, connectParam);
+}
+
+void MechBodyConnectDeviceLoadCallback::OnLoadSystemAbilityFail(int32_t systemAbilityId)
+{
+    HILOGI("OnLoadSystemAbilityFail systemAbilityId: %d.", systemAbilityId);
+    if (systemAbilityId != MECH_SERVICE_SA_ID) {
+        HILOGE("start systemabilityId is not sourceSAId!");
+        return;
+    }
+}
+
+MechBodyConnectDeviceLoadCallback::MechBodyConnectDeviceLoadCallback(const std::weak_ptr<MechClient> &client,
+    const std::string &cmdId, const AddressInfo &addrInfo, const ConnectParam &connectParam,
+    const sptr<JsMechManagerStub> &cmdChannelStub)
+    : client(client), cmdId(cmdId), addrInfo(addrInfo), connectParam(connectParam),
+      cmdChannelStub_(cmdChannelStub) {}
 
 } // namespace MechManager
 } // namespace OHOS

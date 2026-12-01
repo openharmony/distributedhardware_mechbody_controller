@@ -27,17 +27,6 @@ using namespace OHOS::MechBodyController;
 namespace {
     const std::string TAG = "McDataBufferFuzzTest";
     const uint32_t MAX_DATA_SIZE = 4096;
-
-    enum class TestFunctionId {
-        FUZZ_CONSTRUCTOR_AND_BASIC_OPS = 0,
-        FUZZ_APPEND_OPERATIONS = 1,
-        FUZZ_READ_OPERATIONS = 2,
-        FUZZ_BOUNDARY_CONDITIONS = 3,
-        FUZZ_LARGE_CAPACITY = 4
-    };
-
-    constexpr uint8_t TEST_FUNCTION_COUNT = 5;
-    constexpr size_t MIN_INPUT_SIZE = 1;
     constexpr uint32_t MIN_BUFFER_SIZE = 1;
     constexpr uint32_t MIN_STRING_LENGTH = 1;
     constexpr uint32_t MIN_OFFSET = 0;
@@ -145,6 +134,56 @@ static void TestReadOperations(FuzzedDataProvider &provider)
     }
 }
 
+static void TestNormalCapacityBoundary(FuzzedDataProvider &provider)
+{
+    uint32_t bufferSize = provider.ConsumeIntegralInRange<uint32_t>(MIN_BUFFER_SIZE, MAX_DATA_SIZE);
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(bufferSize);
+    if (dataBuffer == nullptr) {
+        return;
+    }
+    uint32_t rangeOffset = provider.ConsumeIntegralInRange<uint32_t>(MIN_OFFSET, bufferSize - MIN_BUFFER_SIZE);
+    uint32_t minRangeSize = sizeof(uint64_t);
+    uint32_t maxRangeSize = bufferSize - rangeOffset;
+    uint32_t rangeSize;
+    if (maxRangeSize < minRangeSize) {
+        rangeSize = maxRangeSize;
+    } else {
+        rangeSize = provider.ConsumeIntegralInRange<uint32_t>(minRangeSize, maxRangeSize);
+    }
+    dataBuffer->SetRange(rangeOffset, rangeSize);
+    uint8_t uint8Val = provider.ConsumeIntegral<uint8_t>();
+    uint16_t uint16Val = provider.ConsumeIntegral<uint16_t>();
+    uint32_t uint32Val = provider.ConsumeIntegral<uint32_t>();
+    uint64_t uint64Val = provider.ConsumeIntegral<uint64_t>();
+    int16_t int16Val = provider.ConsumeIntegral<int16_t>();
+    float floatVal = provider.ConsumeFloatingPoint<float>();
+    dataBuffer->AppendUint8(uint8Val);
+    dataBuffer->AppendUint16(uint16Val);
+    dataBuffer->AppendUint32(uint32Val);
+    dataBuffer->AppendUint64(uint64Val);
+    dataBuffer->AppendInt16(int16Val);
+    dataBuffer->AppendFloat(floatVal);
+    uint8_t val8 = 0;
+    uint16_t val16 = 0;
+    uint32_t val32 = 0;
+    uint64_t val64 = 0;
+    int16_t valI16 = 0;
+    float valF = 0.0f;
+    uint32_t maxReadOffset;
+    if (rangeSize >= sizeof(uint64_t)) {
+        maxReadOffset = rangeSize - sizeof(uint64_t);
+    } else {
+        maxReadOffset = rangeSize > MIN_OFFSET ? rangeSize - 1 : MIN_OFFSET;
+    }
+    uint32_t readOffset = provider.ConsumeIntegralInRange<uint32_t>(MIN_OFFSET, maxReadOffset);
+    dataBuffer->ReadUint8(readOffset, val8);
+    dataBuffer->ReadUint16(readOffset, val16);
+    dataBuffer->ReadUint32(readOffset, val32);
+    dataBuffer->ReadUint64(readOffset, val64);
+    dataBuffer->ReadInt16(readOffset, valI16);
+    dataBuffer->ReadFloat(readOffset, valF);
+}
+
 static void TestBoundaryConditions(FuzzedDataProvider &provider)
 {
     constexpr uint32_t zeroCapacity = 0;
@@ -153,45 +192,7 @@ static void TestBoundaryConditions(FuzzedDataProvider &provider)
         dataBuffer->SetRange(zeroCapacity, zeroCapacity);
         dataBuffer->AppendUint8(zeroCapacity);
     }
-
-    uint32_t bufferSize = provider.ConsumeIntegralInRange<uint32_t>(MIN_BUFFER_SIZE, MAX_DATA_SIZE);
-    dataBuffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (dataBuffer != nullptr) {
-        uint32_t rangeOffset = provider.ConsumeIntegralInRange<uint32_t>(MIN_OFFSET, bufferSize - MIN_BUFFER_SIZE);
-        uint32_t rangeSize = provider.ConsumeIntegralInRange<uint32_t>(MIN_BUFFER_SIZE, bufferSize - rangeOffset);
-        dataBuffer->SetRange(rangeOffset, rangeSize);
-
-        uint8_t uint8Val = provider.ConsumeIntegral<uint8_t>();
-        uint16_t uint16Val = provider.ConsumeIntegral<uint16_t>();
-        uint32_t uint32Val = provider.ConsumeIntegral<uint32_t>();
-        uint64_t uint64Val = provider.ConsumeIntegral<uint64_t>();
-        int16_t int16Val = provider.ConsumeIntegral<int16_t>();
-        float floatVal = provider.ConsumeFloatingPoint<float>();
-
-        dataBuffer->AppendUint8(uint8Val);
-        dataBuffer->AppendUint16(uint16Val);
-        dataBuffer->AppendUint32(uint32Val);
-        dataBuffer->AppendUint64(uint64Val);
-        dataBuffer->AppendInt16(int16Val);
-        dataBuffer->AppendFloat(floatVal);
-
-        uint8_t val8 = 0;
-        uint16_t val16 = 0;
-        uint32_t val32 = 0;
-        uint64_t val64 = 0;
-        int16_t valI16 = 0;
-        float valF = 0.0f;
-
-        uint32_t maxReadOffset = (rangeSize >= sizeof(uint64_t)) ? (rangeSize - sizeof(uint64_t)) : MIN_OFFSET;
-        uint32_t readOffset = provider.ConsumeIntegralInRange<uint32_t>(MIN_OFFSET, maxReadOffset);
-
-        dataBuffer->ReadUint8(readOffset, val8);
-        dataBuffer->ReadUint16(readOffset, val16);
-        dataBuffer->ReadUint32(readOffset, val32);
-        dataBuffer->ReadUint64(readOffset, val64);
-        dataBuffer->ReadInt16(readOffset, valI16);
-        dataBuffer->ReadFloat(readOffset, valF);
-    }
+    TestNormalCapacityBoundary(provider);
 }
 
 static void TestLargeCapacity(FuzzedDataProvider &provider)
@@ -211,32 +212,11 @@ static void TestLargeCapacity(FuzzedDataProvider &provider)
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    if (data == nullptr || size < MIN_INPUT_SIZE) {
-        return 0;
-    }
-
     FuzzedDataProvider provider(data, size);
-    uint8_t testType = provider.ConsumeIntegral<uint8_t>() % TEST_FUNCTION_COUNT;
-
-    switch (static_cast<TestFunctionId>(testType)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR_AND_BASIC_OPS:
-            TestConstructorAndBasicOps(provider);
-            break;
-        case TestFunctionId::FUZZ_APPEND_OPERATIONS:
-            TestAppendOperations(provider);
-            break;
-        case TestFunctionId::FUZZ_READ_OPERATIONS:
-            TestReadOperations(provider);
-            break;
-        case TestFunctionId::FUZZ_BOUNDARY_CONDITIONS:
-            TestBoundaryConditions(provider);
-            break;
-        case TestFunctionId::FUZZ_LARGE_CAPACITY:
-            TestLargeCapacity(provider);
-            break;
-        default:
-            break;
-    }
-
+    TestConstructorAndBasicOps(provider);
+    TestAppendOperations(provider);
+    TestReadOperations(provider);
+    TestBoundaryConditions(provider);
+    TestLargeCapacity(provider);
     return 0;
 }

@@ -38,7 +38,6 @@ SetMechCameraTrackingFrameCmd::SetMechCameraTrackingFrameCmd(const TrackingFrame
 
 std::shared_ptr<MechDataBuffer> SetMechCameraTrackingFrameCmd::Marshal() const
 {
-    HILOGI("start.");
     auto buffer = std::make_shared<MechDataBuffer>(reqSize_ + BIT_OFFSET_2);
     if (buffer == nullptr) {
         HILOGE("Failed to allocate memory for Marshal buffer");
@@ -61,7 +60,6 @@ std::shared_ptr<MechDataBuffer> SetMechCameraTrackingFrameCmd::Marshal() const
     CHECK_ERR_RETURN_VALUE(buffer->AppendUint8(params_.isRecording), nullptr, "append isRecording");
     CHECK_ERR_RETURN_VALUE(buffer->AppendUint32(params_.timeDelay), nullptr, "append timeDelay");
 
-    HILOGI("end.");
     return buffer;
 }
 

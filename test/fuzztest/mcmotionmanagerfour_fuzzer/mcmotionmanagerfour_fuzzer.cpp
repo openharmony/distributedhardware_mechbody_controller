@@ -176,9 +176,9 @@ void FuzzMechParamNotify(FuzzedDataProvider &provider)
     auto cmd = std::make_shared<RegisterMechStateInfoCmd>();
     auto data = std::make_shared<MechDataBuffer>(5);
     if (data != nullptr) {
-        uint8_t isPhoneOn = provider.ConsumeIntegral<uint8_t>();
+        bool isPhoneOn = provider.ConsumeBool();
         uint8_t mechMode = provider.ConsumeIntegralInRange<uint8_t>(0, 4);
-        data->AppendUint8(isPhoneOn);
+        data->AppendUint8(isPhoneOn ? 1 : 0);
         data->AppendUint8(mechMode);
         data->AppendUint8(0x00);
         data->AppendUint8(0x00);

@@ -127,12 +127,12 @@ HWTEST_F(MechBodyControllerServiceTest, OnStart_001, TestSize.Level1)
     // 2. Verify BleSendManager is initialized by testing SetTrackingEnabled
     bool isEnabled = false;
     result = service.SetTrackingEnabled(isEnabled);
-    EXPECT_TRUE(result == ERR_OK || result == DEVICE_NOT_CONNECTED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 
     // 3. Verify service can register callbacks (requires Publish to have succeeded)
     sptr<IRemoteObject> callback = new MockIRemoteObject();
     result = service.RegisterAttachStateChangeCallback(callback);
-    EXPECT_TRUE(result == ERR_OK || result == INVALID_REMOTE_OBJECT);
+    EXPECT_EQ(result, ERR_OK);
 
     // Clean up
     service.UnRegisterAttachStateChangeCallback();
@@ -148,8 +148,7 @@ HWTEST_F(MechBodyControllerServiceTest, RegisterAttachStateChangeCallback_001, T
 {
     auto &service = MechBodyControllerService::GetInstance();
     int32_t result = service.RegisterAttachStateChangeCallback(nullptr);
-    // Function may return INVALID_REMOTE_OBJECT or ERR_OK depending on build configuration
-    EXPECT_TRUE(result == INVALID_REMOTE_OBJECT || result == ERR_OK);
+    EXPECT_EQ(result, INVALID_REMOTE_OBJECT);
 }
 
 /**
@@ -161,8 +160,17 @@ HWTEST_F(MechBodyControllerServiceTest, RegisterAttachStateChangeCallback_001, T
 HWTEST_F(MechBodyControllerServiceTest, UnRegisterAttachStateChangeCallback_001, TestSize.Level1)
 {
     auto &service = MechBodyControllerService::GetInstance();
+
+    // Given: 先注册一个回调，使 deviceAttachCallback_ 进入 size()==1 分支
+    sptr<IRemoteObject> callback = new MockIRemoteObject();
+    int32_t registerResult = service.RegisterAttachStateChangeCallback(callback);
+    ASSERT_TRUE(registerResult == ERR_OK || registerResult == INVALID_REMOTE_OBJECT);
+
+    // When: 注销回调，走 RemoveDeviceChangeListener 路径
     int32_t result = service.UnRegisterAttachStateChangeCallback();
-    EXPECT_TRUE(result == ERR_OK || result == UNREGISTER_CALLBACK_FAILED);
+
+    // Then: 正常注销应返回 ERR_OK
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -271,7 +279,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetTrackingEnabled_001, TestSize.Level1)
     auto &service = MechBodyControllerService::GetInstance();
     bool isEnabled = true;
     int32_t result = service.SetTrackingEnabled(isEnabled);
-    EXPECT_TRUE(result == ERR_OK || result == DEVICE_NOT_CONNECTED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -298,8 +306,7 @@ HWTEST_F(MechBodyControllerServiceTest, RegisterTrackingEventCallback_001, TestS
 {
     auto &service = MechBodyControllerService::GetInstance();
     int32_t result = service.RegisterTrackingEventCallback(nullptr);
-    // Function may return INVALID_REMOTE_OBJECT or ERR_OK depending on build configuration
-    EXPECT_TRUE(result == INVALID_REMOTE_OBJECT || result == ERR_OK);
+    EXPECT_EQ(result, INVALID_REMOTE_OBJECT);
 }
 
 /**
@@ -312,7 +319,7 @@ HWTEST_F(MechBodyControllerServiceTest, UnRegisterTrackingEventCallback_001, Tes
 {
     auto &service = MechBodyControllerService::GetInstance();
     int32_t result = service.UnRegisterTrackingEventCallback();
-    EXPECT_TRUE(result == ERR_OK || result == UNREGISTER_CALLBACK_FAILED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -326,7 +333,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetTrackingLayout_001, TestSize.Level1)
     auto &service = MechBodyControllerService::GetInstance();
     CameraTrackingLayout layout = CameraTrackingLayout::DEFAULT;
     int32_t result = service.SetTrackingLayout(layout);
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -353,8 +360,7 @@ HWTEST_F(MechBodyControllerServiceTest, RegisterCmdChannelInner_001, TestSize.Le
 {
     auto &service = MechBodyControllerService::GetInstance();
     int32_t result = service.RegisterCmdChannel(nullptr);
-    // Function may return INVALID_PARAMETERS_ERR or ERR_OK depending on build configuration
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == ERR_OK);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -373,7 +379,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateByDegree_001, TestSize.Level2)
     param->degree.roll = ROLL;
     param->degree.pitch = PITCH;
     int32_t result = service.RotateByDegree(REVERTMECHID, cmdId, param);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -387,7 +393,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateByDegree_002, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.RotateByDegree(MECHID, cmdId, nullptr);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_ROTATE_PARAM);
 }
 
 /**
@@ -403,7 +409,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateByDegree_003, TestSize.Level2)
     auto param = std::make_shared<RotateByDegreeParam>();
     param->duration = REVERTDURATION;
     int32_t result = service.RotateByDegree(MECHID, cmdId, param);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_ROTATE_PARAM);
 }
 
 /**
@@ -417,8 +423,7 @@ HWTEST_F(MechBodyControllerServiceTest, NotifyOperationResult_001, TestSize.Leve
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.NotifyOperationResult(1, cmdId, ExecResult::COMPLETED);
-    // Function may return ERR_OK or NAPI_SEND_DATA_FAIL if no callback is registered
-    EXPECT_TRUE(result == ERR_OK || result == NAPI_SEND_DATA_FAIL);
+    EXPECT_EQ(result, NAPI_SEND_DATA_FAIL);
 }
 
 /**
@@ -434,7 +439,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateToEulerAngles_001, TestSize.Level2
     auto param = std::make_shared<RotateToEulerAnglesParam>();
     param->duration = DURATION;
     int32_t result = service.RotateToEulerAngles(REVERTMECHID, cmdId, param);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -448,7 +453,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateToEulerAngles_002, TestSize.Level2
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.RotateToEulerAngles(MECHID, cmdId, nullptr);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_ROTATE_PARAM);
 }
 
 /**
@@ -464,7 +469,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateToEulerAngles_003, TestSize.Level2
     auto param = std::make_shared<RotateToEulerAnglesParam>();
     param->duration = REVERTDURATION;
     int32_t result = service.RotateToEulerAngles(MECHID, cmdId, param);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_ROTATE_PARAM);
 }
 
 /**
@@ -478,7 +483,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetMaxRotationTimeInner_001, TestSize.Le
     auto &service = MechBodyControllerService::GetInstance();
     auto timeLimit = std::make_shared<TimeLimit>();
     int32_t result = service.GetMaxRotationTime(REVERTMECHID, timeLimit);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -492,7 +497,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetMaxRotationSpeedInner_001, TestSize.L
     auto &service = MechBodyControllerService::GetInstance();
     RotateSpeedLimit speedLimit;
     int32_t result = service.GetMaxRotationSpeed(REVERTMECHID, speedLimit);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -507,7 +512,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_001, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto param = std::make_shared<RotateBySpeedParam>();
     int32_t result = service.RotateBySpeed(REVERTMECHID, cmdId, param);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -521,7 +526,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_002, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.RotateBySpeed(MECHID, cmdId, nullptr);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_ROTATE_PARAM);
 }
 
 /**
@@ -535,7 +540,7 @@ HWTEST_F(MechBodyControllerServiceTest, StopMovingInner_001, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.StopMoving(REVERTMECHID, cmdId);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -549,7 +554,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAnglesInner_001, TestSize.Lev
     auto &service = MechBodyControllerService::GetInstance();
     auto angles = std::make_shared<EulerAngles>();
     int32_t result = service.GetRotationAngles(REVERTMECHID, angles);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -563,7 +568,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationDegreeLimitsInner_001, TestSi
     auto &service = MechBodyControllerService::GetInstance();
     RotateDegreeLimit limit;
     int32_t result = service.GetRotationDegreeLimits(REVERTMECHID, limit);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -577,7 +582,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAxesStatusInner_001, TestSize
     auto &service = MechBodyControllerService::GetInstance();
     RotationAxesStatus status;
     int32_t result = service.GetRotationAxesStatus(REVERTMECHID, status);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -590,8 +595,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotationAxesStatusChangeListenOnInner_00
 {
     auto &service = MechBodyControllerService::GetInstance();
     int32_t result = service.RegisterRotationAxesStatusChangeCallback(nullptr);
-    // Function may return INVALID_REMOTE_OBJECT or ERR_OK depending on build configuration
-    EXPECT_TRUE(result == INVALID_REMOTE_OBJECT || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_REMOTE_OBJECT);
 }
 
 /**
@@ -603,8 +607,17 @@ HWTEST_F(MechBodyControllerServiceTest, RotationAxesStatusChangeListenOnInner_00
 HWTEST_F(MechBodyControllerServiceTest, RotationAxesStatusChangeListenOffInner_001, TestSize.Level1)
 {
     auto &service = MechBodyControllerService::GetInstance();
+
+    // Given: 先注册一个回调，使 rotationAxesStatusChangeCallback_ 有内容可注销
+    sptr<IRemoteObject> callback = new MockIRemoteObject();
+    int32_t registerResult = service.RegisterRotationAxesStatusChangeCallback(callback);
+    ASSERT_EQ(registerResult, ERR_OK);
+
+    // When: 注销回调
     int32_t result = service.UnRegisterRotationAxesStatusChangeCallback();
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+
+    // Then: 正常注销应返回 ERR_OK
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -651,7 +664,7 @@ HWTEST_F(MechBodyControllerServiceTest, SearchTarget_002, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto searchParams = std::make_shared<SearchParams>();
     int32_t result = service.SearchTarget(cmdId, nullptr, searchParams);
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -666,23 +679,32 @@ HWTEST_F(MechBodyControllerServiceTest, SearchTarget_003, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto targetInfo = std::make_shared<TargetInfo>();
     int32_t result = service.SearchTarget(cmdId, targetInfo, nullptr);
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
  * @tc.name  : SearchTargetEnd_001
- * @tc.desc  : Test SearchTargetEnd when WriteInterfaceToken fails
- * @tc.type  : PERF
+ * @tc.desc  : Test SearchTargetEnd with registered cmdChannel
+ * @tc.type  : FUNC
  * @tc.level  : Level 2
  */
 HWTEST_F(MechBodyControllerServiceTest, SearchTargetEnd_001, TestSize.Level2)
 {
     auto &service = MechBodyControllerService::GetInstance();
+
+    // Given: 注册一个命令通道，使 cmdChannels_ 非空，SUT 走 for 循环发送回调路径
+    sptr<IRemoteObject> callback = new MockIRemoteObject();
+    int32_t registerResult = service.RegisterCmdChannel(callback);
+    ASSERT_EQ(registerResult, ERR_OK);
+
     std::string napiCmdId = "test_cmd";
     int32_t targetNum = 1;
-    // Mock scenario where WriteInterfaceToken fails
+
+    // When: 调用 SearchTargetEnd，MessageParcel 写入成功后遍历 cmdChannels_ 发送回调
     int32_t result = service.SearchTargetEnd(1, napiCmdId, targetNum);
-    EXPECT_TRUE(result == ERR_OK || result == SEND_CALLBACK_INFO_FAILED);
+
+    // Then: 写入成功且回调发送完成后应返回 ERR_OK
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -759,7 +781,7 @@ HWTEST_F(MechBodyControllerServiceTest, Move_002, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto moveParams = std::make_shared<MoveParams>();
     int32_t result = service.Move(REVERTMECHID, cmdId, moveParams);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -773,7 +795,7 @@ HWTEST_F(MechBodyControllerServiceTest, Move_003, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.Move(MECHID, cmdId, nullptr);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_ROTATE_PARAM);
 }
 
 /**
@@ -805,7 +827,7 @@ HWTEST_F(MechBodyControllerServiceTest, MoveBySpeed_002, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto speedParams = std::make_shared<SpeedParams>();
     int32_t result = service.MoveBySpeed(REVERTMECHID, cmdId, DURATION, speedParams);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -820,7 +842,7 @@ HWTEST_F(MechBodyControllerServiceTest, MoveBySpeed_003, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto speedParams = std::make_shared<SpeedParams>();
     int32_t result = service.MoveBySpeed(MECHID, cmdId, REVERTDURATION, speedParams);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -852,7 +874,7 @@ HWTEST_F(MechBodyControllerServiceTest, TurnBySpeed_002, TestSize.Level2)
     std::string cmdId = "test_cmd";
     float angleSpeed = 1.0f;
     int32_t result = service.TurnBySpeed(REVERTMECHID, cmdId, angleSpeed, DURATION);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -867,7 +889,7 @@ HWTEST_F(MechBodyControllerServiceTest, TurnBySpeed_003, TestSize.Level2)
     std::string cmdId = "test_cmd";
     float angleSpeed = 1.0f;
     int32_t result = service.TurnBySpeed(MECHID, cmdId, angleSpeed, REVERTDURATION);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -897,7 +919,7 @@ HWTEST_F(MechBodyControllerServiceTest, IsSupportAction_002, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     bool isSupport = false;
     int32_t result = service.IsSupportAction(REVERTMECHID, ActionType::NOD, isSupport);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -927,7 +949,7 @@ HWTEST_F(MechBodyControllerServiceTest, DoAction_002, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.DoAction(REVERTMECHID, cmdId, ActionType::NOD);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -957,7 +979,7 @@ HWTEST_F(MechBodyControllerServiceTest, SubscribeCallback_002, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     sptr<IRemoteObject> callback = nullptr;
     int32_t result = service.SubscribeCallback(callback, MechEventType::DEVICE_ADSORBED);
-    EXPECT_TRUE(result == INVALID_REMOTE_OBJECT || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_REMOTE_OBJECT);
 }
 
 /**
@@ -986,7 +1008,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_001, TestSize.Level2)
     std::string param = "invalid_json";
     auto operation = std::make_shared<Operation>(Operation::CONNECT);
     int32_t result = service.SetUserOperation(operation, mac, param);
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -1002,7 +1024,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_002, TestSize.Level2)
     std::string param = "{\"identifier\":\"12345678\"}";
     auto operation = std::make_shared<Operation>(Operation::CONNECT);
     int32_t result = service.SetUserOperation(operation, mac, param);
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -1018,7 +1040,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_003, TestSize.Level2)
     std::string param = "{\"device_name\":\"test_device\",\"identifier\":\"12345678\"}";
     auto operation = std::make_shared<Operation>(Operation::CONNECT);
     int32_t result = service.SetUserOperation(operation, mac, param);
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1143,7 +1165,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateByDegree_004, TestSize.Level2)
     param->degree.roll = ROLL;
     param->degree.pitch = PITCH;
     int32_t result = service.RotateByDegree(MECHID, cmdId, param);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1162,7 +1184,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateByDegree_005, TestSize.Level2)
     param->degree.roll = ROLL;
     param->degree.pitch = PITCH;
     int32_t result = service.RotateByDegree(MECHID, cmdId, param);
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1179,7 +1201,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateToEulerAngles_004, TestSize.Level2
     auto param = std::make_shared<RotateToEulerAnglesParam>();
     param->duration = DURATION;
     int32_t result = service.RotateToEulerAngles(MECHID, cmdId, param);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1195,7 +1217,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateToEulerAngles_005, TestSize.Level2
     auto param = std::make_shared<RotateToEulerAnglesParam>();
     param->duration = 0;
     int32_t result = service.RotateToEulerAngles(MECHID, cmdId, param);
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1210,7 +1232,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetMaxRotationTimeInner_002, TestSize.Le
     service.CleanMotionManagers();
     auto timeLimit = std::make_shared<TimeLimit>();
     int32_t result = service.GetMaxRotationTime(MECHID, timeLimit);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1225,7 +1247,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetMaxRotationSpeedInner_002, TestSize.L
     service.CleanMotionManagers();
     RotateSpeedLimit speedLimit;
     int32_t result = service.GetMaxRotationSpeed(MECHID, speedLimit);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1241,7 +1263,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_003, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto param = std::make_shared<RotateBySpeedParam>();
     int32_t result = service.RotateBySpeed(MECHID, cmdId, param);
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1257,7 +1279,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_004, TestSize.Level2)
     auto param = std::make_shared<RotateBySpeedParam>();
     param->duration = 0;
     int32_t result = service.RotateBySpeed(MECHID, cmdId, param);
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1272,7 +1294,7 @@ HWTEST_F(MechBodyControllerServiceTest, StopMovingInner_002, TestSize.Level2)
     service.CleanMotionManagers();
     std::string cmdId = "test_cmd";
     int32_t result = service.StopMoving(MECHID, cmdId);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1287,7 +1309,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAnglesInner_002, TestSize.Lev
     service.CleanMotionManagers();
     auto angles = std::make_shared<EulerAngles>();
     int32_t result = service.GetRotationAngles(MECHID, angles);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1302,7 +1324,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationDegreeLimitsInner_002, TestSi
     service.CleanMotionManagers();
     RotateDegreeLimit limit;
     int32_t result = service.GetRotationDegreeLimits(MECHID, limit);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1317,7 +1339,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAxesStatusInner_002, TestSize
     service.CleanMotionManagers();
     RotationAxesStatus status;
     int32_t result = service.GetRotationAxesStatus(MECHID, status);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1345,7 +1367,7 @@ HWTEST_F(MechBodyControllerServiceTest, SubscribeCallback_003, TestSize.Level1)
     auto &service = MechBodyControllerService::GetInstance();
     sptr<IRemoteObject> callback = new MockIRemoteObject();
     int32_t result = service.SubscribeCallback(callback, MechEventType::DEVICE_ADSORBED);
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1374,7 +1396,7 @@ HWTEST_F(MechBodyControllerServiceTest, Move_004, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto moveParams = std::make_shared<MoveParams>();
     int32_t result = service.Move(MECHID, cmdId, moveParams);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1388,7 +1410,7 @@ HWTEST_F(MechBodyControllerServiceTest, MoveBySpeed_004, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.MoveBySpeed(MECHID, cmdId, DURATION, nullptr);
-    EXPECT_TRUE(result == INVALID_ROTATE_PARAM || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_ROTATE_PARAM);
 }
 
 /**
@@ -1404,7 +1426,7 @@ HWTEST_F(MechBodyControllerServiceTest, MoveBySpeed_005, TestSize.Level2)
     std::string cmdId = "test_cmd";
     auto speedParams = std::make_shared<SpeedParams>();
     int32_t result = service.MoveBySpeed(MECHID, cmdId, DURATION, speedParams);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1420,7 +1442,7 @@ HWTEST_F(MechBodyControllerServiceTest, TurnBySpeed_004, TestSize.Level2)
     std::string cmdId = "test_cmd";
     float angleSpeed = 1.0f;
     int32_t result = service.TurnBySpeed(MECHID, cmdId, angleSpeed, DURATION);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1435,7 +1457,7 @@ HWTEST_F(MechBodyControllerServiceTest, IsSupportAction_003, TestSize.Level2)
     service.CleanMotionManagers();
     bool isSupport = false;
     int32_t result = service.IsSupportAction(MECHID, ActionType::NOD, isSupport);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1450,7 +1472,7 @@ HWTEST_F(MechBodyControllerServiceTest, DoAction_003, TestSize.Level2)
     service.CleanMotionManagers();
     std::string cmdId = "test_cmd";
     int32_t result = service.DoAction(MECHID, cmdId, ActionType::NOD);
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 }
 
 /**
@@ -1470,11 +1492,8 @@ HWTEST_F(MechBodyControllerServiceTest, SearchTarget_004, TestSize.Level1)
     // When: Call SearchTarget with valid parameters
     int32_t result = service.SearchTarget(cmdId, targetInfo, searchParams);
 
-    // Then: Verify the result is valid (either success or expected error)
-    // The function may return various error codes depending on the state of McControllerManager
-    EXPECT_TRUE(result == ERR_OK || result == INVALID_PARAMETERS_ERR || result == NO_DEVICE_CONNECTED ||
-                result == GET_LIMIT_INFO_FAILED ||
-                result == GET_CURRENT_POSITION_FAILED|| result == PERMISSION_DENIED);
+    // Then: motionManagers_ is empty, McCameraTrackingController::SearchTarget returns NO_DEVICE_CONNECTED
+    EXPECT_EQ(result, NO_DEVICE_CONNECTED);
 }
 
 /**
@@ -1709,7 +1728,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_005, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return INVALID_PARAMETERS_ERR because cJSON_Parse returns null
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -1730,7 +1749,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_006, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return INVALID_PARAMETERS_ERR because device_name is missing
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -1751,7 +1770,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_007, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return INVALID_PARAMETERS_ERR because device_name is not a string
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -1775,7 +1794,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_008, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return INVALID_PARAMETERS_ERR because device_name is not a string
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -1796,7 +1815,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_009, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return ERR_OK with valid identifier parsed
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1817,7 +1836,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_010, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return ERR_OK (identifier parsing fails but function continues with default 0)
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1838,7 +1857,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_011, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return ERR_OK (deviceIdentifier stays as default 0x00000000)
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -1860,7 +1879,7 @@ HWTEST_F(MechBodyControllerServiceTest, SetUserOperation_012, TestSize.Level2)
     int32_t result = service.SetUserOperation(operation, mac, param);
 
     // Then: Should return ERR_OK (identifier is not a string so deviceIdentifier stays default)
-    EXPECT_TRUE(result == ERR_OK || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, ERR_OK);
 }
 
 /**
@@ -2015,7 +2034,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateByDegree_007, TestSize.Level2)
     // When: Call RotateByDegree with mechId=99 (not in map, but >= 0)
     int32_t result = service.RotateByDegree(99, cmdId, param);
     // Then: Should return DEVICE_NOT_CONNECTED, covering it==end() branch (line 634-635)
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     service.CleanMotionManagers();
 }
 
@@ -2092,7 +2111,7 @@ HWTEST_F(MechBodyControllerServiceTest, ConnectDevice_003, TestSize.Level2)
     auto params = std::make_shared<ConnectParam>();
     params->custdata = "test_data";
     int32_t result = service.ConnectDevice(cmdId, addrInfo, params);
-    EXPECT_TRUE(result == INVALID_PARAMETERS_ERR || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
 }
 
 /**
@@ -2138,7 +2157,7 @@ HWTEST_F(MechBodyControllerServiceTest, DisconnectDevice_003, TestSize.Level2)
     auto &service = MechBodyControllerService::GetInstance();
     std::string cmdId = "test_cmd";
     int32_t result = service.DisconnectDevice(cmdId, REVERTMECHID);
-    EXPECT_TRUE(result == INVALID_MECH_ID || result == PERMISSION_DENIED);
+    EXPECT_EQ(result, INVALID_MECH_ID);
 }
 
 /**
@@ -2153,8 +2172,7 @@ HWTEST_F(MechBodyControllerServiceTest, DisconnectDevice_004, TestSize.Level2)
     std::string cmdId = "test_cmd";
     int32_t result = service.DisconnectDevice(cmdId, MECHID);
     // GetMechBasicInfo returns false when device is not connected
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-}
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);}
 
 /**
  * @tc.name  : NotifyConnectResult_001
@@ -2236,8 +2254,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetMaxRotationSpeedInner_004, TestSize.L
     int32_t result = service.GetMaxRotationSpeed(MECHID, speedLimit);
 
     // Then: 返回DEVICE_NOT_CONNECTED（mechId未找到分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2262,8 +2279,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetMaxRotationSpeedInner_005, TestSize.L
     int32_t result = service.GetMaxRotationSpeed(targetMechId, speedLimit);
 
     // Then: 返回DEVICE_NOT_CONNECTED（motionManager为nullptr分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2315,8 +2331,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_006, TestSize.Level2)
     int32_t result = service.RotateBySpeed(MECHID, cmdId, param);
 
     // Then: 返回DEVICE_NOT_CONNECTED
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-    
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);    
 
     // 清理
     service.CleanMotionManagers();
@@ -2348,8 +2363,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_007, TestSize.Level2)
     int32_t result = service.RotateBySpeed(MECHID, cmdId, param);
 
     // Then: 返回DEVICE_NOT_CONNECTED（mechId未找到分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2377,8 +2391,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_008, TestSize.Level2)
     int32_t result = service.RotateBySpeed(targetMechId, cmdId, param);
 
     // Then: 返回DEVICE_NOT_CONNECTED（motionManager为nullptr分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2426,8 +2439,7 @@ HWTEST_F(MechBodyControllerServiceTest, StopMovingInner_004, TestSize.Level2)
     int32_t result = service.StopMoving(MECHID, cmdId);
 
     // Then: 返回DEVICE_NOT_CONNECTED
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2455,8 +2467,7 @@ HWTEST_F(MechBodyControllerServiceTest, StopMovingInner_005, TestSize.Level2)
     int32_t result = service.StopMoving(MECHID, cmdId);
 
     // Then: 返回DEVICE_NOT_CONNECTED（mechId未找到分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2482,8 +2493,7 @@ HWTEST_F(MechBodyControllerServiceTest, StopMovingInner_006, TestSize.Level2)
     int32_t result = service.StopMoving(targetMechId, cmdId);
 
     // Then: 返回DEVICE_NOT_CONNECTED（motionManager为nullptr分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2531,8 +2541,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAnglesInner_004, TestSize.Lev
     int32_t result = service.GetRotationAngles(MECHID, angles);
 
     // Then: 返回DEVICE_NOT_CONNECTED
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2560,8 +2569,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAnglesInner_005, TestSize.Lev
     int32_t result = service.GetRotationAngles(MECHID, angles);
 
     // Then: 返回DEVICE_NOT_CONNECTED（mechId未找到分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2587,8 +2595,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAnglesInner_006, TestSize.Lev
     int32_t result = service.GetRotationAngles(targetMechId, angles);
 
     // Then: 返回DEVICE_NOT_CONNECTED（motionManager为nullptr分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2636,8 +2643,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationDegreeLimitsInner_004, TestSi
     int32_t result = service.GetRotationDegreeLimits(MECHID, limit);
 
     // Then: 返回DEVICE_NOT_CONNECTED
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2665,8 +2671,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationDegreeLimitsInner_005, TestSi
     int32_t result = service.GetRotationDegreeLimits(MECHID, limit);
 
     // Then: 返回DEVICE_NOT_CONNECTED（mechId未找到分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2692,8 +2697,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationDegreeLimitsInner_006, TestSi
     int32_t result = service.GetRotationDegreeLimits(targetMechId, limit);
 
     // Then: 返回DEVICE_NOT_CONNECTED（motionManager为nullptr分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2741,8 +2745,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAxesStatusInner_004, TestSize
     int32_t result = service.GetRotationAxesStatus(MECHID, status);
 
     // Then: 返回DEVICE_NOT_CONNECTED
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2770,8 +2773,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAxesStatusInner_005, TestSize
     int32_t result = service.GetRotationAxesStatus(MECHID, status);
 
     // Then: 返回DEVICE_NOT_CONNECTED（mechId未找到分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }
@@ -2797,8 +2799,7 @@ HWTEST_F(MechBodyControllerServiceTest, GetRotationAxesStatusInner_006, TestSize
     int32_t result = service.GetRotationAxesStatus(targetMechId, status);
 
     // Then: 返回DEVICE_NOT_CONNECTED（motionManager为nullptr分支）
-    EXPECT_TRUE(result == DEVICE_NOT_CONNECTED || result == PERMISSION_DENIED);
-
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
     // 清理
     service.CleanMotionManagers();
 }

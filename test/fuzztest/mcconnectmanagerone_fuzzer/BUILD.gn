@@ -31,6 +31,7 @@ ohos_fuzztest("McConnectManagerOneFuzzTest") {
     "-Wno-unused-variable",
     "-fno-omit-frame-pointer",
   ]
+
   ldflags = [ "-Wl,--allow-multiple-definition" ]
 
   sources = [
@@ -44,6 +45,7 @@ ohos_fuzztest("McConnectManagerOneFuzzTest") {
     "access_token:libnativetoken",
     "access_token:libtokenid_sdk",
     "access_token:libtoken_setproc",
+    "access_token:libprivacy_sdk",
     "bluetooth:btframework",
     "bluetooth:btcommon",
     "camera_framework:camera_framework",

@@ -49,7 +49,7 @@ constexpr int32_t MECH_SAID = 8550;
 constexpr int32_t BUF_MIN_LEN = 8;
 constexpr int32_t BUF_MAX_LEN = 251;
 constexpr int32_t ABILITY_UNLOAD_WAIT_TIME = 60000; // ms
-std::string g_abilityUnloadTaskName = "abilityUnloadTaskName";
+std::string ABILITY_UNLOAD_TASK_NAME = "abilityUnloadTaskName";
 constexpr int32_t ERROR_NO_LISTENERS = -10001;
 constexpr int32_t ERROR_INVALID_PARAMETER = -10002;
 constexpr int32_t MECHBODY_GATT_INVALID_PARAM = -10003;
@@ -182,9 +182,9 @@ void BleGattClientCallback::OnCharacteristicWriteResult(const GattCharacteristic
     if (ret == OHOS::Bluetooth::GattStatus::GATT_SUCCESS) {
         size_t size = 0;
         const std::unique_ptr<uint8_t[]> &value = characteristic.GetValue(&size);
-        HILOGI("valueNull: %{public}d, size = %{public}zu", value == nullptr, size);
+        HILOGD("size = %{public}zu", size);
         if (value == nullptr || size == 0) {
-            HILOGI("value is empty or null");
+            HILOGD("value is empty or null");
             return;
         }
     } else if (ret == OHOS::Bluetooth::GattStatus::GATT_FAILURE) {
@@ -335,16 +335,16 @@ void BleSendManager::DelayedUnloadSystemAbility()
         return;
     }
     eventHandler_->PostTask([]() {
-            auto sam = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
-            if (sam == nullptr) {
-                HILOGE("GetSystemAbilityManager return null.");
-                return;
-            }
-            int32_t ret = sam->UnloadSystemAbility(MECH_SAID);
-            if (ret != ERR_OK) {
-                HILOGE("UnLoadSystemAbility mechbody sa failed.");
-            }
-        }, g_abilityUnloadTaskName, ABILITY_UNLOAD_WAIT_TIME);
+        auto sam = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+        if (sam == nullptr) {
+            HILOGE("GetSystemAbilityManager return null.");
+            return;
+        }
+        int32_t ret = sam->UnloadSystemAbility(MECH_SAID);
+        if (ret != ERR_OK) {
+            HILOGE("UnLoadSystemAbility mechbody sa failed.");
+        }
+    }, ABILITY_UNLOAD_TASK_NAME, ABILITY_UNLOAD_WAIT_TIME);
     HILOGI("end");
 }
 
@@ -353,7 +353,7 @@ void BleSendManager::CancelDelayedUnload()
     HILOGI("start");
     if (eventHandler_ != nullptr) {
         HILOGI("MECHBODY_EXEC_CONNECT remove ability unload task");
-        eventHandler_->RemoveTask(g_abilityUnloadTaskName);
+        eventHandler_->RemoveTask(ABILITY_UNLOAD_TASK_NAME);
     }
     HILOGI("end.");
 }
@@ -480,7 +480,7 @@ McBatteryManager* BleSendManager::GetBatteryManager()
 {
     return batteryManager_.get();
 }
- 
+
 std::string BleSendManager::GetMac()
 {
     return address_;
@@ -1025,7 +1025,7 @@ bool BleSendManager::ConnectPairAndHid(MechInfo &mechInfo, uint64_t requestId)
     DotReportMechKitStartGattSuccess(mechInfo);
     return true;
 }
- 
+
 int32_t BleSendManager::DisConnectOldDevice(uint64_t requestId)
 {
     HILOGI("MECHBODY_EXEC_CONNECT, new device first connect, disconnect old device");
@@ -1367,12 +1367,15 @@ int32_t BleSendManager::MechbodyGattcDisconnect(MechInfo mechInfo, uint64_t requ
     }
 
     std::unique_lock<std::mutex> lock(gattDisconnMutex_);
-    if (!gattDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND),
-        [this, mechInfo, requestId]() mutable {
-            bool gattState = true;
-            MechConnectManager::GetInstance().GetMechanicGattState(mechInfo.mac, gattState);
-            return IsStale(requestId) || !gattState;
-        })) {
+    auto isGattDisconnected = [this, mechInfo, requestId]() mutable {
+        if (IsStale(requestId)) {
+            return true;
+        }
+        bool gattState = true;
+        MechConnectManager::GetInstance().GetMechanicGattState(mechInfo.mac, gattState);
+        return !gattState;
+    };
+    if (!gattDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND), isGattDisconnected)) {
         HILOGE("MECHBODY_EXEC_DISCONNECT wait for gatt connect timeout");
         return MECHBODY_GATT_CONNECT_FAILED;
     }
@@ -1391,12 +1394,15 @@ int32_t BleSendManager::MechbodyHidDisconnect(MechInfo &mechInfo, uint64_t reque
         return MECH_DISCONNECT_FAILED;
     }
     std::unique_lock<std::mutex> lock(hidDisconnMutex_);
-    if (!hidDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND),
-        [this, mechInfo, requestId]() mutable {
-            bool hidState = true;
-            MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
-            return IsStale(requestId) || !hidState;
-        })) {
+    auto isHidDisconnected = [this, mechInfo, requestId]() mutable {
+        if (IsStale(requestId)) {
+            return true;
+        }
+        bool hidState = true;
+        MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
+        return !hidState;
+    };
+    if (!hidDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND), isHidDisconnected)) {
         HILOGE("MECHBODY_EXEC_DISCONNECT wait for hid disconnect timeout");
         return ERR_OK;
     }
@@ -1674,9 +1680,13 @@ void HostObserver::OnDeviceAddrChanged(const std::string &address)
 void HidObserver::OnConnectionStateChanged(const OHOS::Bluetooth::BluetoothRemoteDevice &device, int state, int cause)
 {
     std::string address = device.GetDeviceAddr();
-    HILOGI("MECHBODY_EXEC_DISCONNECT address: %{public}s;", GetAnonymStr(address).c_str());
+    HILOGI("MECHBODY_EXEC_DISCONNECT address: %{public}s, state: %{public}d", GetAnonymStr(address).c_str(), state);
+    if (state == static_cast<int>(Bluetooth::BTConnectState::DISCONNECTED)) {
+        int32_t res = Bluetooth::BluetoothHost::GetDefaultHost().RemovePair(device);
+        HILOGI("HidObserver MECHBODY_EXEC_DISCONNECT RemovePair res : %{public}d", res);
+    }
     MechInfo mechInfo;
-    if (MechConnectManager::GetInstance().GetMechInfo(address, mechInfo) != ERR_OK) {
+    if(MechConnectManager::GetInstance().GetMechInfo(address, mechInfo) != ERR_OK) {
         HILOGI("MECHBODY_EXEC_DISCONNECT The equipment is not covered by this service. "
             "mac: %{public}s; state: %{public}d", GetAnonymStr(address).c_str(), state);
         return;

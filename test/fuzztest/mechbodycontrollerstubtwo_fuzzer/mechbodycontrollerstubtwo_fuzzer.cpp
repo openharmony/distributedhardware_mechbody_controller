@@ -35,28 +35,17 @@
 #include "token_setproc.h"
 #include "system_ability.h"
 
-namespace {
-enum InnerFuzzTestIndex : uint8_t {
-    INNER_FUZZ_GET_CAMERA_TRACKING_ENABLED = 0,
-    INNER_FUZZ_TRACKING_EVENT_LISTEN_ON,
-    INNER_FUZZ_TRACKING_EVENT_LISTEN_OFF,
-    INNER_FUZZ_SET_CAMERA_TRACKING_LAYOUT,
-    INNER_FUZZ_GET_CAMERA_TRACKING_LAYOUT,
-    INNER_FUZZ_TURN_BY_SPEED,
-    INNER_FUZZ_IS_SUPPORT_ACTION,
-    INNER_FUZZ_DO_ACTION,
-    INNER_FUZZ_SUBSCRIBE_CALLBACK,
-    INNER_FUZZ_TEST_COUNT
-};
-}  // namespace
-
 namespace OHOS {
 using namespace OHOS::MechBodyController;
-
 MechBodyControllerService& MechBodyControllerService::GetInstance()
 {
     static auto instance = new MechBodyControllerService();
     return *instance;
+}
+
+std::string MechBodyControllerService::GetAppNameByTokenId(uint32_t tokenId)
+{
+    return "";
 }
 
 MechBodyControllerService::MechBodyControllerService()
@@ -124,7 +113,7 @@ int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObje
 {
     return 0;
 }
- 
+
 int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
 {
     return 0;
@@ -203,9 +192,9 @@ int32_t MechBodyControllerService::UnRegisterRotationAxesStatusChangeCallback()
     return 0;
 }
 
-std::string MechBodyControllerService::GetAppNameByTokenId(uint32_t tokenId)
+int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
 {
-    return "";
+    return 0;
 }
 
 int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
@@ -214,7 +203,6 @@ int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
 }
 
 void MechBodyControllerService::OnStart(const SystemAbilityOnDemandReason &startReason) {}
-
 void MechBodyControllerService::OnStop() {}
 
 int32_t MechBodyControllerService::SearchTarget(std::string &napiCmdId,
@@ -261,7 +249,13 @@ int32_t MechBodyControllerService::UnSubscribeCallback(MechEventType mechEventTy
     return 0;
 }
 
-int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
+int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
+    const std::shared_ptr<AddressInfo> &addrInfo, const std::shared_ptr<ConnectParam> &params)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t mechId)
 {
     return 0;
 }
@@ -429,7 +423,6 @@ void SubscribeCallbackInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mech
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
 }
-
 }
 
 /* Fuzzer entry point */
@@ -440,33 +433,33 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
-    uint8_t choice = fdp.ConsumeIntegral<uint8_t>() % INNER_FUZZ_TEST_COUNT;
+    uint8_t choice = fdp.ConsumeIntegral<uint8_t>() % 9;
     switch (choice) {
-        case INNER_FUZZ_GET_CAMERA_TRACKING_ENABLED:
+        case 0:
             OHOS::GetCameraTrackingEnabledInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_TRACKING_EVENT_LISTEN_ON:
+        case 1:
             OHOS::TrackingEventListenOnInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_TRACKING_EVENT_LISTEN_OFF:
+        case 2:
             OHOS::TrackingEventListenOffInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_SET_CAMERA_TRACKING_LAYOUT:
+        case 3:
             OHOS::SetCameraTrackingLayoutInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_GET_CAMERA_TRACKING_LAYOUT:
+        case 4:
             OHOS::GetCameraTrackingLayoutInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_TURN_BY_SPEED:
+        case 5:
             OHOS::TurnBySpeedInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_IS_SUPPORT_ACTION:
+        case 6:
             OHOS::IsSupportActionInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_DO_ACTION:
+        case 7:
             OHOS::DoActionInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_SUBSCRIBE_CALLBACK:
+        case 8:
             OHOS::SubscribeCallbackInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
         default:

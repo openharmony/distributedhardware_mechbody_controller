@@ -319,17 +319,17 @@ function UnSubscribeInner(events: Array<MechEventType>): void;
 @rename("isControlSupported")
 function IsControlSupportedInner(mechDeviceType: Optional<MechDeviceType>): bool;
 
-@rename("getDeviceAdsorbState")
-function GetDeviceAdsorbStateInner(mechId: i32): AttachState;
- 
-@rename("onBatteryLevelChange")
-function OnBatteryLevelChangeInner(mechId: i32, callback: (info: BatteryLevelInfo) => void): void;
- 
-@rename("offBatteryLevelChange")
-function OffBatteryLevelChangeInner(mechId: i32, callback: Optional<(info: BatteryLevelInfo) => void>): void;
-
 @rename("connectDevice")
 function ConnectDeviceInner(addrInfo: AddressInfo, connectParam: ConnectParam): @sts_type("Promise<AttachStateChangeInfo>") Opaque;
 
 @rename("disconnectDevice")
 function DisconnectDeviceInner(mechId: i32): @sts_type("Promise<Result>") Opaque;
+
+@rename("getDeviceAdsorbState")
+function GetDeviceAdsorbStateInner(mechId: i32): AttachState;
+
+@rename("onBatteryLevelChange")
+function OnBatteryLevelChangeInner(mechId: i32, callback: (info: BatteryLevelInfo) => void): void;
+
+@rename("offBatteryLevelChange")
+function OffBatteryLevelChangeInner(mechId: i32, callback: Optional<(info: BatteryLevelInfo) => void>): void;

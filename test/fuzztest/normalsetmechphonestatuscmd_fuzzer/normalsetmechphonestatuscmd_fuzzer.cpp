@@ -17,156 +17,58 @@
 #include "normalsetmechphonestatuscmd_fuzzer.h"
 #include "mc_normal_set_mech_phone_status_cmd.h"
 #include "mc_data_buffer.h"
+#include <memory>
+#include <securec.h>
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 namespace {
-
 constexpr size_t RSP_SIZE = 1;
 constexpr size_t BIT_OFFSET_2 = 2;
 
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR = 0,
-    FUZZ_MARSHAL = 1,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 2,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 3,
-    FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA = 4,
-    FUZZ_GET_RESULT = 5,
-    FUZZ_FULL_WORKFLOW = 6
-};
-
-void FuzzConstructor(FuzzedDataProvider &provider)
+void FuzzMarshalMethod(FuzzedDataProvider &provider)
 {
     ScreenInfoParams screenInfo;
-    screenInfo.isPortrait = provider.ConsumeBool();
-
-    NormalSetMechPhoneStatusCmd cmd(screenInfo);
-}
-
-void FuzzMarshal(FuzzedDataProvider &provider)
-{
-    ScreenInfoParams screenInfo;
-    screenInfo.isPortrait = provider.ConsumeBool();
-
+    screenInfo.isPortrait = provider.ConsumeIntegral<uint8_t>();
     NormalSetMechPhoneStatusCmd cmd(screenInfo);
     auto buffer = cmd.Marshal();
+    (void)buffer;
 }
 
-void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
+void FuzzTriggerResponseWithData(FuzzedDataProvider &provider)
 {
     ScreenInfoParams screenInfo;
-    NormalSetMechPhoneStatusCmd cmd(screenInfo);
-    cmd.TriggerResponse(nullptr);
-}
-
-void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
-{
-    ScreenInfoParams screenInfo;
+    screenInfo.isPortrait = provider.ConsumeIntegral<uint8_t>();
     NormalSetMechPhoneStatusCmd cmd(screenInfo);
 
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 10);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
+    size_t dataSize = RSP_SIZE + BIT_OFFSET_2;
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
+        if (dataBuffer->Data() != nullptr) {
+            uint8_t result = provider.ConsumeIntegral<uint8_t>();
+            memcpy_s(dataBuffer->Data(), dataSize, &result, sizeof(result));
+        }
     }
+    cmd.TriggerResponse(dataBuffer);
 }
 
-void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
+void FuzzGetters(FuzzedDataProvider &provider)
 {
     ScreenInfoParams screenInfo;
+    screenInfo.isPortrait = provider.ConsumeIntegral<uint8_t>();
     NormalSetMechPhoneStatusCmd cmd(screenInfo);
-
-    size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-    auto buffer = std::make_shared<MechDataBuffer>(totalSize + 10);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    buffer->AppendUint8(0x02);
-    buffer->AppendUint8(0x2A);
-
-    for (size_t i = 0; i < RSP_SIZE; ++i) {
-        buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    }
-
-    cmd.TriggerResponse(buffer);
-}
-
-void FuzzGetResult(FuzzedDataProvider &provider)
-{
-    ScreenInfoParams screenInfo;
-    NormalSetMechPhoneStatusCmd cmd(screenInfo);
-
     uint8_t result = cmd.GetResult();
     (void)result;
 }
-
-void FuzzFullWorkflow(FuzzedDataProvider &provider)
-{
-    ScreenInfoParams screenInfo;
-    screenInfo.isPortrait = provider.ConsumeBool();
-
-    NormalSetMechPhoneStatusCmd cmd(screenInfo);
-
-    auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-        auto buffer = std::make_shared<MechDataBuffer>(totalSize + 10);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(0x02);
-            buffer->AppendUint8(0x2A);
-
-            for (size_t i = 0; i < RSP_SIZE; ++i) {
-                buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            }
-
-            cmd.TriggerResponse(buffer);
-            uint8_t result = cmd.GetResult();
-            (void)result;
-        }
-    }
-}
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 6);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR:
-            FuzzConstructor(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER:
-            FuzzTriggerResponseWithSmallBuffer(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA:
-            FuzzTriggerResponseWithValidData(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_RESULT:
-            FuzzGetResult(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzMarshalMethod(provider);
+    FuzzTriggerResponseWithData(provider);
+    FuzzGetters(provider);
     return 0;
 }

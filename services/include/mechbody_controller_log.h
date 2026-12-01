@@ -291,6 +291,11 @@ enum {
     * Result(96469027) for get fov info tag failed.
     */
     GET_FOV_INFO_TAG_FAILED,
+
+    /**
+     * Result(96469028) for operation failed.
+     */
+    OPERATION_FAILED,
 };
 
 enum MechNapiErrorCode {

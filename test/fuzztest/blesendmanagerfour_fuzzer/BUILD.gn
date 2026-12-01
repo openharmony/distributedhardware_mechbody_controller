@@ -43,6 +43,7 @@ ohos_fuzztest("BleSendManagerFourFuzzTest") {
     "access_token:libaccesstoken_sdk",
     "access_token:libnativetoken",
     "access_token:libtoken_setproc",
+    "access_token:libprivacy_sdk",
     "bluetooth:btframework",
     "bluetooth:btcommon",
     "camera_framework:camera_framework",

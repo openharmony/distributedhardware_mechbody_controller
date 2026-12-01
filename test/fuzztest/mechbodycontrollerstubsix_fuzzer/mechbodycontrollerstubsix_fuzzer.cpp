@@ -56,8 +56,7 @@ MechBodyControllerService::~MechBodyControllerService()
 {
 }
 
-int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId, bool isFirstConnect,
-    const uint32_t &deviceIdentifier)
+int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId, bool isFirstConnect, const uint32_t &deviceIdentifier)
 {
     return 0;
 }
@@ -261,7 +260,7 @@ int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t 
 }
 
 void GetDeviceAdsorbStateInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mechBodyControllerStubPtr,
-    FuzzedDataProvider &fdp)
+                                      FuzzedDataProvider &fdp)
 {
     uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::GET_DEVICE_ADSORB_STATE);
     MessageParcel datas;
@@ -275,7 +274,7 @@ void GetDeviceAdsorbStateInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> m
 }
 
 void BatteryLevelListenOnInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mechBodyControllerStubPtr,
-    FuzzedDataProvider &fdp)
+                                      FuzzedDataProvider &fdp)
 {
     uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::BATTERY_LEVEL_LISTEN_ON);
     MessageParcel datas;
@@ -293,7 +292,7 @@ void BatteryLevelListenOnInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> m
 }
 
 void BatteryLevelListenOffInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mechBodyControllerStubPtr,
-    FuzzedDataProvider &fdp)
+                                       FuzzedDataProvider &fdp)
 {
     uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::BATTERY_LEVEL_LISTEN_OFF);
     MessageParcel datas;
@@ -314,14 +313,6 @@ void BatteryLevelListenOffInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> 
 } // namespace OHOS
 
 /* Fuzzer entry point */
-using FuzzFunc = void (*)(std::shared_ptr<OHOS::MechBodyControllerStub>, FuzzedDataProvider &);
-const FuzzFunc FUZZ_FUNCS[] = {
-    OHOS::GetDeviceAdsorbStateInnerFuzzTest,
-    OHOS::BatteryLevelListenOnInnerFuzzTest,
-    OHOS::BatteryLevelListenOffInnerFuzzTest,
-};
-constexpr size_t FUZZ_FUNC_COUNT = sizeof(FUZZ_FUNCS) / sizeof(FUZZ_FUNCS[0]);
-
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     if ((data == nullptr) || (size == 0)) {
@@ -329,9 +320,19 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_FUNC_COUNT;
-    if (funcIndex < FUZZ_FUNC_COUNT) {
-        FUZZ_FUNCS[funcIndex](mechBodyControllerStubPtr, fdp);
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 3;
+    switch (funcIndex) {
+        case 0:
+            GetDeviceAdsorbStateInnerFuzzTest(mechBodyControllerStubPtr, fdp);
+            break;
+        case 1:
+            BatteryLevelListenOnInnerFuzzTest(mechBodyControllerStubPtr, fdp);
+            break;
+        case 2:
+            BatteryLevelListenOffInnerFuzzTest(mechBodyControllerStubPtr, fdp);
+            break;
+        default:
+            break;
     }
     return 0;
 }

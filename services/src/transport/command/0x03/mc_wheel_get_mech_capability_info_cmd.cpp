@@ -66,11 +66,11 @@ void WheelGetMechCapabilityInfoCmd::TriggerResponse(std::shared_ptr<MechDataBuff
 
     uint8_t bitResult;
     CHECK_ERR_RETURN(data->ReadUint8(offset, bitResult), "read bitResult");
-    params_.velocityControlCap = (bitResult >> BIT_OFFSET_0) & BIT_OFFSET_1;
-    params_.relativePosSupport = (bitResult >> BIT_OFFSET_1) & BIT_OFFSET_1;
-    params_.chassisCenteringCap = (bitResult >> BIT_OFFSET_2) & BIT_OFFSET_1;
-    params_.followPersonMode = (bitResult >> BIT_OFFSET_3) & BIT_OFFSET_1;
-    params_.tablePatrolMode = (bitResult >> BIT_OFFSET_4) & BIT_OFFSET_1;
+    params_.velocityControlCap = (bitResult >> 0) & 1;
+    params_.relativePosSupport = (bitResult >> 1) & 1;
+    params_.chassisCenteringCap = (bitResult >> 2) & 1;
+    params_.followPersonMode = (bitResult >> 3) & 1;
+    params_.tablePatrolMode = (bitResult >> 4) & 1;
 
     offset++;
 

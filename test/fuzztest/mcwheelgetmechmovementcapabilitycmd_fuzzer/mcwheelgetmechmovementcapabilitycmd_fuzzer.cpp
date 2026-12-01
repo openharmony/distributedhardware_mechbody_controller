@@ -32,21 +32,6 @@ using namespace OHOS::MechBodyController;
 
 namespace {
 constexpr uint32_t MAX_CAPABILITY_BIT = 2006;
-constexpr int BITS_PER_BYTE = 8;
-constexpr int LAST_BIT_OFFSET = 7;
-constexpr int SHIFT_ONE_BYTE = 8;
-constexpr int SHIFT_TWO_BYTES = 16;
-constexpr int SHIFT_THREE_BYTES = 24;
-constexpr size_t SEG_NUM_INDEX = 0;
-constexpr size_t START_BYTE0_INDEX = 1;
-constexpr size_t START_BYTE1_INDEX = 2;
-constexpr size_t START_BYTE2_INDEX = 3;
-constexpr size_t START_BYTE3_INDEX = 4;
-constexpr size_t LEN_INDEX = 5;
-constexpr uint8_t MIN_INVALID_LEN = 33;
-constexpr uint8_t MAX_LEN_BYTE = 255;
-constexpr size_t DATA_RECEIVE_OFFSET = 3;
-constexpr size_t MAX_EXTRA_DATA_BYTES = 10;
 
 void FuzzSetCapability(FuzzedDataProvider &fdp)
 {
@@ -60,8 +45,8 @@ void FuzzSetCapabilityBitValue(FuzzedDataProvider &fdp)
     WheelGetMechMovementCapabilityCmd cmd;
     uint8_t value = fdp.ConsumeIntegral<uint8_t>();
     uint8_t index = fdp.ConsumeIntegral<uint8_t>();
-    uint32_t maxStart = (static_cast<uint32_t>(index) * BITS_PER_BYTE + LAST_BIT_OFFSET < MAX_CAPABILITY_BIT)
-        ? (MAX_CAPABILITY_BIT - static_cast<uint32_t>(index) * BITS_PER_BYTE - BITS_PER_BYTE) : 0;
+    uint32_t maxStart = (MAX_CAPABILITY_BIT > static_cast<uint32_t>(index) * 8 + 7)
+        ? (MAX_CAPABILITY_BIT - static_cast<uint32_t>(index) * 8 - 8) : 0;
     uint32_t start = fdp.ConsumeIntegralInRange<uint32_t>(0, maxStart);
     cmd.SetCapabilityBitValue(start, value, index);
 }
@@ -104,9 +89,9 @@ void FuzzOnDataReceiveValidStructure(FuzzedDataProvider &fdp)
 
         /* Append start as 4 bytes */
         buffer.push_back(static_cast<uint8_t>(start & 0xFF));
-        buffer.push_back(static_cast<uint8_t>((start >> SHIFT_ONE_BYTE) & 0xFF));
-        buffer.push_back(static_cast<uint8_t>((start >> SHIFT_TWO_BYTES) & 0xFF));
-        buffer.push_back(static_cast<uint8_t>((start >> SHIFT_THREE_BYTES) & 0xFF));
+        buffer.push_back(static_cast<uint8_t>((start >> 8) & 0xFF));
+        buffer.push_back(static_cast<uint8_t>((start >> 16) & 0xFF));
+        buffer.push_back(static_cast<uint8_t>((start >> 24) & 0xFF));
 
         /* Append len */
         buffer.push_back(len);
@@ -140,13 +125,13 @@ void FuzzOnDataReceiveInvalidLen(FuzzedDataProvider &fdp)
 
     /* Construct buffer with valid segNum but invalid len > 32 */
     uint8_t buf[6];
-    buf[SEG_NUM_INDEX] = 1; /* segNum = 1 */
+    buf[0] = 1; /* segNum = 1 */
     uint32_t start = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_CAPABILITY_BIT - 1);
-    buf[START_BYTE0_INDEX] = static_cast<uint8_t>(start & 0xFF);
-    buf[START_BYTE1_INDEX] = static_cast<uint8_t>((start >> SHIFT_ONE_BYTE) & 0xFF);
-    buf[START_BYTE2_INDEX] = static_cast<uint8_t>((start >> SHIFT_TWO_BYTES) & 0xFF);
-    buf[START_BYTE3_INDEX] = static_cast<uint8_t>((start >> SHIFT_THREE_BYTES) & 0xFF);
-    buf[LEN_INDEX] = fdp.ConsumeIntegralInRange<uint8_t>(MIN_INVALID_LEN, MAX_LEN_BYTE); /* Invalid len > 32 */
+    buf[1] = static_cast<uint8_t>(start & 0xFF);
+    buf[2] = static_cast<uint8_t>((start >> 8) & 0xFF);
+    buf[3] = static_cast<uint8_t>((start >> 16) & 0xFF);
+    buf[4] = static_cast<uint8_t>((start >> 24) & 0xFF);
+    buf[5] = fdp.ConsumeIntegralInRange<uint8_t>(33, 255); /* Invalid len > 32 */
     cmd.OnDataReceive(buf, sizeof(buf));
 }
 
@@ -193,7 +178,7 @@ void FuzzTriggerResponseWithCallback(FuzzedDataProvider &fdp)
     /* result_ byte at offset 2 */
     dataBuffer->AppendUint8(fdp.ConsumeIntegral<uint8_t>());
     /* OnDataReceive data starts at offset 3 */
-    for (size_t i = DATA_RECEIVE_OFFSET; i < dataSize + MAX_EXTRA_DATA_BYTES; i++) {
+    for (size_t i = 3; i < dataSize + 10; i++) {
         dataBuffer->AppendUint8(fdp.ConsumeIntegral<uint8_t>());
     }
 
@@ -214,27 +199,14 @@ void FuzzMarshalAndBasicOps(FuzzedDataProvider &fdp)
     /* Test SetCapabilityBitValue */
     uint8_t value = fdp.ConsumeIntegral<uint8_t>();
     uint8_t index = fdp.ConsumeIntegral<uint8_t>();
-    uint32_t maxStart = (static_cast<uint32_t>(index) * BITS_PER_BYTE + LAST_BIT_OFFSET < MAX_CAPABILITY_BIT)
-        ? (MAX_CAPABILITY_BIT - static_cast<uint32_t>(index) * BITS_PER_BYTE - BITS_PER_BYTE) : 0;
+    uint32_t maxStart = (MAX_CAPABILITY_BIT > static_cast<uint32_t>(index) * 8 + 7)
+        ? (MAX_CAPABILITY_BIT - static_cast<uint32_t>(index) * 8 - 8) : 0;
     uint32_t start = fdp.ConsumeIntegralInRange<uint32_t>(0, maxStart);
     cmd.SetCapabilityBitValue(start, value, index);
 
     /* Test GetResult */
     cmd.GetResult();
 }
-using FuzzFunc = void (*)(FuzzedDataProvider &);
-const FuzzFunc FUZZ_FUNCS[] = {
-    FuzzSetCapability,
-    FuzzSetCapabilityBitValue,
-    FuzzOnDataReceive,
-    FuzzOnDataReceiveValidStructure,
-    FuzzOnDataReceiveInvalidSegNum,
-    FuzzOnDataReceiveInvalidLen,
-    FuzzTriggerResponse,
-    FuzzTriggerResponseWithCallback,
-    FuzzMarshalAndBasicOps,
-};
-constexpr size_t FUZZ_FUNC_COUNT = sizeof(FUZZ_FUNCS) / sizeof(FUZZ_FUNCS[0]);
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
@@ -244,9 +216,37 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_FUNC_COUNT;
-    if (funcIndex < FUZZ_FUNC_COUNT) {
-        FUZZ_FUNCS[funcIndex](fdp);
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 9;
+    switch (funcIndex) {
+        case 0:
+            FuzzSetCapability(fdp);
+            break;
+        case 1:
+            FuzzSetCapabilityBitValue(fdp);
+            break;
+        case 2:
+            FuzzOnDataReceive(fdp);
+            break;
+        case 3:
+            FuzzOnDataReceiveValidStructure(fdp);
+            break;
+        case 4:
+            FuzzOnDataReceiveInvalidSegNum(fdp);
+            break;
+        case 5:
+            FuzzOnDataReceiveInvalidLen(fdp);
+            break;
+        case 6:
+            FuzzTriggerResponse(fdp);
+            break;
+        case 7:
+            FuzzTriggerResponseWithCallback(fdp);
+            break;
+        case 8:
+            FuzzMarshalAndBasicOps(fdp);
+            break;
+        default:
+            break;
     }
     return 0;
 }

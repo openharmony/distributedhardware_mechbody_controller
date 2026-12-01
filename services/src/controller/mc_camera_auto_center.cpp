@@ -12,11 +12,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #include "mc_camera_tracking_controller.h"
 #include "mechbody_controller_service.h"
 #include "mechbody_controller_log.h"
- 
+
 namespace OHOS {
 namespace MechBodyController {
 namespace {
@@ -25,7 +25,7 @@ namespace {
     constexpr int32_t AUTO_CENTER_CHECKER_INTERVAL = 1000; // 1s
     constexpr int32_t SYSTEM_INNER_TOKEN_ID = 0;
 }
- 
+
 void McCameraTrackingController::AutoCenterChecker()
 {
     HILOGI("AutoCenterChecker thread started");
@@ -37,7 +37,7 @@ void McCameraTrackingController::AutoCenterChecker()
     }
     HILOGI("AutoCenterChecker thread stopped");
 }
- 
+
 void McCameraTrackingController::PerformAutoCenter()
 {
     if (!IsCurrentTrackingEnabled()) {
@@ -74,6 +74,6 @@ void McCameraTrackingController::RefreshAutoCenterTimer()
 {
     lastTrackingFrameTimeNs_.store(std::chrono::steady_clock::now().time_since_epoch().count());
 }
- 
+
 } // namespace MechBodyController
 } // namespace OHOS

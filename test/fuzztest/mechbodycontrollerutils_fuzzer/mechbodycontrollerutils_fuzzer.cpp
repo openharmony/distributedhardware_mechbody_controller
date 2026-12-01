@@ -20,11 +20,13 @@
 #include <cstring>
 #include <fuzzer/FuzzedDataProvider.h>
 #include <string>
+#include <cmath>
 
 #include "mechbody_controller_utils.h"
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+
 void GetAnonymStrFuzzTest(FuzzedDataProvider &fdp)
 {
     std::string value = fdp.ConsumeRandomLengthString(256);
@@ -42,26 +44,37 @@ void GetAnonymUint32FuzzTest(FuzzedDataProvider &fdp)
     uint32_t value = fdp.ConsumeIntegral<uint32_t>();
     GetAnonymUint32(value);
 }
+
+void RadToDegreeFuzzTest(FuzzedDataProvider &fdp)
+{
+    float value = fdp.ConsumeFloatingPoint<float>();
+    RadToDegree(value);
+}
 }
 
 /* Fuzzer entry point */
-using FuzzFunc = void (*)(FuzzedDataProvider &);
-const FuzzFunc FUZZ_FUNCS[] = {
-    OHOS::GetAnonymStrFuzzTest,
-    OHOS::GetAnonymInt32FuzzTest,
-    OHOS::GetAnonymUint32FuzzTest,
-};
-constexpr size_t FUZZ_FUNC_COUNT = sizeof(FUZZ_FUNCS) / sizeof(FUZZ_FUNCS[0]);
-
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     if ((data == nullptr) || (size == 0)) {
         return 0;
     }
     FuzzedDataProvider fdp(data, size);
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_FUNC_COUNT;
-    if (funcIndex < FUZZ_FUNC_COUNT) {
-        FUZZ_FUNCS[funcIndex](fdp);
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 4;
+    switch (funcIndex) {
+        case 0:
+            OHOS::GetAnonymStrFuzzTest(fdp);
+            break;
+        case 1:
+            OHOS::GetAnonymInt32FuzzTest(fdp);
+            break;
+        case 2:
+            OHOS::GetAnonymUint32FuzzTest(fdp);
+            break;
+        case 3:
+            OHOS::RadToDegreeFuzzTest(fdp);
+            break;
+        default:
+            break;
     }
     return 0;
 }

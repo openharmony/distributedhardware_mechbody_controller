@@ -21,8 +21,6 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 namespace {
-constexpr int32_t MIN_ITERATIONS = 1;
-constexpr int32_t MAX_ITERATIONS = 3;
 
 enum class TestFunctionId {
     FUZZ_INIT_TRACKING_CORE = 0,
@@ -107,7 +105,7 @@ void FuzzInitResetAndClear(FuzzedDataProvider &provider)
 
 void FuzzMultipleInit(FuzzedDataProvider &provider)
 {
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(MIN_ITERATIONS, MAX_ITERATIONS);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
     for (int32_t i = 0; i < iterations; i++) {
         MechbodyAdapterUtils::InitTrackingCore();
     }
@@ -170,7 +168,7 @@ void FuzzSequenceOperations(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(MIN_ITERATIONS, MAX_ITERATIONS);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
 
     for (int32_t i = 0; i < iterations; i++) {
         float x = provider.ConsumeFloatingPoint<float>();
@@ -253,7 +251,7 @@ void FuzzClearMultipleTimes(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(MIN_ITERATIONS, MAX_ITERATIONS);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
 
     for (int32_t i = 0; i < iterations; i++) {
         MechbodyAdapterUtils::Clear();
@@ -264,7 +262,7 @@ void FuzzResetMultipleTimes(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(MIN_ITERATIONS, MAX_ITERATIONS);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
 
     for (int32_t i = 0; i < iterations; i++) {
         MechbodyAdapterUtils::ResetTrackingCore();
@@ -277,7 +275,7 @@ void FuzzRunWithVaryingCallbacks(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(MIN_ITERATIONS, MAX_ITERATIONS);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
 
     for (int32_t i = 0; i < iterations; i++) {
         float x = provider.ConsumeFloatingPoint<float>();

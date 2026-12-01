@@ -26,23 +26,44 @@ namespace OHOS {
 namespace MechBodyController {
 namespace {
     const std::string BASEDIR = "/data/service/el1/public/database/MechBodyController";
+    const std::string RESPONSE_TIMEOUT_TASK = "transport_send_task";
+    const std::string RESPONSE_TIMEOUT_RESET_TASK = "transport_send_task_reset";
 }
+
+std::shared_ptr<TransportSendAdapter> MechSendManagerTest::transportSendAdapterTest_ = nullptr;
 
 void MechSendManagerTest::SetUpTestCase()
 {
     DTEST_LOG << "MechSendManagerTest::SetUpTestCase" << std::endl;
     mkdir(BASEDIR.c_str(), (S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH));
+    transportSendAdapterTest_ = std::make_shared<TransportSendAdapter>();
 }
 
 void MechSendManagerTest::TearDownTestCase()
 {
     DTEST_LOG << "MechSendManagerTest::TearDownTestCase" << std::endl;
+    transportSendAdapterTest_.reset();
     (void)remove(BASEDIR.c_str());
 }
 
 void MechSendManagerTest::TearDown()
 {
     DTEST_LOG << "MechSendManagerTest::TearDown" << std::endl;
+    // 清理 pendingRequests_ 和超时定时任务
+    {
+        std::unique_lock<std::shared_mutex> lock(transportSendAdapterTest_->responseMutex_);
+        for (auto &pair : transportSendAdapterTest_->pendingRequests_) {
+            std::string taskName = RESPONSE_TIMEOUT_TASK + std::to_string(pair.first);
+            std::string taskNameReset = RESPONSE_TIMEOUT_RESET_TASK + std::to_string(pair.first);
+            if (transportSendAdapterTest_->recvEventHandler_ != nullptr) {
+                transportSendAdapterTest_->recvEventHandler_->RemoveTask(taskName);
+                transportSendAdapterTest_->recvEventHandler_->RemoveTask(taskNameReset);
+            }
+        }
+        transportSendAdapterTest_->pendingRequests_.clear();
+    }
+    // 重置序列号
+    transportSendAdapterTest_->lastSeqNo_ = 0;
 }
 
 void MechSendManagerTest::SetUp()
@@ -58,9 +79,8 @@ void MechSendManagerTest::SetUp()
 HWTEST_F(MechSendManagerTest, SendCommand_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest SendCommand_001 begin" << std::endl;
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
     std::shared_ptr<CommandBase> cmd = nullptr;
-    int32_t ret = transportSendAdapterTest->SendCommand(cmd);
+    int32_t ret = transportSendAdapterTest_->SendCommand(cmd);
     EXPECT_EQ(ret, INVALID_PARAMETERS_ERR);
     DTEST_LOG << "MechSendManagerTest SendCommand_001 end" << std::endl;
 }
@@ -73,8 +93,7 @@ HWTEST_F(MechSendManagerTest, SendCommand_001, TestSize.Level3)
 HWTEST_F(MechSendManagerTest, RegisterBluetoothListener_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest RegisterBluetoothListener_001 begin" << std::endl;
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-    int32_t ret = transportSendAdapterTest->RegisterBluetoothListener();
+    int32_t ret = transportSendAdapterTest_->RegisterBluetoothListener();
     EXPECT_EQ(ret, ERR_OK);
     DTEST_LOG << "MechSendManagerTest RegisterBluetoothListener_001 end" << std::endl;
 }
@@ -87,8 +106,7 @@ HWTEST_F(MechSendManagerTest, RegisterBluetoothListener_001, TestSize.Level3)
 HWTEST_F(MechSendManagerTest, UnRegisterBluetoothListener_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest UnRegisterBluetoothListener_001 begin" << std::endl;
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-    int32_t ret = transportSendAdapterTest->UnRegisterBluetoothListener();
+    int32_t ret = transportSendAdapterTest_->UnRegisterBluetoothListener();
     EXPECT_EQ(ret, ERR_OK);
     DTEST_LOG << "MechSendManagerTest UnRegisterBluetoothListener_001 end" << std::endl;
 }
@@ -102,12 +120,9 @@ HWTEST_F(MechSendManagerTest, GetCmdBySeqNo_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest GetCmdBySeqNo_001 begin" << std::endl;
 
-    // Given: 创建 TransportSendAdapter
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-
     // When: 调用 GetCmdBySeqNo 查询不存在的序列号
     uint16_t seqNo = 1;
-    std::shared_ptr<CommandBase> result1 = transportSendAdapterTest->GetCmdBySeqNo(seqNo);
+    std::shared_ptr<CommandBase> result1 = transportSendAdapterTest_->GetCmdBySeqNo(seqNo);
 
     // Then: 返回 nullptr
     EXPECT_EQ(result1, nullptr);
@@ -117,11 +132,11 @@ HWTEST_F(MechSendManagerTest, GetCmdBySeqNo_001, TestSize.Level3)
     std::shared_ptr<CommandBase> cmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(cmd, nullptr);
 
-    int32_t ret = transportSendAdapterTest->PushResponseTask(cmd, seqNo);
+    int32_t ret = transportSendAdapterTest_->PushResponseTask(cmd, seqNo);
     ASSERT_EQ(ret, ERR_OK) << "PushResponseTask should succeed";
 
     // When: 调用 GetCmdBySeqNo 查询序列号1
-    std::shared_ptr<CommandBase> result2 = transportSendAdapterTest->GetCmdBySeqNo(seqNo);
+    std::shared_ptr<CommandBase> result2 = transportSendAdapterTest_->GetCmdBySeqNo(seqNo);
 
     // Then: 返回对应的命令对象
     ASSERT_NE(result2, nullptr) << "GetCmdBySeqNo should return non-null after PushResponseTask";
@@ -139,12 +154,9 @@ HWTEST_F(MechSendManagerTest, ExeRespTimeoutTask_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest ExeRespTimeoutTask_001 begin" << std::endl;
 
-    // Given: 创建 TransportSendAdapter
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-
     // When: 调用 ExeRespTimeoutTask 处理不存在的序列号
     uint16_t seqNo = 1;
-    int32_t ret = transportSendAdapterTest->ExeRespTimeoutTask(seqNo);
+    int32_t ret = transportSendAdapterTest_->ExeRespTimeoutTask(seqNo);
 
     // Then: 返回成功
     EXPECT_EQ(ret, ERR_OK);
@@ -153,15 +165,15 @@ HWTEST_F(MechSendManagerTest, ExeRespTimeoutTask_001, TestSize.Level3)
     CommandFactory factory;
     std::shared_ptr<CommandBase> cmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(cmd, nullptr);
-    ret = transportSendAdapterTest->PushResponseTask(cmd, seqNo);
+    ret = transportSendAdapterTest_->PushResponseTask(cmd, seqNo);
     ASSERT_EQ(ret, ERR_OK) << "PushResponseTask should succeed";
 
     // When: 调用 ExeRespTimeoutTask 处理存在的序列号
-    ret = transportSendAdapterTest->ExeRespTimeoutTask(seqNo);
+    ret = transportSendAdapterTest_->ExeRespTimeoutTask(seqNo);
 
     // Then: 返回成功，且 pending request 被删除
     EXPECT_EQ(ret, ERR_OK);
-    std::shared_ptr<CommandBase> result = transportSendAdapterTest->GetCmdBySeqNo(seqNo);
+    std::shared_ptr<CommandBase> result = transportSendAdapterTest_->GetCmdBySeqNo(seqNo);
     EXPECT_EQ(result, nullptr);
 
     DTEST_LOG << "MechSendManagerTest ExeRespTimeoutTask_001 end" << std::endl;
@@ -176,12 +188,9 @@ HWTEST_F(MechSendManagerTest, RemoveRespTimeoutTask_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest RemoveRespTimeoutTask_001 begin" << std::endl;
 
-    // Given: 创建 TransportSendAdapter
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-
     // When: 调用 RemoveRespTimeoutTask 移除不存在的序列号
     uint16_t seqNo = 1;
-    int32_t ret = transportSendAdapterTest->RemoveRespTimeoutTask(seqNo);
+    int32_t ret = transportSendAdapterTest_->RemoveRespTimeoutTask(seqNo);
 
     // Then: 返回成功
     EXPECT_EQ(ret, ERR_OK);
@@ -190,15 +199,15 @@ HWTEST_F(MechSendManagerTest, RemoveRespTimeoutTask_001, TestSize.Level3)
     CommandFactory factory;
     std::shared_ptr<CommandBase> cmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(cmd, nullptr);
-    ret = transportSendAdapterTest->PushResponseTask(cmd, seqNo);
+    ret = transportSendAdapterTest_->PushResponseTask(cmd, seqNo);
     ASSERT_EQ(ret, ERR_OK) << "PushResponseTask should succeed";
 
     // When: 调用 RemoveRespTimeoutTask 移除存在的序列号
-    ret = transportSendAdapterTest->RemoveRespTimeoutTask(seqNo);
+    ret = transportSendAdapterTest_->RemoveRespTimeoutTask(seqNo);
 
     // Then: 返回成功，且 pending request 被删除
     EXPECT_EQ(ret, ERR_OK);
-    std::shared_ptr<CommandBase> result = transportSendAdapterTest->GetCmdBySeqNo(seqNo);
+    std::shared_ptr<CommandBase> result = transportSendAdapterTest_->GetCmdBySeqNo(seqNo);
     EXPECT_EQ(result, nullptr);
 
     DTEST_LOG << "MechSendManagerTest RemoveRespTimeoutTask_001 end" << std::endl;
@@ -212,8 +221,7 @@ HWTEST_F(MechSendManagerTest, RemoveRespTimeoutTask_001, TestSize.Level3)
 HWTEST_F(MechSendManagerTest, BleReceviceListenerImpl_OnReceive_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest BleReceviceListenerImpl_OnReceive_001 begin" << std::endl;
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-    auto receviceListener = std::make_shared<BleReceviceListenerImpl>(transportSendAdapterTest);
+    auto receviceListener = std::make_shared<BleReceviceListenerImpl>(transportSendAdapterTest_);
     uint8_t static_data[] = {1, 2, 3, 4};
     uint8_t *data = static_data;
     uint32_t dataLen = 4;
@@ -230,8 +238,7 @@ HWTEST_F(MechSendManagerTest, BleReceviceListenerImpl_OnReceive_001, TestSize.Le
 HWTEST_F(MechSendManagerTest, BleReceviceListenerImpl_OnReceive_002, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest BleReceviceListenerImpl_OnReceive_002 begin" << std::endl;
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-    auto receviceListener = std::make_shared<BleReceviceListenerImpl>(transportSendAdapterTest);
+    auto receviceListener = std::make_shared<BleReceviceListenerImpl>(transportSendAdapterTest_);
     uint8_t *data = nullptr;
     uint32_t dataLen = 4;
     int32_t ret = receviceListener->OnReceive(data, dataLen);
@@ -248,16 +255,15 @@ HWTEST_F(MechSendManagerTest, TransportSendAdapter_OnReceive_001, TestSize.Level
 {
     DTEST_LOG << "MechSendManagerTest TransportSendAdapter_OnReceive_001 begin" << std::endl;
 
-    // Given: 创建 TransportSendAdapter 并通过 PushResponseTask 添加命令
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
+    // Given: 通过 PushResponseTask 添加命令
     CommandFactory factory;
     std::shared_ptr<CommandBase> cmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     uint16_t seqNo = 1;
-    int32_t ret = transportSendAdapterTest->PushResponseTask(cmd, seqNo);
+    int32_t ret = transportSendAdapterTest_->PushResponseTask(cmd, seqNo);
     ASSERT_EQ(ret, ERR_OK) << "PushResponseTask should succeed";
 
     // 验证命令已添加到 pendingRequests_
-    std::shared_ptr<CommandBase> foundCmd = transportSendAdapterTest->GetCmdBySeqNo(seqNo);
+    std::shared_ptr<CommandBase> foundCmd = transportSendAdapterTest_->GetCmdBySeqNo(seqNo);
     ASSERT_NE(foundCmd, nullptr) << "Command should be in pendingRequests_ after PushResponseTask";
     EXPECT_EQ(foundCmd->GetCmdType(), cmd->GetCmdType());
 
@@ -265,7 +271,7 @@ HWTEST_F(MechSendManagerTest, TransportSendAdapter_OnReceive_001, TestSize.Level
     bool isAck = true;
     uint32_t dataLen = 4;
     std::shared_ptr<MechDataBuffer> data = std::make_shared<MechDataBuffer>(static_cast<size_t>(dataLen));
-    ret = transportSendAdapterTest->OnReceive(isAck, seqNo, data);
+    ret = transportSendAdapterTest_->OnReceive(isAck, seqNo, data);
 
     // Then: 返回成功
     EXPECT_EQ(ret, ERR_OK);
@@ -274,7 +280,7 @@ HWTEST_F(MechSendManagerTest, TransportSendAdapter_OnReceive_001, TestSize.Level
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
     // 验证 pending request 被删除（副作用）
-    foundCmd = transportSendAdapterTest->GetCmdBySeqNo(seqNo);
+    foundCmd = transportSendAdapterTest_->GetCmdBySeqNo(seqNo);
     EXPECT_EQ(foundCmd, nullptr) << "Command should be removed from pendingRequests_ after OnReceive with ACK";
 
     DTEST_LOG << "MechSendManagerTest TransportSendAdapter_OnReceive_001 end" << std::endl;
@@ -289,17 +295,14 @@ HWTEST_F(MechSendManagerTest, CreateResponseSeqNo_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest CreateResponseSeqNo_001 begin" << std::endl;
 
-    // Given: 创建 TransportSendAdapter
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
-
     // When: 首次调用 CreateResponseSeqNo
-    uint16_t seqNo1 = transportSendAdapterTest->CreateResponseSeqNo();
+    uint16_t seqNo1 = transportSendAdapterTest_->CreateResponseSeqNo();
 
     // Then: 返回序列号1
     EXPECT_EQ(seqNo1, 1);
 
     // When: 再次调用 CreateResponseSeqNo
-    uint16_t seqNo2 = transportSendAdapterTest->CreateResponseSeqNo();
+    uint16_t seqNo2 = transportSendAdapterTest_->CreateResponseSeqNo();
 
     // Then: 返回递增的序列号
     EXPECT_EQ(seqNo2, 2);
@@ -315,29 +318,33 @@ HWTEST_F(MechSendManagerTest, CreateResponseSeqNo_001, TestSize.Level3)
 HWTEST_F(MechSendManagerTest, PushResponseTask_001, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest PushResponseTask_001 begin" << std::endl;
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
     uint16_t seqNo = 1;
-    int32_t ret = transportSendAdapterTest->PushResponseTask(nullptr, seqNo);
+    int32_t ret = transportSendAdapterTest_->PushResponseTask(nullptr, seqNo);
     EXPECT_EQ(ret, INVALID_PARAMETERS_ERR);
     DTEST_LOG << "MechSendManagerTest PushResponseTask_001 end" << std::endl;
 }
 
 /**
  * @tc.name: PushResponseTask_002
- * @tc.desc: test PushResponseTask func
+ * @tc.desc: test PushResponseTask func when recvEventHandler_ is nullptr
  * @tc.type: FUNC
  */
 HWTEST_F(MechSendManagerTest, PushResponseTask_002, TestSize.Level3)
 {
     DTEST_LOG << "MechSendManagerTest PushResponseTask_002 begin" << std::endl;
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest = std::make_shared<TransportSendAdapter>();
     CommandFactory factory;
     std::shared_ptr<CommandBase> cmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     uint16_t seqNo = 1;
-    transportSendAdapterTest->recvEventHandler_ = nullptr;
-    transportSendAdapterTest->RegisterBluetoothListener();
-    int32_t ret = transportSendAdapterTest->PushResponseTask(cmd, seqNo);
+
+    // 保存原始 handler，临时设为 nullptr 以测试 PushResponseTask 的异常分支
+    auto savedHandler = transportSendAdapterTest_->recvEventHandler_;
+    transportSendAdapterTest_->recvEventHandler_ = nullptr;
+    transportSendAdapterTest_->RegisterBluetoothListener();
+    int32_t ret = transportSendAdapterTest_->PushResponseTask(cmd, seqNo);
     EXPECT_EQ(ret, INVALID_PARAMETERS_ERR);
+
+    // 恢复原始 handler
+    transportSendAdapterTest_->recvEventHandler_ = savedHandler;
     DTEST_LOG << "MechSendManagerTest PushResponseTask_002 end" << std::endl;
 }
 }

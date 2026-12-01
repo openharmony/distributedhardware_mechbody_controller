@@ -44,6 +44,7 @@ ohos_fuzztest("McConnectManagerTwoFuzzTest") {
     "access_token:libnativetoken",
     "access_token:libtokenid_sdk",
     "access_token:libtoken_setproc",
+    "access_token:libprivacy_sdk",
     "bluetooth:btframework",
     "bluetooth:btcommon",
     "camera_framework:camera_framework",

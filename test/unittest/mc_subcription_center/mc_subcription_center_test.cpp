@@ -16,6 +16,10 @@
 #include "mc_subcription_center_test.h"
 #include "mc_motion_manager.h"
 #include "mc_command_factory.h"
+#include "mc_normal_register_mech_tracking_enable_cmd.h"
+#include "mc_normal_register_mech_key_event_cmd.h"
+#include "mc_normal_register_mech_position_info_cmd.h"
+#include "mc_normal_register_mech_generic_event_cmd.h"
 
 #include "../test_log.h"
 
@@ -100,7 +104,7 @@ HWTEST_F(SubscriptionCenterTest, UnSubscribe_001, TestSize.Level3)
 
 /**
  * @tc.name: UnSubscribe_002
- * @tc.desc: test UnSubscribe func
+ * @tc.desc: test UnSubscribe func after Subscribe
  * @tc.type: FUNC
  */
 HWTEST_F(SubscriptionCenterTest, UnSubscribe_002, TestSize.Level3)
@@ -108,10 +112,13 @@ HWTEST_F(SubscriptionCenterTest, UnSubscribe_002, TestSize.Level3)
     DTEST_LOG << "SubscriptionCenterTest UnSubscribe_002 begin" << std::endl;
     uint16_t type = 0;
     const std::shared_ptr<IMechEventListener> listener = std::make_shared<SubMechEventListener>();
-    SubscriptionCenter::GetInstance().subscribers_.clear();
-    int32_t ret = SubscriptionCenter::GetInstance().UnSubscribe(type, listener);
+    // Subscribe first to set up the state
+    int32_t ret = SubscriptionCenter::GetInstance().Subscribe(type, listener);
     EXPECT_EQ(ret, ERR_OK);
-    DTEST_LOG << "SubscriptionCenterTest UnSubscribe_001 end" << std::endl;
+    // Then unsubscribe the same listener
+    ret = SubscriptionCenter::GetInstance().UnSubscribe(type, listener);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest UnSubscribe_002 end" << std::endl;
 }
 
 /**
@@ -199,6 +206,220 @@ HWTEST_F(SubscriptionCenterTest, Notify_002, TestSize.Level3)
     ret = SubscriptionCenter::GetInstance().Notify(cmd);
     EXPECT_EQ(ret, ERR_OK);
     DTEST_LOG << "SubscriptionCenterTest Notify_002 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_003
+* @tc.desc: test Notify func with CMD_TYPE_ATTITUDE_NOTIFY
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_003, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_003 begin" << std::endl;
+    CommandFactory factory;
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = factory.CreateRegisterMechPositionInfoCmd();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        SubscriptionCenter::GetInstance().subscribers_[cmd->GetCmdType()] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_003 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_004
+* @tc.desc: test Notify func with CMD_TYPE_TRACKING_ENABLED_NOTIFY
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_004, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_004 begin" << std::endl;
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = std::make_shared<NormalRegisterMechTrackingEnableCmd>();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        SubscriptionCenter::GetInstance().subscribers_[cmd->GetCmdType()] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_004 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_005
+* @tc.desc: test Notify func with CMD_TYPE_NORMAL_BUTTON_EVENT_NOTIFY
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_005, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_005 begin" << std::endl;
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = std::make_shared<NormalRegisterMechKeyEventCmd>();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        SubscriptionCenter::GetInstance().subscribers_[cmd->GetCmdType()] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_005 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_006
+* @tc.desc: test Notify func with CMD_TYPE_NORMAL_ATTITUDE_NOTIFY
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_006, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_006 begin" << std::endl;
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = std::make_shared<NormalRegisterMechPositionInfoCmd>();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        SubscriptionCenter::GetInstance().subscribers_[cmd->GetCmdType()] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_006 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_007
+* @tc.desc: test Notify func with CMD_TYPE_NORMAL_GENERIC_NOTIFY
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_007, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_007 begin" << std::endl;
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        SubscriptionCenter::GetInstance().subscribers_[cmd->GetCmdType()] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_007 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_008
+* @tc.desc: test Notify func with CMD_TYPE_CLIFF_INFO_NOTIFY
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_008, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_008 begin" << std::endl;
+    CommandFactory factory;
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = factory.CreateRegisterMechCliffInfoCmd();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        SubscriptionCenter::GetInstance().subscribers_[cmd->GetCmdType()] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_008 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_009
+* @tc.desc: test Notify func with CMD_TYPE_OBSTACLE_INFO_NOTIFY
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_009, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_009 begin" << std::endl;
+    CommandFactory factory;
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = factory.CreateRegisterMechObstacleInfoCmd();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        SubscriptionCenter::GetInstance().subscribers_[cmd->GetCmdType()] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_009 end" << std::endl;
+}
+
+/**
+* @tc.name: Notify_010
+* @tc.desc: test Notify func with unknown cmdType (default case)
+* @tc.type: FUNC
+*/
+HWTEST_F(SubscriptionCenterTest, Notify_010, TestSize.Level3)
+{
+    DTEST_LOG << "SubscriptionCenterTest Notify_010 begin" << std::endl;
+    // Create a custom command with unknown cmdType to test default case
+    class UnknownCmdTypeCommand : public CommandBase {
+    public:
+        UnknownCmdTypeCommand()
+        {
+            cmdSet_ = 0xFF;
+            cmdId_ = 0xFF;
+        }
+        std::shared_ptr<MechDataBuffer> Marshal() const override
+        {
+            return nullptr;
+        }
+        void TriggerResponse(std::shared_ptr<MechDataBuffer> data) override {}
+        uint16_t GetCmdType() const
+        {
+            return 0xFFFF; // Unknown cmdType
+        }
+    };
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+    std::shared_ptr<CommandBase> cmd = std::make_shared<UnknownCmdTypeCommand>();
+    {
+        std::lock_guard<std::mutex> lock(SubscriptionCenter::GetInstance().mutex_);
+        std::vector<std::shared_ptr<IMechEventListener>> callbacks;
+        callbacks.push_back(motionMgr->mechEventListener_);
+        // Use a custom cmdType that doesn't match any case
+        SubscriptionCenter::GetInstance().subscribers_[0xFFFF] = callbacks;
+    }
+    int32_t ret = SubscriptionCenter::GetInstance().Notify(cmd);
+    EXPECT_EQ(ret, ERR_OK);
+    DTEST_LOG << "SubscriptionCenterTest Notify_010 end" << std::endl;
 }
 }
 }

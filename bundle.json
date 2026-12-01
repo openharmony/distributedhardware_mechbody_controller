@@ -18,9 +18,9 @@
       ],
       "adapted_system_type": [ "standard" ],
       "features" : [
-        "mechbody_controller_feature_L1",
         "mechbody_controller_feature_product",
-        "mechbody_controller_extended"
+        "mechbody_controller_extended",
+        "mechbody_controller_feature_L1"
       ],
       "rom": "950KB",
       "ram": "11000KB",
@@ -47,11 +47,9 @@
           "window_manager",
           "sensor",
           "os_account",
-          "hisysevent",
           "runtime_core",
+          "hisysevent",
           "drivers_interface_camera",
-          "device_manager",
-          "selinux_adapter",
           "distributed_notification_service",
           "api_metrics",
           "icu",
@@ -67,7 +65,9 @@
           "//foundation/distributedhardware/mechbody_controller/interface/ets/mech_manager:mechanic_manager_group_ani",
           "//foundation/distributedhardware/mechbody_controller/interface/napi/mech_manager:mechanicmanager_napi",
           "//foundation/distributedhardware/mechbody_controller/etc/init:etc",
-          "//foundation/distributedhardware/mechbody_controller/sa_profile:mechbody_sa_profile"
+          "//foundation/distributedhardware/mechbody_controller/sa_profile:mechbody_sa_profile",
+          "//foundation/distributedhardware/mechbody_controller/etc/init:mechbody.para",
+          "//foundation/distributedhardware/mechbody_controller/etc/init:mechbody.para.dac"
         ],
         "group_type": {
           "base_group": [],

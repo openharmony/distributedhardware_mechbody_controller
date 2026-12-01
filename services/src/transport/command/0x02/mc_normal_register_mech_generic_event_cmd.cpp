@@ -29,7 +29,7 @@ namespace {
     constexpr uint8_t CMD_GET_MECH_POWER_REPLY_LENGTH = 1;
 }
 
-NormalRegisterMechGenericEventCmd::NormalRegisterMechGenericEventCmd()
+NormalRegisterMechGenericEventCmd::NormalRegisterMechGenericEventCmd() :lowPower(0), isCharging(0)
 {
     cmdSet_ = CMD_SET;
     cmdId_ = CMD_ID;
