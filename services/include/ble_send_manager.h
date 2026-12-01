@@ -234,7 +234,7 @@ private:
     std::shared_ptr<OHOS::Bluetooth::GattClient> GetGattClient();
     void ReleaseGattClientIfOwnedBy(const std::string &mac);
     void FinishAttempt(uint64_t requestId);
-    void CleanupStaleAttempt(MechInfo &mechInfo, uint64_t requestId);
+    void RecoverGattIfMissing(const MechInfo &mechInfo);
     void WakeAllWaiters();
     void HandleGattConnected(MechInfo &mechInfo);
     void HandleGattDisconnected(MechInfo &mechInfo, uint64_t requestId);

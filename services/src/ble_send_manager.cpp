@@ -444,6 +444,12 @@ void BleSendManager::OnPairStateChanged(int pairState, int cause, MechInfo &mech
         std::unique_lock<std::mutex> lock(pairMutex_);
         MechConnectManager::GetInstance().SetMechanicPairState(mechInfo.mac, true);
         pairCv_.notify_all();
+    } else if (pairState == Bluetooth::PAIR_NONE) {
+        HILOGI("MECHBODY_EXEC_CONNECT pair removed, sync pair state to false. "
+            "mech info: %{public}s", mechInfo.ToString().c_str());
+        std::unique_lock<std::mutex> lock(pairMutex_);
+        MechConnectManager::GetInstance().SetMechanicPairState(mechInfo.mac, false);
+        pairCv_.notify_all();
     }
 }
 
@@ -497,10 +503,31 @@ void BleSendManager::OnHidStateChanged(int hidState, int cause, MechInfo &mechIn
 
         MechbodyDisConnect(mechInfo, true);
     } else if (hidState == static_cast<int>(Bluetooth::BTConnectState::CONNECTED)) {
-        std::unique_lock<std::mutex> lock(hidMutex_);
-        MechConnectManager::GetInstance().SetMechanicHidState(mechInfo.mac, true);
-        hidCv_.notify_all();
+        {
+            std::unique_lock<std::mutex> lock(hidMutex_);
+            MechConnectManager::GetInstance().SetMechanicHidState(mechInfo.mac, true);
+            hidCv_.notify_all();
+        }
+        RecoverGattIfMissing(mechInfo);
     }
+}
+
+void BleSendManager::RecoverGattIfMissing(const MechInfo &mechInfo)
+{
+    std::string mac = mechInfo.mac;
+    bool gattState = false;
+    MechConnectManager::GetInstance().GetMechanicGattState(mac, gattState);
+    bool gattAlive = false;
+    {
+        std::lock_guard<std::mutex> lock(handleMutex_);
+        gattAlive = (gattClient_ != nullptr) && (gattClientMac_ == mac);
+    }
+    if (gattState && gattAlive) {
+        return;
+    }
+    HILOGI("MECHBODY_EXEC_CONNECT gatt missing after hid connected, recover gatt. mac: %{public}s",
+        GetAnonymStr(mac).c_str());
+    MechbodyConnect(mac, mechInfo.mechName, 0);
 }
 
 int32_t BleSendManager::OnReceive(uint8_t *data, size_t size)
@@ -764,6 +791,7 @@ void DotReportMechKitStartEventHandlerInitFail(const std::string &deviceName)
 int32_t BleSendManager::MechbodyConnect(std::string mac, std::string deviceName, uint32_t deviceIdentifier)
 {
     HILOGI("MECHBODY_EXEC_CONNECT satrt");
+    CancelDelayedUnload();
     if (eventHandler_ == nullptr) {
         HILOGI("MECHBODY_EXEC_CONNECT eventHandler_ is nullptr.");
         std::unique_lock<std::mutex> lock(initMutex_);
@@ -817,24 +845,6 @@ std::shared_ptr<OHOS::Bluetooth::GattClient> BleSendManager::GetGattClient()
 {
     std::lock_guard<std::mutex> lock(handleMutex_);
     return gattClient_;
-}
-
-void BleSendManager::CleanupStaleAttempt(MechInfo &mechInfo, uint64_t requestId)
-{
-    if (mechInfo.gattCoonectState) {
-        return;
-    }
-    {
-        std::lock_guard<std::mutex> lock(attemptMutex_);
-        if (inFlightRequestId_ != requestId || inFlightMac_ != mechInfo.mac) {
-            HILOGI("MECHBODY_EXEC_CONNECT skip stale cleanup, attempt replaced, mac: %{public}s",
-                GetAnonymStr(mechInfo.mac).c_str());
-            return;
-        }
-    }
-    HILOGI("MECHBODY_EXEC_CONNECT cleanup stale attempt for mac: %{public}s",
-        GetAnonymStr(mechInfo.mac).c_str());
-    MechConnectManager::GetInstance().RemoveMechInfoByMac(mechInfo.mac);
 }
 
 void BleSendManager::FinishAttempt(uint64_t requestId)
@@ -972,7 +982,6 @@ bool BleSendManager::RunConnectAttempt(MechInfo &mechInfo, uint64_t requestId)
         if (gattRet != ERR_OK) {
             if (gattRet == MECHBODY_CONNECT_ABORTED) {
                 HILOGI("MECHBODY_EXEC_CONNECT attempt aborted by newer request");
-                CleanupStaleAttempt(mechInfo, requestId);
                 FinishAttempt(requestId);
                 return false;
             }
@@ -985,7 +994,6 @@ bool BleSendManager::RunConnectAttempt(MechInfo &mechInfo, uint64_t requestId)
     }
     if (IsStale(requestId)) {
         HILOGI("MECHBODY_EXEC_CONNECT stale task exit before pair, requestId: %{public}" PRIu64, requestId);
-        CleanupStaleAttempt(mechInfo, requestId);
         FinishAttempt(requestId);
         return false;
     }
@@ -1000,7 +1008,15 @@ bool BleSendManager::ConnectPairAndHid(MechInfo &mechInfo, uint64_t requestId)
         FinishAttempt(requestId);
         return false;
     }
-    int32_t hidRet = MechbodyHidConnect(mechInfo.mac, mechInfo.mechName, requestId);
+    int32_t hidRet = ERR_OK;
+    bool hidState = false;
+    MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
+    if (!hidState) {
+        hidRet = MechbodyHidConnect(mechInfo.mac, mechInfo.mechName, requestId);
+    } else {
+        HILOGI("MECHBODY_EXEC_CONNECT hid already connected, skip hid connect. mac: %{public}s",
+            GetAnonymStr(mechInfo.mac).c_str());
+    }
     if (hidRet == MECHBODY_CONNECT_ABORTED) {
         HILOGI("MECHBODY_EXEC_CONNECT hid aborted by newer request");
         FinishAttempt(requestId);
@@ -1337,6 +1353,13 @@ void BleSendManager::OnGattDisconnect(MechInfo &mechInfo)
     if (client != nullptr) {
         if (client->Close() != 0) {
             HILOGE("Close gattclient error");
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(attemptMutex_);
+        if (inFlightRequestId_ != 0) {
+            HILOGI("MECHBODY_EXEC_DISCONNECT skip unload timer, connect attempt in flight.");
+            return;
         }
     }
     DelayedUnloadSystemAbility();
