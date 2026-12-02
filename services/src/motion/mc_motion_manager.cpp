@@ -177,11 +177,13 @@ T GetFinalSpeed(bool isFuShu, T speed)
     }
 }
 
-static uint16_t SafeMsToUint16(uint64_t ms) {
+static uint16_t SafeMsToUint16(uint64_t ms)
+{
     return static_cast<uint16_t>(std::min<uint64_t>(ms, UINT16_MAX));
 }
 
-static uint64_t DistanceToMs(int32_t distanceCm, int16_t speedCmPerSec) {
+static uint64_t DistanceToMs(int32_t distanceCm, int16_t speedCmPerSec)
+{
     if (speedCmPerSec <= 0) {
         return 0;
     }
@@ -500,7 +502,8 @@ void MotionManager::MechObstacleInfoNotify(const std::shared_ptr<RegisterMechObs
     HILOGI("notify end");
 }
 
-void MotionManager::HandleMechPlacementChange(bool isPhoneOn) {
+void MotionManager::HandleMechPlacementChange(bool isPhoneOn)
+{
     HILOGI("start, isPhoneOn = %{public}d.", isPhoneOn);
     if (!isPhoneOn) {
         HandlePhoneOff(isPhoneOn);
@@ -510,7 +513,8 @@ void MotionManager::HandleMechPlacementChange(bool isPhoneOn) {
     HILOGI("end.");
 }
 
-void MotionManager::HandlePhoneOff(bool isPhoneOn) {
+void MotionManager::HandlePhoneOff(bool isPhoneOn)
+{
     NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
 
     auto hidCmd = factory.CreateSetMechHidPreemptiveCmd(true);
@@ -533,7 +537,8 @@ void MotionManager::HandlePhoneOff(bool isPhoneOn) {
     MechConnectManager::GetInstance().NotifyMechState(mechId_, isPhoneOn);
 }
 
-void MotionManager::HandlePhoneOn(bool isPhoneOn) {
+void MotionManager::HandlePhoneOn(bool isPhoneOn)
+{
     std::string isTrackingEnabled = OHOS::system::GetParameter(PARAM_TRACKING_ENABLED, "0");
     NotificationUtils::isTrackingEnabled_ = isTrackingEnabled == "1";
     NotificationUtils::mechType_ = static_cast<MechType>(deviceBaseInfo_.devType);
@@ -562,7 +567,8 @@ void MotionManager::HandlePhoneOn(bool isPhoneOn) {
     }
 }
 
-void MotionManager::ProcessPhoneOffForegroundCheck() {
+void MotionManager::ProcessPhoneOffForegroundCheck()
+{
     auto appManager = GetAppManagerInstance();
     if (appManager == nullptr) {
         HILOGE("appManager is null, cannot check foreground app");
@@ -577,7 +583,8 @@ void MotionManager::ProcessPhoneOffForegroundCheck() {
     }
 }
 
-void MotionManager::ProcessPhoneOnForegroundCheck() {
+void MotionManager::ProcessPhoneOnForegroundCheck()
+{
     auto appManager = GetAppManagerInstance();
     if (appManager == nullptr) {
         HILOGE("appManager is null, cannot check desktop scene");

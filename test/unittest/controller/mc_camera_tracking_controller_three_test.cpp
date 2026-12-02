@@ -1634,8 +1634,8 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
     params.roi.width = 0.2f;
     params.roi.height = 0.2f;
     params.objectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_FACE);
-    constexpr uint64_t EXPECTED_TRACKING_DURATION = 777;
-    params.timeDelay = EXPECTED_TRACKING_DURATION;
+    constexpr uint64_t expectedTrackingDuration = 777;
+    params.timeDelay = expectedTrackingDuration;
 
     int32_t mechId = 513;
     std::shared_ptr<MotionManager> motionMgr =

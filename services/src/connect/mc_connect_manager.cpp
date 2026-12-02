@@ -196,7 +196,7 @@ bool MechConnectManager::NotifyMechState(int32_t mechId, bool isAttached, bool f
     if (newMechInfo.mechType == MechType::WHEEL_BASE && newMechInfo.isFirstConnect && !forceDisconnect) {
         newMechInfo.isFirstConnect = false;
         auto newIt = std::find_if(mechInfos_.begin(), mechInfos_.end(),
-            [&](const MechInfo& mechInfo) { return mechInfo.mechId == newMechInfo.mechId; });
+        [&](const MechInfo& mechInfo) { return mechInfo.mechId == newMechInfo.mechId; });
         if (newIt != mechInfos_.end()) {
             mechInfos_.erase(newIt);
             mechInfos_.insert(newMechInfo);
@@ -325,7 +325,6 @@ int32_t MechConnectManager::GetMechInfo(std::string &mac, MechInfo &mechInfo)
         }
     }
     return MECH_INFO_NOT_FOUND;
-
 }
 
 void MechConnectManager::SetRealMechName(int32_t mechId, std::string &name)
@@ -396,7 +395,6 @@ int32_t MechConnectManager::SetMechanicPairState(std::string &mac, bool state)
         }
     }
     return MECH_INFO_NOT_FOUND;
-
 }
 
 int32_t MechConnectManager::GetMechanicPairState(std::string &mac, bool &state)

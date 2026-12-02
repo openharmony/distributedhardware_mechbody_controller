@@ -180,6 +180,8 @@ private:
     int32_t DoPrediction(std::shared_ptr<TrackingFrameParams> &trackingParams, int32_t &objectId);
     int32_t UpdateMotionManagers();
     std::shared_ptr<TrackingFrameParams> BuildTrackingParams(CameraStandard::FocusTrackingMetaInfo &info);
+    void HandleSearchTargetStop();
+    void HandleTrackingTargetDetected(uint64_t lastTrackingTargetNum, uint64_t currentTime);
     int32_t GetTrackingTarget(CameraStandard::Rect &trackingRegion,
         std::vector<sptr<CameraStandard::MetadataObject>> &detectedObjects, int32_t trackingObjectId,
         sptr<CameraStandard::MetadataObject> &targetObject);

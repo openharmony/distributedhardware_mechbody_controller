@@ -78,11 +78,11 @@ namespace {
     constexpr float DOWN_HORIZONTAL = -0.2f;
     static const std::set<int32_t> FOCUS_MODE_WHITELIST = { 1 };
     static const std::set<int32_t> SESSION_MODE_WHITELIST = {
-            static_cast<int32_t>(CameraStandard::SceneMode::NORMAL),    // 0
-            static_cast<int32_t>(CameraStandard::SceneMode::CAPTURE),   // 1
-            static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
-            static_cast<int32_t>(CameraStandard::SceneMode::PORTRAIT),  // 3
-            static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
+        static_cast<int32_t>(CameraStandard::SceneMode::NORMAL),    // 0
+        static_cast<int32_t>(CameraStandard::SceneMode::CAPTURE),   // 1
+        static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
+        static_cast<int32_t>(CameraStandard::SceneMode::PORTRAIT),  // 3
+        static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
     };
 
     const std::string SEND_CAMERA_INFO_TASK_NAME = "sendCameraInfoTaskName";
@@ -91,8 +91,8 @@ namespace {
     constexpr float OHOS_CAMERA_VIDEO_STABILIZATION_HIGH_CUT = 0.6f;
     constexpr float OHOS_CAMERA_VIDEO_STABILIZATION_AUTO_CUT = 0.8f;
     static const std::set<int32_t> VIDEO_STABILIZATION_WHITELIST = {
-            static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
-            static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
+        static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
+        static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
     };
 
     static constexpr const char* SEARCH_TARGET_TASK_NAME = "searchTargetTaskName";
@@ -515,7 +515,7 @@ int32_t McCameraTrackingController::ComputeFov()
     }
     currentCameraInfo_->fovHBasic = static_cast<uint8_t>(shortSideBasic);
     currentCameraInfo_->fovVBasic = static_cast<uint8_t>(longSideBasic);
-    HILOGI("current camera info: %{public}s",currentCameraInfo_->ToString().c_str());
+    HILOGI("current camera info: %{public}s", currentCameraInfo_->ToString().c_str());
     return ERR_OK;
 }
 
@@ -585,7 +585,7 @@ bool McCameraTrackingController::IsCurrentFocus()
 int32_t McCameraTrackingController::UpdateMotionManagers()
 {
     HILOGI("start");
-    if (eventHandler_ != nullptr){
+    if (eventHandler_ != nullptr) {
         eventHandler_->RemoveTask(SEND_CAMERA_INFO_TASK_NAME);
         eventHandler_->PostTask([]() {
             McCameraTrackingController::GetInstance().UpdateMotionManagers();
@@ -754,22 +754,8 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
     HILOGI("trackingFrameParams param: %{public}s", trackingFrameParams->ToString().c_str());
     uint64_t lastTrackingTargetNum = currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed);
     currentCameraInfo_->trackingTargetNum.store(detectedObjects.size(), std::memory_order_relaxed);
-    if (currentCameraInfo_->searchingTarget.load(std::memory_order_relaxed) &&
-        currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) {
-        HILOGE("Stop searching, camera info: %{public}s", currentCameraInfo_->ToString().c_str());
-        SearchTargetRotateFinish(SEARCH_TARGET_TASK_NAME);
-        eventHandler_->PostTask([this]() {
-            SearchTargetStop();
-        }, SEARCH_TARGET_TASK_NAME);
-    }
-    auto lastFrame = std::atomic_load(&lastTrackingFrame_);
-    if ((lastTrackingTargetNum == 0 && currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) ||
-        (lastFrame != nullptr && lastFrame->timeStamp <= currentTime &&
-         currentTime - lastFrame->timeStamp >= TRACKING_PARAM_LOST_DELAY &&
-         currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0)) {
-        HILOGE("Tracking target detected, joystick disabled.");
-        UpdateActionControl();
-    }
+    HandleSearchTargetStop();
+    HandleTrackingTargetDetected(lastTrackingTargetNum, currentTime);
     if (CinematicVideoModeTrackingTargetFilter(info, trackingFrameParams) != ERR_OK) {
         HILOGE("CinematicVideoMode check failed, ignore frame");
         return nullptr;
@@ -778,6 +764,30 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
     std::atomic_store(&lastTrackingFrame_, trackingFrameParams);
     lastTrackingRect_ = trackingRect_;
     return trackingFrameParams;
+}
+
+void McCameraTrackingController::HandleSearchTargetStop()
+{
+    if (currentCameraInfo_->searchingTarget.load(std::memory_order_relaxed) &&
+        currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) {
+        HILOGE("Stop searching, camera info: %{public}s", currentCameraInfo_->ToString().c_str());
+        SearchTargetRotateFinish(SEARCH_TARGET_TASK_NAME);
+        eventHandler_->PostTask([this]() {
+            SearchTargetStop();
+        }, SEARCH_TARGET_TASK_NAME);
+    }
+}
+
+void McCameraTrackingController::HandleTrackingTargetDetected(uint64_t lastTrackingTargetNum, uint64_t currentTime)
+{
+    auto lastFrame = std::atomic_load(&lastTrackingFrame_);
+    if ((lastTrackingTargetNum == 0 && currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) ||
+        (lastFrame != nullptr && lastFrame->timeStamp <= currentTime &&
+         currentTime - lastFrame->timeStamp >= TRACKING_PARAM_LOST_DELAY &&
+         currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0)) {
+        HILOGE("Tracking target detected, joystick disabled.");
+        UpdateActionControl();
+    }
 }
 
 int32_t McCameraTrackingController::CinematicVideoModeTrackingTargetFilter(
@@ -1261,7 +1271,7 @@ void McCameraTrackingController::RunSearchTarget(std::string &napiCmdId, uint32_
     bool startFromNeg = (searchParams->direction == SearchDirection::DEFAULT && toLeft < toRight) ||
                         searchParams->direction == SearchDirection::RIGHTWARD;
     HILOGI("SEARCH_TARGET current position: %{public}s; limit: %{public}s; start search from: %{public}s",
-           currentPosition->ToString().c_str(), limit.ToString().c_str(), startFromNeg ? "NEG" : "POS");
+        currentPosition->ToString().c_str(), limit.ToString().c_str(), startFromNeg ? "NEG" : "POS");
     if (limit.negMax.yaw > ROTATE_LIMITED_MIN || limit.posMax.yaw < ROTATE_LIMITED_MAX) {
         HILOGI("SEARCH_TARGET device has limited position, start from: %{public}s", startFromNeg ? "NEG" : "POS");
         ExecSearchTaskWithLimit(napiCmdId, tokenId, startFromNeg, limit);
@@ -1790,10 +1800,10 @@ void McCameraTrackingController::ExecSearchTaskWithLimit(std::string &napiCmdId,
         }
         std::unique_lock<std::mutex> lock(searchTargetMutex_);
         searchTargetCv_.wait_for(lock, std::chrono::seconds(SEARCH_TARGET_ROTATE_TO_START_WAIT_TME),
-                                 [this]() mutable {
-                                     return currentCameraInfo_ != nullptr &&
-                                         currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0;
-                                 });
+            [this]() mutable {
+                return currentCameraInfo_ != nullptr &&
+                    currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0;
+            });
 
         eventHandler_->PostTask([this, napiCmdId, taskId, tokenId, startFromNeg]() mutable {
             int32_t searchTimes = 0;

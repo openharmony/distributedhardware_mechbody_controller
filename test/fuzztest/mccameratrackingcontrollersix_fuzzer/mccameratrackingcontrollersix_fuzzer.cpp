@@ -51,6 +51,9 @@ static constexpr double RECT_MAX_RATIO = 2.0;
 static constexpr float ZOOM_MIN = 0.1f;
 static constexpr float ZOOM_MAX = 20.0f;
 static constexpr double OVERLAP_DELTA = 0.1;
+static constexpr int32_t FUZZ_ITER_COUNT = 2;
+static constexpr int32_t FUZZ_NEG_TRACKING_ID_MIN = -10;
+static constexpr int32_t FUZZ_NEG_TRACKING_ID_MAX = -1;
 
 namespace {
 constexpr int32_t MIN_TRACKING_MODE = 0;
@@ -334,7 +337,7 @@ void FuzzBuildTrackingParamsFallback(const uint8_t *data, size_t size)
 
     CameraStandard::FocusTrackingMetaInfo info;
     // Use negative trackingObjectId to exercise fallback paths in GetTrackingTarget
-    info.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(-10, -1));
+    info.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(FUZZ_NEG_TRACKING_ID_MIN, FUZZ_NEG_TRACKING_ID_MAX));
 
     CameraStandard::Rect trackingRegion = GenerateRandomRect(fdp);
     info.SetTrackingRegion(trackingRegion);
@@ -567,7 +570,7 @@ void FuzzCalculateIOUViaTracking(const uint8_t *data, size_t size)
 
     // Create two FocusTrackingMetaInfo calls with overlapping rects to exercise
     // IOU calculation in IsAllowedConversion and CalculateIOU
-    for (int32_t iter = 0; iter < 2; iter++) {
+    for (int32_t iter = 0; iter < FUZZ_ITER_COUNT; iter++) {
         CameraStandard::FocusTrackingMetaInfo info;
         info.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
 

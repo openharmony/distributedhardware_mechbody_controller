@@ -44,6 +44,8 @@ public:
     int32_t Notify(const std::shared_ptr<CommandBase> &cmd);
 
 private:
+    void NotifyCallbackByCmdType(const std::shared_ptr<IMechEventListener> &callback,
+        const std::shared_ptr<CommandBase> &cmd);
     mutable std::mutex mutex_;
     std::map<uint16_t, std::vector<std::shared_ptr<IMechEventListener>>> subscribers_;
 };

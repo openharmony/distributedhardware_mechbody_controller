@@ -825,6 +825,165 @@ void OnAttachStateChangeFuzzTest(const uint8_t *data, size_t size)
 
 } // namespace OHOS
 
+static void DispatchFuzzActionGroup1(uint8_t action, const uint8_t *actionData, size_t actionSize)
+{
+    switch (action) {
+        case 0:
+            OHOS::SetUserOperationFuzzTest(actionData, actionSize);
+            break;
+        case 1:
+            OHOS::SetUserOperationNullOpFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_2:
+            OHOS::SetUserOperationJsonFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_3:
+            OHOS::OnDeviceConnectedFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_4:
+            OHOS::OnDeviceDisconnectedFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_5:
+            OHOS::SetTrackingEnabledFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_6:
+            OHOS::NotifyMechEventFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_7:
+            OHOS::RotateByDegreeFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_8:
+            OHOS::RotateByDegreeNullParamFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_9:
+            OHOS::RotateToEulerAnglesFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_10:
+            OHOS::RotateBySpeedFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_11:
+            OHOS::RotateBySpeedNullParamFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_12:
+            OHOS::StopMovingFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_13:
+            OHOS::SearchTargetFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_14:
+            OHOS::SearchTargetNullParamFuzzTest(actionData, actionSize);
+            break;
+        default:
+            break;
+    }
+}
+
+static void DispatchFuzzActionGroup2(uint8_t action, const uint8_t *actionData, size_t actionSize)
+{
+    switch (action) {
+        case OHOS::FUZZ_VAL_15:
+            OHOS::SubscribeCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_16:
+            OHOS::UnSubscribeCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_17:
+            OHOS::ConnectDeviceFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_18:
+            OHOS::DisconnectDeviceFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_19:
+            OHOS::NotifyOperationResultFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_20:
+            OHOS::NotifyConnectResultFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_21:
+            OHOS::SetTrackingLayoutFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_22:
+            OHOS::GetMaxRotationTimeFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_23:
+            OHOS::GetMaxRotationSpeedFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_24:
+            OHOS::GetRotationAnglesFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_25:
+            OHOS::GetRotationDegreeLimitsFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_26:
+            OHOS::GetRotationAxesStatusFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_27:
+            OHOS::OnRotationAxesStatusChangeFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_28:
+            OHOS::RegisterAttachStateChangeCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_29:
+            OHOS::RegisterTrackingEventCallbackFuzzTest(actionData, actionSize);
+            break;
+        default:
+            break;
+    }
+}
+
+static void DispatchFuzzActionGroup3(uint8_t action, const uint8_t *actionData, size_t actionSize)
+{
+    switch (action) {
+        case OHOS::FUZZ_VAL_30:
+            OHOS::UnRegisterTrackingEventCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_31:
+            OHOS::RegisterCmdChannelFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_32:
+            OHOS::RegisterRotationAxesStatusChangeCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_33:
+            OHOS::UnRegisterRotationAxesStatusChangeCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_34:
+            OHOS::GetDeviceAdsorbStateFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_35:
+            OHOS::RegisterBatteryLevelCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_36:
+            OHOS::UnRegisterBatteryLevelCallbackFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_37:
+            OHOS::NotifyBatteryLevelChangeFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_38:
+            OHOS::CleanMotionManagersFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_39:
+            OHOS::GetAttachedDevicesFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_40:
+            OHOS::GetTrackingEnabledFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_41:
+            OHOS::GetTrackingLayoutFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_42:
+            OHOS::SearchTargetEndFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_43:
+            OHOS::GetTrackingEnabledDeviceFuzzTest(actionData, actionSize);
+            break;
+        case OHOS::FUZZ_VAL_44:
+            OHOS::OnAttachStateChangeFuzzTest(actionData, actionSize);
+            break;
+        default:
+            break;
+    }
+}
+
 /* Fuzzer entry point */
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
@@ -834,149 +993,17 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FuzzedDataProvider fdp(data, size);
     OHOS::g_isSystemApp = fdp.ConsumeBool();
 
-    uint8_t action = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_45;
+    uint8_t action = fdp.ConsumeIntegral<uint8_t>() % OHOS::FUZZ_VAL_45;
     auto remaining = fdp.ConsumeRemainingBytes<uint8_t>();
     const uint8_t *actionData = remaining.data();
     size_t actionSize = remaining.size();
 
-    switch (action) {
-        case 0:
-            OHOS::SetUserOperationFuzzTest(actionData, actionSize);
-            break;
-        case 1:
-            OHOS::SetUserOperationNullOpFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_2:
-            OHOS::SetUserOperationJsonFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_3:
-            OHOS::OnDeviceConnectedFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_4:
-            OHOS::OnDeviceDisconnectedFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_5:
-            OHOS::SetTrackingEnabledFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_6:
-            OHOS::NotifyMechEventFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_7:
-            OHOS::RotateByDegreeFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_8:
-            OHOS::RotateByDegreeNullParamFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_9:
-            OHOS::RotateToEulerAnglesFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_10:
-            OHOS::RotateBySpeedFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_11:
-            OHOS::RotateBySpeedNullParamFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_12:
-            OHOS::StopMovingFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_13:
-            OHOS::SearchTargetFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_14:
-            OHOS::SearchTargetNullParamFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_15:
-            OHOS::SubscribeCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_16:
-            OHOS::UnSubscribeCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_17:
-            OHOS::ConnectDeviceFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_18:
-            OHOS::DisconnectDeviceFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_19:
-            OHOS::NotifyOperationResultFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_20:
-            OHOS::NotifyConnectResultFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_21:
-            OHOS::SetTrackingLayoutFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_22:
-            OHOS::GetMaxRotationTimeFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_23:
-            OHOS::GetMaxRotationSpeedFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_24:
-            OHOS::GetRotationAnglesFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_25:
-            OHOS::GetRotationDegreeLimitsFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_26:
-            OHOS::GetRotationAxesStatusFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_27:
-            OHOS::OnRotationAxesStatusChangeFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_28:
-            OHOS::RegisterAttachStateChangeCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_29:
-            OHOS::RegisterTrackingEventCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_30:
-            OHOS::UnRegisterTrackingEventCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_31:
-            OHOS::RegisterCmdChannelFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_32:
-            OHOS::RegisterRotationAxesStatusChangeCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_33:
-            OHOS::UnRegisterRotationAxesStatusChangeCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_34:
-            OHOS::GetDeviceAdsorbStateFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_35:
-            OHOS::RegisterBatteryLevelCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_36:
-            OHOS::UnRegisterBatteryLevelCallbackFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_37:
-            OHOS::NotifyBatteryLevelChangeFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_38:
-            OHOS::CleanMotionManagersFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_39:
-            OHOS::GetAttachedDevicesFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_40:
-            OHOS::GetTrackingEnabledFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_41:
-            OHOS::GetTrackingLayoutFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_42:
-            OHOS::SearchTargetEndFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_43:
-            OHOS::GetTrackingEnabledDeviceFuzzTest(actionData, actionSize);
-            break;
-        case FUZZ_VAL_44:
-            OHOS::OnAttachStateChangeFuzzTest(actionData, actionSize);
-            break;
-        default:
-            break;
+    if (action < OHOS::FUZZ_VAL_15) {
+        DispatchFuzzActionGroup1(action, actionData, actionSize);
+    } else if (action < OHOS::FUZZ_VAL_30) {
+        DispatchFuzzActionGroup2(action, actionData, actionSize);
+    } else {
+        DispatchFuzzActionGroup3(action, actionData, actionSize);
     }
     return 0;
 }

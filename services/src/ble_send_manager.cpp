@@ -344,7 +344,7 @@ void BleSendManager::DelayedUnloadSystemAbility()
         if (ret != ERR_OK) {
             HILOGE("UnLoadSystemAbility mechbody sa failed.");
         }
-    }, g_abilityUnloadTaskName, ABILITY_UNLOAD_WAIT_TIME);
+        }, g_abilityUnloadTaskName, ABILITY_UNLOAD_WAIT_TIME);
     HILOGI("end");
 }
 

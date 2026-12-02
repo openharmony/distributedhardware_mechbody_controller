@@ -44,6 +44,13 @@ static constexpr uint32_t FUZZ_VAL_255 = 255;
 static constexpr uint32_t FUZZ_VAL_256 = 256;
 static constexpr uint32_t BIT_SHIFT_16 = 16;
 static constexpr uint32_t BIT_SHIFT_24 = 24;
+static constexpr uint32_t BIT_SHIFT_8 = 8;
+static constexpr uint32_t FUZZ_VAL_10 = 10;
+static constexpr size_t BUF_IDX_1 = 1;
+static constexpr size_t BUF_IDX_2 = 2;
+static constexpr size_t BUF_IDX_3 = 3;
+static constexpr size_t BUF_IDX_4 = 4;
+static constexpr size_t BUF_IDX_5 = 5;
 
 namespace {
 constexpr uint32_t MAX_CAPABILITY_BIT = 2006;
@@ -104,7 +111,7 @@ void FuzzOnDataReceiveValidStructure(FuzzedDataProvider &fdp)
 
         /* Append start as 4 bytes */
         buffer.push_back(static_cast<uint8_t>(start & 0xFF));
-        buffer.push_back(static_cast<uint8_t>((start >> 8) & 0xFF));
+        buffer.push_back(static_cast<uint8_t>((start >> BIT_SHIFT_8) & 0xFF));
         buffer.push_back(static_cast<uint8_t>((start >> BIT_SHIFT_16) & 0xFF));
         buffer.push_back(static_cast<uint8_t>((start >> BIT_SHIFT_24) & 0xFF));
 
@@ -143,10 +150,10 @@ void FuzzOnDataReceiveInvalidLen(FuzzedDataProvider &fdp)
     buf[0] = 1; /* segNum = 1 */
     uint32_t start = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_CAPABILITY_BIT - 1);
     buf[1] = static_cast<uint8_t>(start & 0xFF);
-    buf[2] = static_cast<uint8_t>((start >> 8) & 0xFF);
-    buf[3] = static_cast<uint8_t>((start >> BIT_SHIFT_16) & 0xFF);
-    buf[4] = static_cast<uint8_t>((start >> BIT_SHIFT_24) & 0xFF);
-    buf[5] = fdp.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_33, FUZZ_VAL_255); /* Invalid len > 32 */
+    buf[BUF_IDX_2] = static_cast<uint8_t>((start >> BIT_SHIFT_8) & 0xFF);
+    buf[BUF_IDX_3] = static_cast<uint8_t>((start >> BIT_SHIFT_16) & 0xFF);
+    buf[BUF_IDX_4] = static_cast<uint8_t>((start >> BIT_SHIFT_24) & 0xFF);
+    buf[BUF_IDX_5] = fdp.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_33, FUZZ_VAL_255); /* Invalid len > 32 */
     cmd.OnDataReceive(buf, sizeof(buf));
 }
 
@@ -182,7 +189,7 @@ void FuzzTriggerResponseWithCallback(FuzzedDataProvider &fdp)
 
     /* Construct a valid-sized response buffer (RSP_SIZE + BIT_OFFSET_2 = 22) */
     size_t dataSize = 22;
-    auto dataBuffer = std::make_shared<MechDataBuffer>(dataSize + 10);
+    auto dataBuffer = std::make_shared<MechDataBuffer>(dataSize + FUZZ_VAL_10);
     if (dataBuffer == nullptr) {
         return;
     }
@@ -193,7 +200,7 @@ void FuzzTriggerResponseWithCallback(FuzzedDataProvider &fdp)
     /* result_ byte at offset 2 */
     dataBuffer->AppendUint8(fdp.ConsumeIntegral<uint8_t>());
     /* OnDataReceive data starts at offset 3 */
-    for (size_t i = 3; i < dataSize + 10; i++) {
+    for (size_t i = 3; i < dataSize + FUZZ_VAL_10; i++) {
         dataBuffer->AppendUint8(fdp.ConsumeIntegral<uint8_t>());
     }
 

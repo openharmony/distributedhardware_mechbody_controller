@@ -360,7 +360,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckFalse_WhenCmdTypeIsNotRSP,
     EXPECT_NE(result, nullptr);
 
     EXPECT_EQ(isAck, false); // Should be false for non-RSP types
-
 }
 
 }  // namespace MechBodyController

@@ -1917,7 +1917,7 @@ napi_value MechManager::DoAction(napi_env env, napi_callback_info info)
     int32_t mechId;
     ActionType actionType;
     if (!GetDoActionParams(env, info, mechId, actionType)) {
-    	napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
+        napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             "create param failed.");
         return nullptr;
     }
@@ -2756,7 +2756,6 @@ int32_t MechManager::ExecuteSubscribe(
     for (const MechEventType& mechEventType : mechEventTypes) {
         std::set<CallbackFunctionInfo> callbackSet;
         auto it = JsMechManagerService::GetInstance().subscribeCallback_.find(mechEventType);
-
         if (it != JsMechManagerService::GetInstance().subscribeCallback_.end()) {
             callbackSet = it->second;
             callbackSet.insert(callbackFunctionInfo);
@@ -2791,7 +2790,6 @@ void MechManager::ProcessUnsubscribeForEvent(MechEventType mechEventType, int32_
 {
     std::set<CallbackFunctionInfo> callbackSet;
     auto it = JsMechManagerService::GetInstance().subscribeCallback_.find(mechEventType);
-
     if (it != JsMechManagerService::GetInstance().subscribeCallback_.end()) {
         callbackSet = it->second;   // 拷贝副本
         HILOGI("unSubscribe callback, remove callback, mechEventType: %{public}d; callback size: %{public}zu.",
