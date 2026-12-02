@@ -312,7 +312,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckTrue_WhenCmdTypeIsRSP, Tes
     EXPECT_NE(result, nullptr);
 
     EXPECT_EQ(isAck, true);
-
 }
 
 

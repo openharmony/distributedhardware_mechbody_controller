@@ -140,6 +140,7 @@ json NotificationUtils::GetConnectedCapsuleNotificationConfig()
         {"unremovable", true},
         {"slotType", Notification::NotificationConstant::SlotType::LIVE_VIEW},
         {"extraInfo", {
+            // NOLINTNEXTLINE(WordsTool.5)
             {"hw_button_accessibility_text", {trackingEnableChangeButtonCall}},
             {"hw_live_view_hidden_when_keyguard", true}
         }},

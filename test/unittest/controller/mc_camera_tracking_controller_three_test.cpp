@@ -1611,6 +1611,9 @@ struct Frame013SavedState {
     int64_t lastFrameTimeNs;
 };
 
+static constexpr int32_t TEST_FOV_H_BASIC = 60;
+static constexpr int32_t TEST_FOV_V_BASIC = 40;
+
 static Frame013SavedState SaveAndSetupController013(McCameraTrackingController &controller)
 {
     Frame013SavedState state;
@@ -1621,8 +1624,8 @@ static Frame013SavedState SaveAndSetupController013(McCameraTrackingController &
     state.lastFrameTimeNs = controller.lastTrackingFrameTimeNs_.load();
     controller.sensorRotation_ = MobileRotation::UP;
     controller.currentCameraInfo_ = std::make_shared<CameraInfo>();
-    controller.currentCameraInfo_->fovHBasic = 60;
-    controller.currentCameraInfo_->fovVBasic = 40;
+    controller.currentCameraInfo_->fovHBasic = TEST_FOV_H_BASIC;
+    controller.currentCameraInfo_->fovVBasic = TEST_FOV_V_BASIC;
     controller.currentCameraInfo_->zoomFactor = 1.0f;
     controller.currentCameraInfo_->isRecording = false;
     controller.isAutoCentering_.store(false);

@@ -192,7 +192,7 @@ bool MechConnectManager::NotifyMechState(int32_t mechId, bool isAttached, bool f
     mechInfos_.insert(newMechInfo);
 
     HILOGI("newMechInfo mechType: %{public}d, newMechInfo isFirstConnect %{public}d",
-            newMechInfo.mechType, newMechInfo.isFirstConnect);
+        newMechInfo.mechType, newMechInfo.isFirstConnect);
     if (newMechInfo.mechType == MechType::WHEEL_BASE && newMechInfo.isFirstConnect && !forceDisconnect) {
         newMechInfo.isFirstConnect = false;
         auto newIt = std::find_if(mechInfos_.begin(), mechInfos_.end(),
