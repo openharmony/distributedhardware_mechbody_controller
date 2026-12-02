@@ -505,7 +505,7 @@ void BleSendManager::OnHidStateChanged(int hidState, int cause, MechInfo &mechIn
     } else if (hidState == static_cast<int>(Bluetooth::BTConnectState::CONNECTED)) {
         std::unique_lock<std::mutex> lock(hidMutex_);
         MechConnectManager::GetInstance().SetMechanicHidState(mechInfo.mac, true);
-        hidCv_.notify_all();  
+        hidCv_.notify_all();
     }
 }
 
