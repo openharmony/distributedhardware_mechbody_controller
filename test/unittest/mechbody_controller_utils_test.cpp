@@ -125,7 +125,8 @@ TEST_F(MechBodyControllerUtilsTest, GetAnonymStr_VeryLongString)
     std::string result = GetAnonymStr(veryLongStr);
     EXPECT_EQ(result.length(), LONG_MASKED_STRING_LEN);  // 4 + 6 + 4
     EXPECT_EQ(result.substr(0, PREFIX_SUFFIX_LEN), veryLongStr.substr(0, PREFIX_SUFFIX_LEN));
-    EXPECT_EQ(result.substr(result.length() - PREFIX_SUFFIX_LEN), veryLongStr.substr(veryLongStr.length() - PREFIX_SUFFIX_LEN));
+    EXPECT_EQ(result.substr(result.length() - PREFIX_SUFFIX_LEN),
+        veryLongStr.substr(veryLongStr.length() - PREFIX_SUFFIX_LEN));
 }
 
 /*
