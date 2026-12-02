@@ -503,31 +503,10 @@ void BleSendManager::OnHidStateChanged(int hidState, int cause, MechInfo &mechIn
 
         MechbodyDisConnect(mechInfo, true);
     } else if (hidState == static_cast<int>(Bluetooth::BTConnectState::CONNECTED)) {
-        {
-            std::unique_lock<std::mutex> lock(hidMutex_);
-            MechConnectManager::GetInstance().SetMechanicHidState(mechInfo.mac, true);
-            hidCv_.notify_all();
-        }
-        RecoverGattIfMissing(mechInfo);
+        std::unique_lock<std::mutex> lock(hidMutex_);
+        MechConnectManager::GetInstance().SetMechanicHidState(mechInfo.mac, true);
+        hidCv_.notify_all();  
     }
-}
-
-void BleSendManager::RecoverGattIfMissing(const MechInfo &mechInfo)
-{
-    std::string mac = mechInfo.mac;
-    bool gattState = false;
-    MechConnectManager::GetInstance().GetMechanicGattState(mac, gattState);
-    bool gattAlive = false;
-    {
-        std::lock_guard<std::mutex> lock(handleMutex_);
-        gattAlive = (gattClient_ != nullptr) && (gattClientMac_ == mac);
-    }
-    if (gattState && gattAlive) {
-        return;
-    }
-    HILOGI("MECHBODY_EXEC_CONNECT gatt missing after hid connected, recover gatt. mac: %{public}s",
-        GetAnonymStr(mac).c_str());
-    MechbodyConnect(mac, mechInfo.mechName, 0);
 }
 
 int32_t BleSendManager::OnReceive(uint8_t *data, size_t size)
