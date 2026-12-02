@@ -140,27 +140,36 @@ void FuzzMapDeviceErrorCodeToExecResult(FuzzedDataProvider &provider)
     testManager->TestMapDeviceErrorCodeToExecResult(cmdType3, defaultError2);
 }
 
+static constexpr uint8_t PARAM_NOTIFY_DATA_SIZE = 5;
+static constexpr uint8_t PHONE_ON_TRUE = 0x01;
+
+static void FuzzParamNotifyForMode(FuzzedDataProvider &provider,
+    std::shared_ptr<MechEventListenerImpl> &listener, uint8_t mechMode, bool fixedPhoneOn)
+{
+    auto cmd = std::make_shared<RegisterMechStateInfoCmd>();
+    auto data = std::make_shared<MechDataBuffer>(PARAM_NOTIFY_DATA_SIZE);
+    if (data != nullptr) {
+        data->AppendUint8(mechMode);
+        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());
+        data->AppendUint8(fixedPhoneOn ? PHONE_ON_TRUE : provider.ConsumeIntegral<uint8_t>());
+        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());
+        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());
+        cmd->Unmarshal(data);
+        listener->MechParamNotify(cmd);
+    }
+}
+
 void FuzzMechParamNotify(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-
-    // Test each MechMode value to cover all switch cases in MechParamNotify
-    // MechMode is encoded in the first byte of the StateInfo command data
-
-    // FOLLOW mode (0)
-    {
-        auto cmd = std::make_shared<RegisterMechStateInfoCmd>();
-        auto data = std::make_shared<MechDataBuffer>(5);
-        if (data != nullptr) {
-            data->AppendUint8(MECH_MODE_FOLLOW);   // mechMode
-            data->AppendUint8(provider.ConsumeIntegral<uint8_t>());  // isCaptureVertical
-            data->AppendUint8(0x01);  // isPhoneOn = true
-            data->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            data->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            cmd->Unmarshal(data);
-            listener->MechParamNotify(cmd);
-        }
+    FuzzParamNotifyForMode(provider, listener, MECH_MODE_FOLLOW, true);
+    FuzzParamNotifyForMode(provider, listener, MECH_MODE_PITCH_FREE, true);
+    FuzzParamNotifyForMode(provider, listener, MECH_MODE_FPV, true);
+    FuzzParamNotifyForMode(provider, listener, MECH_MODE_ROLL, true);
+    FuzzParamNotifyForMode(provider, listener, MECH_MODE_FREE, true);
+    FuzzParamNotifyForMode(provider, listener, provider.ConsumeIntegral<uint8_t>(), false);
+}
     }
 
     // PITCH_FREE mode (1)
@@ -285,68 +294,34 @@ void FuzzMechButtonEventNotify(FuzzedDataProvider &provider)
     }
 }
 
+static constexpr uint8_t ATTACHED_NOT_NEG_ONE = 0x01;
+static constexpr uint8_t ATTACHED_NEG_ONE = 0xFF;
+
+static void FuzzGenericNotify(FuzzedDataProvider &provider,
+    std::shared_ptr<MechEventListenerImpl> &listener, uint8_t b0, uint8_t b1, uint8_t b2,
+    bool fix0, bool fix1, bool fix2)
+{
+    auto cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
+    auto data = std::make_shared<MechDataBuffer>(PARAM_NOTIFY_DATA_SIZE);
+    if (data != nullptr) {
+        data->AppendUint8(fix0 ? b0 : provider.ConsumeIntegral<uint8_t>());
+        data->AppendUint8(fix1 ? b1 : provider.ConsumeIntegral<uint8_t>());
+        data->AppendUint8(fix2 ? b2 : provider.ConsumeIntegral<uint8_t>());
+        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());
+        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());
+        cmd->Unmarshal(data);
+        listener->MechGenericEventNotify(cmd);
+    }
+}
+
 void FuzzMechGenericEventNotify(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-
-    // Test with random fuzz data
-    auto cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
-    auto data = std::make_shared<MechDataBuffer>(5);
-    if (data != nullptr) {
-        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());  // lowPower bit
-        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());  // attached
-        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());  // yawDisable
-        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());  // rollDisable
-        data->AppendUint8(provider.ConsumeIntegral<uint8_t>());  // pitchDisable
-        cmd->Unmarshal(data);
-        listener->MechGenericEventNotify(cmd);
-    }
-
-    // Test low power event path (lowPower == BIT_1)
-    {
-        auto lowPowerCmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
-        auto lowPowerData = std::make_shared<MechDataBuffer>(5);
-        if (lowPowerData != nullptr) {
-            lowPowerData->AppendUint8(0x01);  // lowPower = BIT_1
-            lowPowerData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            lowPowerData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            lowPowerData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            lowPowerData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            lowPowerCmd->Unmarshal(lowPowerData);
-            listener->MechGenericEventNotify(lowPowerCmd);
-        }
-    }
-
-    // Test attached != -1 path
-    {
-        auto attachCmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
-        auto attachData = std::make_shared<MechDataBuffer>(5);
-        if (attachData != nullptr) {
-            attachData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            attachData->AppendUint8(0x01);  // attached = 1 (not -1)
-            attachData->AppendUint8(0x00);  // yawDisable = 0 (not -1, so won't return early)
-            attachData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            attachData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            attachCmd->Unmarshal(attachData);
-            listener->MechGenericEventNotify(attachCmd);
-        }
-    }
-
-    // Test early return when yawDisable == 0xFF (-1)
-    {
-        auto earlyReturnCmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
-        auto earlyReturnData = std::make_shared<MechDataBuffer>(5);
-        if (earlyReturnData != nullptr) {
-            earlyReturnData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            earlyReturnData->AppendUint8(0xFF);  // attached = 0xFF (-1), skip attached logic
-            earlyReturnData->AppendUint8(0xFF);  // yawDisable = 0xFF, triggers early return
-            earlyReturnData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            earlyReturnData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            earlyReturnCmd->Unmarshal(earlyReturnData);
-            listener->MechGenericEventNotify(earlyReturnCmd);
-        }
-    }
+    FuzzGenericNotify(provider, listener, 0, 0, 0, false, false, false);
+    FuzzGenericNotify(provider, listener, PHONE_ON_TRUE, 0, 0, true, false, false);
+    FuzzGenericNotify(provider, listener, 0, ATTACHED_NOT_NEG_ONE, 0, false, true, true);
+    FuzzGenericNotify(provider, listener, 0, ATTACHED_NEG_ONE, ATTACHED_NEG_ONE, false, true, true);
 }
 
 void FuzzMechExecutionResultNotify(FuzzedDataProvider &provider)

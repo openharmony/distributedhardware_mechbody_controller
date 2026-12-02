@@ -209,51 +209,19 @@ void FuzzOnFocusTrackingWithObjects(const uint8_t *data, size_t size)
     g_cameraTrackingController->OnFocusTracking(info);
 }
 
-// Fuzz OnFocusTracking with specific object types for deeper coverage of
-// GetTrackingTarget, ProcessTargetByType, SelectBestObjectByRegion,
-// FindFaceForHead, FindBestFaceOrHeadForBody, FindBestMatchForBody
-void FuzzOnFocusTrackingSpecificTypes(const uint8_t *data, size_t size)
+static void CreateBodyFaceHeadObjects(FuzzedDataProvider &fdp,
+    std::vector<sptr<CameraStandard::MetadataObject>> &objects, CameraStandard::Rect &bodyRect)
 {
-    FuzzedDataProvider fdp(data, size);
-    InitCameraTrackingController();
-    if (!IsControllerValid()) {
-        return;
-    }
-
-    // Setup camera session with CINEMATIC_VIDEO mode to hit SelectBestObjectByRegion path
-    bool useCinematicMode = fdp.ConsumeBool();
-    int32_t sessionMode = useCinematicMode
-        ? static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO)
-        : static_cast<int32_t>(CameraStandard::SceneMode::NORMAL);
-    SetupCaptureSessionInfo(fdp, sessionMode);
-
-    CameraStandard::FocusTrackingMetaInfo info;
-    int32_t trackingObjectId = fdp.ConsumeIntegral<int32_t>();
-    info.SetTrackingObjectId(trackingObjectId);
-
-    CameraStandard::Rect trackingRegion = GenerateRandomRect(fdp);
-    info.SetTrackingRegion(trackingRegion);
-
-    int32_t trackingMode = fdp.ConsumeIntegralInRange<int32_t>(MIN_TRACKING_MODE, MAX_TRACKING_MODE);
-    info.SetTrackingMode(static_cast<CameraStandard::FocusTrackingMode>(trackingMode));
-
-    // Build detected objects with overlapping bounding boxes for IOU calculation paths
-    std::vector<sptr<CameraStandard::MetadataObject>> objects;
-
-    // Create a body object
     auto bodyFactory = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
-    CameraStandard::Rect bodyRect = GenerateRandomRect(fdp);
+    bodyRect = GenerateRandomRect(fdp);
     bodyFactory->SetBox(bodyRect);
     bodyFactory->SetObjectId(0);
     bodyFactory->SetConfidence(CONFIDENCE_HIGH);
     bodyFactory->SetIsLockFocusTracked(fdp.ConsumeBool());
     bodyFactory->SetTimestamp(0);
     objects.push_back(bodyFactory->createMetadataObject(CameraStandard::MetadataObjectType::HUMAN_BODY));
-
-    // Create a face object near the body for FindBestFaceOrHeadForBody path
     auto faceFactory = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
     CameraStandard::Rect faceRect;
-    // Use similar region to body to produce non-zero IOU
     faceRect.topLeftX = fdp.ConsumeBool() ? bodyRect.topLeftX : fdp.ConsumeFloatingPointInRange<double>(0.0, 1.0);
     faceRect.topLeftY = fdp.ConsumeBool() ? bodyRect.topLeftY : fdp.ConsumeFloatingPointInRange<double>(0.0, 1.0);
     faceRect.width = fdp.ConsumeBool() ? bodyRect.width : fdp.ConsumeFloatingPointInRange<double>(0.0, RECT_MAX_RATIO);
@@ -267,8 +235,6 @@ void FuzzOnFocusTrackingSpecificTypes(const uint8_t *data, size_t size)
     faceFactory->SetLeftEyeBoundingBox(GenerateRandomRect(fdp));
     faceFactory->SetRightEyeBoundingBoxd(GenerateRandomRect(fdp));
     objects.push_back(faceFactory->createMetadataObject(CameraStandard::MetadataObjectType::FACE));
-
-    // Create a head object near the body for FindFaceForHead path
     auto headFactory = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
     CameraStandard::Rect headRect;
     headRect.topLeftX = fdp.ConsumeBool() ? bodyRect.topLeftX : fdp.ConsumeFloatingPointInRange<double>(0.0, 1.0);
@@ -282,8 +248,11 @@ void FuzzOnFocusTrackingSpecificTypes(const uint8_t *data, size_t size)
     headFactory->SetIsLockFocusTracked(false);
     headFactory->SetTimestamp(0);
     objects.push_back(headFactory->createMetadataObject(CameraStandard::MetadataObjectType::HUMAN_HEAD));
+}
 
-    // Optionally add a SALIENT_DETECTION object with isLockFocusTracked
+static void CreateOptionalObjects(FuzzedDataProvider &fdp,
+    std::vector<sptr<CameraStandard::MetadataObject>> &objects, const CameraStandard::Rect &bodyRect)
+{
     if (fdp.ConsumeBool()) {
         auto salientFactory =
             OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
@@ -296,8 +265,6 @@ void FuzzOnFocusTrackingSpecificTypes(const uint8_t *data, size_t size)
         objects.push_back(
             salientFactory->createMetadataObject(CameraStandard::MetadataObjectType::SALIENT_DETECTION));
     }
-
-    // Optionally add a BASE_FACE_DETECTION object
     if (fdp.ConsumeBool()) {
         auto baseFaceFactory =
             OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
@@ -312,10 +279,35 @@ void FuzzOnFocusTrackingSpecificTypes(const uint8_t *data, size_t size)
         objects.push_back(
             baseFaceFactory->createMetadataObject(CameraStandard::MetadataObjectType::BASE_FACE_DETECTION));
     }
+}
 
+// Fuzz OnFocusTracking with specific object types for deeper coverage of
+// GetTrackingTarget, ProcessTargetByType, SelectBestObjectByRegion,
+// FindFaceForHead, FindBestFaceOrHeadForBody, FindBestMatchForBody
+void FuzzOnFocusTrackingSpecificTypes(const uint8_t *data, size_t size)
+{
+    FuzzedDataProvider fdp(data, size);
+    InitCameraTrackingController();
+    if (!IsControllerValid()) {
+        return;
+    }
+    bool useCinematicMode = fdp.ConsumeBool();
+    int32_t sessionMode = useCinematicMode
+        ? static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO)
+        : static_cast<int32_t>(CameraStandard::SceneMode::NORMAL);
+    SetupCaptureSessionInfo(fdp, sessionMode);
+    CameraStandard::FocusTrackingMetaInfo info;
+    int32_t trackingObjectId = fdp.ConsumeIntegral<int32_t>();
+    info.SetTrackingObjectId(trackingObjectId);
+    CameraStandard::Rect trackingRegion = GenerateRandomRect(fdp);
+    info.SetTrackingRegion(trackingRegion);
+    int32_t trackingMode = fdp.ConsumeIntegralInRange<int32_t>(MIN_TRACKING_MODE, MAX_TRACKING_MODE);
+    info.SetTrackingMode(static_cast<CameraStandard::FocusTrackingMode>(trackingMode));
+    std::vector<sptr<CameraStandard::MetadataObject>> objects;
+    CameraStandard::Rect bodyRect;
+    CreateBodyFaceHeadObjects(fdp, objects, bodyRect);
+    CreateOptionalObjects(fdp, objects, bodyRect);
     info.SetDetectedObjects(objects);
-
-    // Call OnFocusTracking multiple times to exercise lastTrackingFrame_ and trackingRect_ paths
     int32_t iterations = fdp.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_4);
     for (int32_t i = 0; i < iterations; i++) {
         g_cameraTrackingController->OnFocusTracking(info);
@@ -620,6 +612,48 @@ void FuzzCalculateIOUViaTracking(const uint8_t *data, size_t size)
     }
 }
 
+static void CreateSalientLockObject(FuzzedDataProvider &fdp,
+    std::vector<sptr<CameraStandard::MetadataObject>> &objects)
+{
+    auto salientFactory =
+        OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
+    salientFactory->SetBox(GenerateRandomRect(fdp));
+    salientFactory->SetObjectId(0);
+    salientFactory->SetConfidence(CONFIDENCE_MEDIUM);
+    salientFactory->SetIsLockFocusTracked(true);
+    salientFactory->SetTimestamp(0);
+    objects.push_back(
+        salientFactory->createMetadataObject(CameraStandard::MetadataObjectType::SALIENT_DETECTION));
+}
+
+static void CreateCinematicTestObjects(FuzzedDataProvider &fdp,
+    std::vector<sptr<CameraStandard::MetadataObject>> &objects)
+{
+    auto bodyFactory = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
+    bodyFactory->SetBox(GenerateRandomRect(fdp));
+    bodyFactory->SetObjectId(1);
+    bodyFactory->SetConfidence(CONFIDENCE_MEDIUM_LOW);
+    bodyFactory->SetIsLockFocusTracked(false);
+    bodyFactory->SetTimestamp(0);
+    objects.push_back(bodyFactory->createMetadataObject(CameraStandard::MetadataObjectType::HUMAN_BODY));
+    auto faceFactory2 = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
+    faceFactory2->SetBox(GenerateRandomRect(fdp));
+    faceFactory2->SetObjectId(FUZZ_VAL_2);
+    faceFactory2->SetConfidence(CONFIDENCE_MEDIUM);
+    faceFactory2->SetIsLockFocusTracked(false);
+    faceFactory2->SetTimestamp(0);
+    faceFactory2->SetLeftEyeBoundingBox(GenerateRandomRect(fdp));
+    faceFactory2->SetRightEyeBoundingBoxd(GenerateRandomRect(fdp));
+    objects.push_back(faceFactory2->createMetadataObject(CameraStandard::MetadataObjectType::FACE));
+    auto headFactory2 = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
+    headFactory2->SetBox(GenerateRandomRect(fdp));
+    headFactory2->SetObjectId(FUZZ_VAL_3);
+    headFactory2->SetConfidence(CONFIDENCE_BASE);
+    headFactory2->SetIsLockFocusTracked(false);
+    headFactory2->SetTimestamp(0);
+    objects.push_back(headFactory2->createMetadataObject(CameraStandard::MetadataObjectType::HUMAN_HEAD));
+}
+
 // Fuzz CinematicVideoModeTrackingTargetFilter by calling OnFocusTracking
 // in CINEMATIC_VIDEO mode with isSalientDetectionLocked scenarios
 void FuzzCinematicVideoFilter(const uint8_t *data, size_t size)
@@ -629,70 +663,22 @@ void FuzzCinematicVideoFilter(const uint8_t *data, size_t size)
     if (!IsControllerValid()) {
         return;
     }
-
-    // Must use CINEMATIC_VIDEO mode
     SetupCaptureSessionInfo(fdp, static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO));
-
-    // First call with SALIENT_DETECTION + isLockFocusTracked=true to set isSalientDetectionLocked_
     CameraStandard::FocusTrackingMetaInfo info1;
     info1.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
-    CameraStandard::Rect region1 = GenerateRandomRect(fdp);
-    info1.SetTrackingRegion(region1);
+    info1.SetTrackingRegion(GenerateRandomRect(fdp));
     info1.SetTrackingMode(CameraStandard::FocusTrackingMode::FOCUS_TRACKING_MODE_AUTO);
-
     std::vector<sptr<CameraStandard::MetadataObject>> objects1;
-    auto salientFactory =
-        OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
-    salientFactory->SetBox(GenerateRandomRect(fdp));
-    salientFactory->SetObjectId(0);
-    salientFactory->SetConfidence(CONFIDENCE_MEDIUM);
-    salientFactory->SetIsLockFocusTracked(true); // Set lock focus tracked
-    salientFactory->SetTimestamp(0);
-    objects1.push_back(
-        salientFactory->createMetadataObject(CameraStandard::MetadataObjectType::SALIENT_DETECTION));
+    CreateSalientLockObject(fdp, objects1);
     info1.SetDetectedObjects(objects1);
-
     g_cameraTrackingController->OnFocusTracking(info1);
-
-    // Second call with different target to exercise CinematicVideoModeTrackingTargetFilter
     CameraStandard::FocusTrackingMetaInfo info2;
     info2.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
-    CameraStandard::Rect region2 = GenerateRandomRect(fdp);
-    info2.SetTrackingRegion(region2);
+    info2.SetTrackingRegion(GenerateRandomRect(fdp));
     info2.SetTrackingMode(static_cast<CameraStandard::FocusTrackingMode>(
         fdp.ConsumeIntegralInRange<int32_t>(MIN_TRACKING_MODE, MAX_TRACKING_MODE)));
-
     std::vector<sptr<CameraStandard::MetadataObject>> objects2;
-    // Create a body object
-    auto bodyFactory = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
-    bodyFactory->SetBox(GenerateRandomRect(fdp));
-    bodyFactory->SetObjectId(1);
-    bodyFactory->SetConfidence(CONFIDENCE_MEDIUM_LOW);
-    bodyFactory->SetIsLockFocusTracked(false);
-    bodyFactory->SetTimestamp(0);
-    objects2.push_back(bodyFactory->createMetadataObject(CameraStandard::MetadataObjectType::HUMAN_BODY));
-
-    // Create a face object near the body
-    auto faceFactory2 = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
-    CameraStandard::Rect faceRect2 = GenerateRandomRect(fdp);
-    faceFactory2->SetBox(faceRect2);
-    faceFactory2->SetObjectId(FUZZ_VAL_2);
-    faceFactory2->SetConfidence(CONFIDENCE_MEDIUM);
-    faceFactory2->SetIsLockFocusTracked(false);
-    faceFactory2->SetTimestamp(0);
-    faceFactory2->SetLeftEyeBoundingBox(GenerateRandomRect(fdp));
-    faceFactory2->SetRightEyeBoundingBoxd(GenerateRandomRect(fdp));
-    objects2.push_back(faceFactory2->createMetadataObject(CameraStandard::MetadataObjectType::FACE));
-
-    // Create a head object
-    auto headFactory2 = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
-    headFactory2->SetBox(GenerateRandomRect(fdp));
-    headFactory2->SetObjectId(FUZZ_VAL_3);
-    headFactory2->SetConfidence(CONFIDENCE_BASE);
-    headFactory2->SetIsLockFocusTracked(false);
-    headFactory2->SetTimestamp(0);
-    objects2.push_back(headFactory2->createMetadataObject(CameraStandard::MetadataObjectType::HUMAN_HEAD));
-
+    CreateCinematicTestObjects(fdp, objects2);
     info2.SetDetectedObjects(objects2);
     g_cameraTrackingController->OnFocusTracking(info2);
 }

@@ -589,7 +589,7 @@ int32_t McCameraTrackingController::UpdateMotionManagers()
         eventHandler_->RemoveTask(SEND_CAMERA_INFO_TASK_NAME);
         eventHandler_->PostTask([]() {
             McCameraTrackingController::GetInstance().UpdateMotionManagers();
-        }, SEND_CAMERA_INFO_TASK_NAME, SEND_CAMERA_INFO_TASK_DELAY);
+            }, SEND_CAMERA_INFO_TASK_NAME, SEND_CAMERA_INFO_TASK_DELAY);
     }
     if (currentCameraInfo_ == nullptr) {
         HILOGE("currentCameraInfo_ is nullptr.");
@@ -774,7 +774,7 @@ void McCameraTrackingController::HandleSearchTargetStop()
         SearchTargetRotateFinish(SEARCH_TARGET_TASK_NAME);
         eventHandler_->PostTask([this]() {
             SearchTargetStop();
-        }, SEARCH_TARGET_TASK_NAME);
+            }, SEARCH_TARGET_TASK_NAME);
     }
 }
 
@@ -1265,9 +1265,9 @@ void McCameraTrackingController::RunSearchTarget(std::string &napiCmdId, uint32_
     const std::shared_ptr<EulerAngles> &currentPosition)
 {
     float toLeft = std::min(std::abs(limit.negMax.yaw - (currentPosition->yaw - PI - PI)),
-                                std::abs(limit.negMax.yaw - currentPosition->yaw));
+        std::abs(limit.negMax.yaw - currentPosition->yaw));
     float toRight = std::min(std::abs(limit.posMax.yaw - (currentPosition->yaw + PI + PI)),
-                             std::abs(limit.posMax.yaw - currentPosition->yaw));
+        std::abs(limit.posMax.yaw - currentPosition->yaw));
     bool startFromNeg = (searchParams->direction == SearchDirection::DEFAULT && toLeft < toRight) ||
                         searchParams->direction == SearchDirection::RIGHTWARD;
     HILOGI("SEARCH_TARGET current position: %{public}s; limit: %{public}s; start search from: %{public}s",
