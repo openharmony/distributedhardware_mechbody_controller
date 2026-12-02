@@ -162,6 +162,9 @@ enum class MovingStatus : int32_t {
     LIMIT = 2
 };
 
+constexpr uint8_t AXIS_LIMIT_POS_VALUE = 1;
+constexpr uint8_t AXIS_LIMIT_NEG_VALUE = 2;
+
 enum class RotationAxisLimited : uint32_t {
     NOT_LIMITED = 0,
     NEG_LIMITED = 1,

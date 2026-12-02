@@ -16,7 +16,6 @@
 #include "mc_normal_set_mech_rotation_trace_cmd.h"
 
 #include "mechbody_controller_log.h"
-#include "mechbody_controller_utils.h"
 
 namespace OHOS {
 namespace MechBodyController {
@@ -90,6 +89,21 @@ void NormalSetMechRotationTraceCmd::TriggerResponse(std::shared_ptr<MechDataBuff
     CHECK_ERR_RETURN(data->ReadUint8(BIT_OFFSET_4, result_), "read result_");
     HILOGI("response code: %{public}u", result_);
 
+    uint8_t limitInfo = 0;
+    CHECK_ERR_RETURN(data->ReadUint8(BIT_OFFSET_5, limitInfo), "read limit info");
+    HILOGI("limitInfo : %{public}u", limitInfo);
+    auto parseLimit = [](uint8_t val) {
+        if (val == AXIS_LIMIT_POS_VALUE) {
+            return RotationAxisLimited::POS_LIMITED;
+        } else if (val == AXIS_LIMIT_NEG_VALUE) {
+            return RotationAxisLimited::NEG_LIMITED;
+        }
+        return RotationAxisLimited::NOT_LIMITED;
+    };
+    status_.yawLimited = parseLimit((limitInfo >> BIT_OFFSET_0) & BIT_3);
+    status_.rollLimited = parseLimit((limitInfo >> BIT_OFFSET_2) & BIT_3);
+    status_.pitchLimited = parseLimit((limitInfo >> BIT_OFFSET_4) & BIT_3);
+
     if (responseCb_) {
         HILOGI("trigger response callback.");
         responseCb_();
@@ -104,6 +118,11 @@ const std::vector<RotateParam>& NormalSetMechRotationTraceCmd::GetParams() const
 uint8_t NormalSetMechRotationTraceCmd::GetResult() const
 {
     return result_;
+}
+
+const RotationAxesStatus& NormalSetMechRotationTraceCmd::GetRotationAxesStatus() const
+{
+    return status_;
 }
 } // namespace MechBodyController
 } // namespace OHOS

@@ -104,5 +104,10 @@ uint8_t NormalRegisterMechPositionInfoCmd::GetResult() const
 {
     return result_;
 }
+
+uint8_t NormalRegisterMechPositionInfoCmd::GetLimitStatus() const
+{
+    return limitStatus_;
+}
 } // namespace MechBodyController
 } // namespace OHOS

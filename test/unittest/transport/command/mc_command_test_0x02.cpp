@@ -2474,5 +2474,64 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechRotationTraceCmd_TriggerResponse_002,
     // Then: 验证result_被正确读取为buffer偏移4的值
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
+
+HWTEST_F(MechCommandTest0x02, NormalSetMechRotationTraceCmd_TriggerResponse_003, TestSize.Level1)
+{
+    // Given: 创建旋转轨迹命令对象
+    std::vector<RotateParam> paramsVector;
+    RotateParam params;
+    params.duration = 1000;
+    params.degree.yaw = 1.1;
+    params.degree.roll = 2.2;
+    params.degree.pitch = 3.3;
+    paramsVector.push_back(params);
+
+    CommandFactory factory;
+    factory.SetFactoryProtocolVer(0x02);
+    std::shared_ptr<CommonSetMechRotationTraceCmd> executionCmdCommon =
+        factory.CreateSetMechRotationTraceCmd(++g_taskId, paramsVector);
+    std::shared_ptr<NormalSetMechRotationTraceCmd> executionCmd =
+        std::static_pointer_cast<NormalSetMechRotationTraceCmd>(executionCmdCommon);
+    ASSERT_NE(executionCmd, nullptr);
+
+    // When & Then: 测试所有轴未限制状态
+    {
+        auto buffer = std::make_shared<MechDataBuffer>(100);
+        AppendUint8BySize(buffer, BUFFER_HEADER_SIZE);
+        buffer->AppendUint16(DEFAULT_TASK_ID);
+        buffer->AppendUint8(SUCCESS_RESULT);
+        buffer->AppendUint8(0b00000000);
+        executionCmd->TriggerResponse(buffer);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().yawLimited, RotationAxisLimited::NOT_LIMITED);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().rollLimited, RotationAxisLimited::NOT_LIMITED);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().pitchLimited, RotationAxisLimited::NOT_LIMITED);
+    }
+
+    // When & Then: 测试yaw轴正向限制、roll轴负向限制、pitch轴正向限制
+    {
+        auto buffer = std::make_shared<MechDataBuffer>(100);
+        AppendUint8BySize(buffer, BUFFER_HEADER_SIZE);
+        buffer->AppendUint16(DEFAULT_TASK_ID);
+        buffer->AppendUint8(SUCCESS_RESULT);
+        buffer->AppendUint8(0b01011001);
+        executionCmd->TriggerResponse(buffer);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().yawLimited, RotationAxisLimited::POS_LIMITED);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().rollLimited, RotationAxisLimited::NEG_LIMITED);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().pitchLimited, RotationAxisLimited::POS_LIMITED);
+    }
+
+    // When & Then: 测试所有轴负向限制
+    {
+        auto buffer = std::make_shared<MechDataBuffer>(100);
+        AppendUint8BySize(buffer, BUFFER_HEADER_SIZE);
+        buffer->AppendUint16(DEFAULT_TASK_ID);
+        buffer->AppendUint8(SUCCESS_RESULT);
+        buffer->AppendUint8(0b10101010);
+        executionCmd->TriggerResponse(buffer);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().yawLimited, RotationAxisLimited::NEG_LIMITED);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().rollLimited, RotationAxisLimited::NEG_LIMITED);
+        EXPECT_EQ(executionCmd->GetRotationAxesStatus().pitchLimited, RotationAxisLimited::NEG_LIMITED);
+    }
+}
 }
 }

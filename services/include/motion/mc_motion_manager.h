@@ -185,6 +185,7 @@ private:
     std::shared_ptr<MMI::KeyEvent> CreateKeyEvent(int32_t keyCode, int32_t keyAction);
     void StartEvent();
     void HandleMechPlacementChange(bool isPhoneOn);
+    RotationAxesStatus GetEnabledStatusFromMechMode(MechMode mode);
     void HandlePhoneOff(bool isPhoneOn);
     void HandlePhoneOn(bool isPhoneOn);
     void ProcessPhoneOffForegroundCheck();
@@ -233,6 +234,8 @@ private:
         ActionType actionType, std::shared_ptr<CommandBase> command, bool needRestoreTracking);
     void HandleDoActionResponse(uint8_t taskId, ActionType actionType,
         std::shared_ptr<CommandBase> command);
+    void NotifyRotationLimitChange(const RotationAxesStatus& limitInfo);
+    RotationAxesStatus ParseLimitStatus(uint8_t limitStatus);
     void CreateDoActionTimeoutCallback(uint8_t taskId, bool needRestoreTracking);
     ExecResult ExtractMotionControlResult(std::shared_ptr<CommandBase> command);
     ExecResult ExtractRotationTraceResult(std::shared_ptr<CommandBase> command);

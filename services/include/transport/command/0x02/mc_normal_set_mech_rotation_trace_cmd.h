@@ -38,10 +38,12 @@ public:
 
     const std::vector<RotateParam>& GetParams() const override;
     uint8_t GetResult() const override;
+    const RotationAxesStatus& GetRotationAxesStatus() const;
 
 private:
     uint16_t taskId_;
     std::vector<RotateParam> params_;
+    RotationAxesStatus status_;
     uint8_t result_ = 0;
 };
 

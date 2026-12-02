@@ -38,6 +38,7 @@ public:
 
     const EulerAngles& GetPosition() const override;
     uint8_t GetResult() const override;
+    uint8_t GetLimitStatus() const;
 
 private:
     EulerAngles position_;
