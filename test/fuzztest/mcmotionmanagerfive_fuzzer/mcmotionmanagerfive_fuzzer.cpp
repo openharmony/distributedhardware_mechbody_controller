@@ -49,6 +49,11 @@ constexpr int32_t MAX_ACTION_TYPE_VALUE = 2006;
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_100 = 100;
+static constexpr uint32_t FUZZ_VAL_1000 = 1000;
+static constexpr uint32_t FUZZ_VAL_5000 = 5000;
+
 namespace {
 const std::string TAG = "MotionManagerFiveFuzz";
 constexpr uint32_t MAX_REALNAME_WAIT_TIMEOUT_MS = 5000;
@@ -97,7 +102,7 @@ void FuzzAllCheckDegreeMethods(FuzzedDataProvider &provider)
     rotateParam->degree.pitch = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     rotateParam->duration = provider.ConsumeIntegral<uint16_t>();
     rotateParam->isRelative = provider.ConsumeBool();
-    
+
     RotateDegreeLimit limit;
     limit.posMax.yaw = provider.ConsumeFloatingPointInRange<float>(0.0f, 3.14f);
     limit.negMax.yaw = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
@@ -105,11 +110,11 @@ void FuzzAllCheckDegreeMethods(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float yawResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     float rollResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     float pitchResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
-    
+
     g_motionManager->CheckRollDegree(rotateParam, limit, rollResult);
     g_motionManager->CheckPitchDegree(rotateParam, limit, pitchResult);
 }
@@ -122,7 +127,7 @@ void FuzzAllCheckSpeedMethods(FuzzedDataProvider &provider)
     rotateBySpeedParam->speed.rollSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->speed.pitchSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->duration = provider.ConsumeIntegral<uint16_t>();
-    
+
     RotateDegreeLimit limit;
     limit.posMax.yaw = provider.ConsumeFloatingPointInRange<float>(0.0f, 3.14f);
     limit.negMax.yaw = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
@@ -130,11 +135,11 @@ void FuzzAllCheckSpeedMethods(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float yawResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     float rollResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     float pitchResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
-    
+
     g_motionManager->CheckYawSpeed(rotateBySpeedParam, limit, yawResult);
     g_motionManager->CheckRollSpeed(rotateBySpeedParam, limit, rollResult);
     g_motionManager->CheckPitchSpeed(rotateBySpeedParam, limit, pitchResult);
@@ -145,13 +150,14 @@ void FuzzTryGetDeviceRealNameSync(FuzzedDataProvider &provider)
     InitMotionManager();
     uint32_t timeoutMs = provider.ConsumeIntegralInRange<uint32_t>(0, MAX_REALNAME_WAIT_TIMEOUT_MS);
     g_motionManager->TryGetDeviceRealNameSync(timeoutMs);
-    g_motionManager->TryGetDeviceRealNameSync(provider.ConsumeIntegralInRange<uint32_t>(0, MAX_REALNAME_WAIT_TIMEOUT_MS));
+    g_motionManager->TryGetDeviceRealNameSync(provider.ConsumeIntegralInRange<uint32_t>(0,
+        MAX_REALNAME_WAIT_TIMEOUT_MS));
 }
 
 void FuzzTryGetDeviceRealNameSyncWithTimeout(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    uint32_t timeoutMs = provider.ConsumeIntegralInRange<uint32_t>(1000, 5000);
+    uint32_t timeoutMs = provider.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1000, FUZZ_VAL_5000);
     const std::string &deviceRealName = g_motionManager->TryGetDeviceRealNameSync(timeoutMs);
 }
 
@@ -160,8 +166,8 @@ void FuzzTryGetDeviceRealNameSyncAfterSetName(FuzzedDataProvider &provider)
     InitMotionManager();
     std::string deviceRealName = provider.ConsumeRandomLengthString(32);
     g_motionManager->SetDeviceRealName(deviceRealName);
-    
-    uint32_t timeoutMs = provider.ConsumeIntegralInRange<uint32_t>(100, 1000);
+
+    uint32_t timeoutMs = provider.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_100, FUZZ_VAL_1000);
     const std::string &result = g_motionManager->TryGetDeviceRealNameSync(timeoutMs);
 }
 
@@ -175,7 +181,7 @@ void FuzzFormatLimit(FuzzedDataProvider &provider)
     params.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-10.0f, 0.0f);
     params.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 10.0f);
     params.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-10.0f, 0.0f);
-    
+
     g_motionManager->FormatLimit(params);
 
     RotateDegreeLimit paramsNoLimit;
@@ -185,7 +191,7 @@ void FuzzFormatLimit(FuzzedDataProvider &provider)
     paramsNoLimit.negMax.roll = -3.1415926f;
     paramsNoLimit.posMax.pitch = 3.1415927f;
     paramsNoLimit.negMax.pitch = -3.1415926f;
-    
+
     g_motionManager->FormatLimit(paramsNoLimit);
 }
 

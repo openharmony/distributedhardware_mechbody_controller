@@ -12,16 +12,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #ifndef MECH_CONNECT_MANAGER_TEST_H
 #define MECH_CONNECT_MANAGER_TEST_H
 #include "mc_connect_manager.h"
- 
+
 #include "gtest/gtest.h"
- 
+
 namespace OHOS {
 namespace MechBodyController {
- 
+
 class SubMechConnectListener : public IMechConnectListener {
 public:
     void OnMechConnect(const MechInfo& mechInfo) {}

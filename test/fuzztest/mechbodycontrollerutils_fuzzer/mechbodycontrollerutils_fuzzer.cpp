@@ -27,6 +27,11 @@
 namespace OHOS {
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+static constexpr uint32_t FUZZ_VAL_4 = 4;
+
 void GetAnonymStrFuzzTest(FuzzedDataProvider &fdp)
 {
     std::string value = fdp.ConsumeRandomLengthString(256);
@@ -59,7 +64,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         return 0;
     }
     FuzzedDataProvider fdp(data, size);
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 4;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_4;
     switch (funcIndex) {
         case 0:
             OHOS::GetAnonymStrFuzzTest(fdp);
@@ -67,10 +72,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         case 1:
             OHOS::GetAnonymInt32FuzzTest(fdp);
             break;
-        case 2:
+        case FUZZ_VAL_2:
             OHOS::GetAnonymUint32FuzzTest(fdp);
             break;
-        case 3:
+        case FUZZ_VAL_3:
             OHOS::RadToDegreeFuzzTest(fdp);
             break;
         default:

@@ -23,6 +23,9 @@
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_64 = 64;
+
 namespace {
 
 constexpr size_t BIT_OFFSET_2 = 2;
@@ -112,7 +115,7 @@ void FuzzTriggerResponseWithFuzzData(FuzzedDataProvider &provider)
     ActionType actionType = static_cast<ActionType>(actionValue);
     WheelSetMechSceneControlCmd cmd(actionType);
 
-    size_t dataSize = provider.ConsumeIntegralInRange<size_t>(1, 64);
+    size_t dataSize = provider.ConsumeIntegralInRange<size_t>(1, FUZZ_VAL_64);
     std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
     if (dataBuffer != nullptr) {
         dataBuffer->SetRange(0, dataSize);

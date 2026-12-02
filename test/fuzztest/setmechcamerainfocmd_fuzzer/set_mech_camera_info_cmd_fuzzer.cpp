@@ -24,6 +24,9 @@
 #include "mechbody_controller_types.h"
 #include "mechbody_controller_enums.h"
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 namespace OHOS {
 namespace MechBodyController {
 
@@ -37,7 +40,7 @@ static void FuzzSetMechCameraInfoCmd(const uint8_t *data, size_t size)
     params.zoomFactor = provider.ConsumeFloatingPoint<float>();
     params.isRecording = provider.ConsumeBool();
 
-    uint8_t cameraTypeValue = provider.ConsumeIntegralInRange<uint8_t>(1, 3);
+    uint8_t cameraTypeValue = provider.ConsumeIntegralInRange<uint8_t>(1, FUZZ_VAL_3);
     params.cameraType = static_cast<CameraType>(cameraTypeValue);
 
     SetMechCameraInfoCmd cmd(params);

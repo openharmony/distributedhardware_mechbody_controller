@@ -38,8 +38,6 @@ constexpr float NO_LIMIT_MAX = 3.1415927f;
 constexpr float NO_LIMIT_MIN = -3.1415926f;
 
 
-
-
 void MotionManagerTest::SetUpTestCase()
 {
 }
@@ -1809,7 +1807,7 @@ HWTEST_F(MotionManagerTest, MechParamNotify_004, TestSize.Level1)
     info.mechMode = MechMode::FOLLOW;
     info.isPhoneOn = 1;
     cmd->info_ = info;
-    
+
     motionMgr->MechParamNotify(cmd);
     // 验证stateInfo是否被正确更新
     EXPECT_EQ(motionMgr->deviceStatus_->stateInfo.mechMode, MechMode::FOLLOW);

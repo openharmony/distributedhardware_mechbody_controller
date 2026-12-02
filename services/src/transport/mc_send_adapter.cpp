@@ -323,7 +323,7 @@ int32_t TransportSendAdapter::PushResponseTask(const std::shared_ptr<CommandBase
     auto responseTimeoutResetTask = [this, seqNo]() {
         ExeRespTimeoutResetTask(seqNo);
     };
-    
+
     const std::string taskName = RESPONSE_TIMEOUT_TASK + std::to_string(seqNo);
     const std::string taskNameReset = RESPONSE_TIMEOUT_RESET_TASK + std::to_string(seqNo);
     recvEventHandler_->PostTask(responseTimeoutResetTask, taskNameReset, RESPONSE_TIMEOUT_RESET);

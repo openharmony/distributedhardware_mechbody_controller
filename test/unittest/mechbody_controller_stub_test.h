@@ -118,7 +118,7 @@ int32_t MechBodyControllerService::RotateByDegree(const int32_t &mechId, std::st
 {
     return 0;
 }
-    
+
 int32_t MechBodyControllerService::RotateToEulerAngles(const int32_t &mechId, std::string &cmdId,
     const std::shared_ptr<RotateToEulerAnglesParam> &rotateToEulerAnglesParam)
 {

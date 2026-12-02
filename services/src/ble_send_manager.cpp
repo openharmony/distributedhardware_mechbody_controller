@@ -1686,7 +1686,7 @@ void HidObserver::OnConnectionStateChanged(const OHOS::Bluetooth::BluetoothRemot
         HILOGI("HidObserver MECHBODY_EXEC_DISCONNECT RemovePair res : %{public}d", res);
     }
     MechInfo mechInfo;
-    if(MechConnectManager::GetInstance().GetMechInfo(address, mechInfo) != ERR_OK) {
+    if (MechConnectManager::GetInstance().GetMechInfo(address, mechInfo) != ERR_OK) {
         HILOGI("MECHBODY_EXEC_DISCONNECT The equipment is not covered by this service. "
             "mac: %{public}s; state: %{public}d", GetAnonymStr(address).c_str(), state);
         return;

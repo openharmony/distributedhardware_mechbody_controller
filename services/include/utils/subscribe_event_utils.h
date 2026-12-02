@@ -86,7 +86,7 @@ private:
     std::shared_ptr<ExtCommonEventSubscriber> commonEventMonitor_ = nullptr;
     std::shared_ptr<CameraDisablePolicyCallback> cameraDisablePolicyCallback_ = nullptr;
     std::shared_ptr<MechCameraMuteListener> cameraMuteListener_ = nullptr;
-    
+
     std::atomic<bool> isCameraPermDisabled_{false};
     std::atomic<bool> isCameraMuted_{false};
 };

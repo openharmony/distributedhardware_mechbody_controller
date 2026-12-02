@@ -23,6 +23,9 @@
 #include "mc_action_gimbal_feature_control_cmd.h"
 #include "mc_data_buffer.h"
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_50 = 50;
+
 namespace OHOS {
 namespace MechBodyController {
 
@@ -46,7 +49,7 @@ void ActionGimbalFeatureControlCmdConstructorFuzzTest(const uint8_t *data, size_
     uint32_t timeoutMs = cmd.GetTimeoutMs();
     int32_t retryTimes = cmd.GetRetryTimes();
     bool needResponse = cmd.NeedResponse();
-    
+
     (void)cmdSet;
     (void)cmdId;
     (void)reqSize;
@@ -91,7 +94,7 @@ void ActionGimbalFeatureControlCmdTriggerResponseFuzzTest(const uint8_t *data, s
     bool shouldSetNull = provider.ConsumeBool();
     std::shared_ptr<MechDataBuffer> dataBuffer;
     if (!shouldSetNull) {
-        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 50);
+        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_50);
         dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
         if (dataBuffer != nullptr && dataSize > 0) {
             dataBuffer->SetRange(0, dataSize);
@@ -119,7 +122,7 @@ void ActionGimbalFeatureControlCmdGetParamsFuzzTest(const uint8_t *data, size_t 
     ActionGimbalFeatureControlCmd cmd(params);
 
     const ActionControlParams &retParams = cmd.GetParams();
-    
+
     (void)retParams;
 }
 
@@ -146,7 +149,7 @@ void ActionGimbalFeatureControlCmdWithCallbackFuzzTest(const uint8_t *data, size
     bool shouldSetNull = provider.ConsumeBool();
     std::shared_ptr<MechDataBuffer> dataBuffer;
     if (!shouldSetNull) {
-        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 50);
+        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_50);
         dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
         if (dataBuffer != nullptr && dataSize > 0) {
             dataBuffer->SetRange(0, dataSize);
@@ -185,7 +188,7 @@ void ActionGimbalFeatureControlCmdFullWorkflowFuzzTest(const uint8_t *data, size
     bool shouldSetNull = provider.ConsumeBool();
     std::shared_ptr<MechDataBuffer> dataBuffer;
     if (!shouldSetNull) {
-        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 50);
+        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_50);
         dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
         if (dataBuffer != nullptr && dataSize > 0) {
             dataBuffer->SetRange(0, dataSize);

@@ -95,7 +95,7 @@ void FuzzMechExecutionResultNotifyWithCompleted(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechControlResultCmd>();
     auto data = std::make_shared<MechDataBuffer>(3);
     if (data != nullptr) {
@@ -131,7 +131,7 @@ void FuzzMechWheelZoomNotifyWithZeroDegree(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechWheelDataCmd>();
     auto data = std::make_shared<MechDataBuffer>(7);
     if (data != nullptr) {
@@ -164,7 +164,7 @@ void FuzzMechTrackingStatusNotifyWithEnabled(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechTrackingEnableCmd>();
     auto data = std::make_shared<MechDataBuffer>(2);
     if (data != nullptr) {

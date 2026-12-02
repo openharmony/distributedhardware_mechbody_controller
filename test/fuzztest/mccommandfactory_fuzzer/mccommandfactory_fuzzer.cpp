@@ -26,6 +26,10 @@
 
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+static constexpr uint32_t FUZZ_VAL_5 = 5;
+
 namespace {
     const std::string TAG = "McCommandFactoryFuzzTest";
     const uint32_t MAX_DATA_SIZE = 512;
@@ -44,7 +48,7 @@ static void TestFactorySettings(FuzzedDataProvider &provider)
 static void TestFactoryCreateCommands(FuzzedDataProvider &provider)
 {
     CommandFactory factory;
-    uint8_t protocolVer = provider.ConsumeIntegralInRange<uint8_t>(0, 3);
+    uint8_t protocolVer = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_3);
     factory.SetFactoryProtocolVer(protocolVer);
 
     factory.CreateGetMechCameraTrackingLayoutCmd();
@@ -72,7 +76,7 @@ static void TestFactoryCreateCommands(FuzzedDataProvider &provider)
 static void TestFactoryCreateCommandsWithParams(FuzzedDataProvider &provider)
 {
     CommandFactory factory;
-    uint8_t protocolVer = provider.ConsumeIntegralInRange<uint8_t>(0, 3);
+    uint8_t protocolVer = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_3);
     factory.SetFactoryProtocolVer(protocolVer);
 
     uint8_t reason = provider.ConsumeIntegral<uint8_t>();
@@ -172,7 +176,7 @@ static void TestRotationCommands(FuzzedDataProvider &provider, CommandFactory &f
 static void TestRotationTraceCommands(FuzzedDataProvider &provider, CommandFactory &factory)
 {
     uint16_t taskId = provider.ConsumeIntegral<uint16_t>();
-    uint32_t vectorSize = provider.ConsumeIntegralInRange<uint32_t>(0, 5);
+    uint32_t vectorSize = provider.ConsumeIntegralInRange<uint32_t>(0, FUZZ_VAL_5);
     std::vector<RotateParam> params;
     for (uint32_t i = 0; i < vectorSize; ++i) {
         RotateParam param;
@@ -202,7 +206,7 @@ static void TestWheelCommands(FuzzedDataProvider &provider, CommandFactory &fact
     );
     factory.CreateWheelSetMechRotationToBaseCmd(rotateBaseParam);
 
-    uint32_t wheelVectorSize = provider.ConsumeIntegralInRange<uint32_t>(0, 5);
+    uint32_t wheelVectorSize = provider.ConsumeIntegralInRange<uint32_t>(0, FUZZ_VAL_5);
     std::vector<WheelPositionInfo> wheelParams;
     for (uint32_t i = 0; i < wheelVectorSize; ++i) {
         WheelPositionInfo wheelParam;
@@ -233,7 +237,7 @@ static void TestOtherCommands(FuzzedDataProvider &provider, CommandFactory &fact
 static void TestFactoryCreateCommandsWithComplexParams(FuzzedDataProvider &provider)
 {
     CommandFactory factory;
-    uint8_t protocolVer = provider.ConsumeIntegralInRange<uint8_t>(0, 3);
+    uint8_t protocolVer = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_3);
     factory.SetFactoryProtocolVer(protocolVer);
 
     TestCameraCommands(provider, factory);

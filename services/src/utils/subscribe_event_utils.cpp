@@ -211,7 +211,7 @@ void SubscribeEventUtils::InitCameraDisabled()
     isCameraPermDisabled_.store(isCameraPermDisabled);
     bool isCameraMuted = CameraStandard::CameraManager::GetInstance()->IsCameraMuted();
     isCameraMuted_.store(isCameraMuted);
-    
+
     HILOGI("isCameraPermDisabled_=%{public}d, isCameraMuted_=%{public}d",
         isCameraPermDisabled_.load(), isCameraMuted_.load());
     bool isCameraDisabled = isCameraPermDisabled_.load() || isCameraMuted_.load();

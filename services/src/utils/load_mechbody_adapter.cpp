@@ -188,7 +188,7 @@ void MechbodyAdapterUtils::Clear()
 {
     HILOGI("clear exec.");
     std::lock_guard<std::mutex> mechLock(mechAdapterMutex_);
-    
+
     if (mechAdapterHandle_ != nullptr) {
         dlclose(mechAdapterHandle_);
         mechAdapterHandle_ = nullptr;

@@ -39,7 +39,7 @@ void FuzzSetCapabilityBitValue(FuzzedDataProvider &provider)
     WheelGetMechMovementCapabilityCmd cmd;
     uint8_t value = provider.ConsumeIntegral<uint8_t>();
     uint8_t index = provider.ConsumeIntegral<uint8_t>();
-    uint32_t maxStart = (MAX_CAPABILITY_BIT > static_cast<uint32_t>(index) * 8 + 7)
+    uint32_t maxStart = (static_cast<uint32_t>(index) * 8 + 7 < MAX_CAPABILITY_BIT)
         ? (MAX_CAPABILITY_BIT - static_cast<uint32_t>(index) * 8 - 8) : 0;
     uint32_t start = provider.ConsumeIntegralInRange<uint32_t>(0, maxStart);
     cmd.SetCapabilityBitValue(start, value, index);

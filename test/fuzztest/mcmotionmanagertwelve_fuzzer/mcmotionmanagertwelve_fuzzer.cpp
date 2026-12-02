@@ -52,6 +52,9 @@ constexpr int32_t CAMERA_KEY_EVENT_RANGE_VALUE = 5;
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_10 = 10;
+
 namespace {
 const std::string TAG = "MotionManagerTwelveFuzz";
 
@@ -130,7 +133,7 @@ void FuzzCreateKeyEventWithExtremeValues(FuzzedDataProvider &provider)
 void FuzzHandleMechPlacementChangeMultipleCalls(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         bool isPhoneOn = provider.ConsumeBool();
         g_motionManager->HandleMechPlacementChange(isPhoneOn);

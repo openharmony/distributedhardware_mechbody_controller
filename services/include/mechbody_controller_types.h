@@ -341,7 +341,7 @@ struct MoveParams : public OHOS::Parcelable {
     float angle = 0.0;
     SpeedGear speedGear = SpeedGear::LOW_SPEED;
     MarchingMode mode = MarchingMode::TURN_THEN_MOVE;
- 
+
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
         return parcel.WriteInt32(distance) &&
@@ -349,7 +349,7 @@ struct MoveParams : public OHOS::Parcelable {
             parcel.WriteInt32(static_cast<int32_t>(speedGear)) &&
             parcel.WriteInt32(static_cast<int32_t>(mode));
     }
- 
+
     static MoveParams *Unmarshalling(OHOS::Parcel &parcel)
     {
         auto obj = new MoveParams();
@@ -359,21 +359,21 @@ struct MoveParams : public OHOS::Parcelable {
             return nullptr;
         }
         obj->distance = distance;
- 
+
         float angle;
         if (!parcel.ReadFloat(angle)) {
             delete obj;
             return nullptr;
         }
         obj->angle = angle;
- 
+
         int32_t speedGear;
         if (!parcel.ReadInt32(speedGear)) {
             delete obj;
             return nullptr;
         }
         obj->speedGear = static_cast<SpeedGear>(speedGear);
-        
+
         int32_t mode;
         if (!parcel.ReadInt32(mode)) {
             delete obj;
@@ -382,7 +382,7 @@ struct MoveParams : public OHOS::Parcelable {
         obj->mode = static_cast<MarchingMode>(mode);
         return obj;
     }
- 
+
     std::string ToString() const
     {
         std::string str;
@@ -402,7 +402,7 @@ struct RotateToBaseParam : public OHOS::Parcelable {
     uint16_t rotateTime = 0;
     int16_t forwardSpeed = 0;
     float turningSpeed = 0;
- 
+
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
         return parcel.WriteUint16(taskId) &&
@@ -411,10 +411,10 @@ struct RotateToBaseParam : public OHOS::Parcelable {
             parcel.WriteInt16(forwardSpeed) &&
             parcel.WriteFloat(turningSpeed);
     }
- 
+
     RotateToBaseParam(uint16_t id, uint16_t dur, int16_t forwardSpeed, float turningSpeed)
         : taskId(id), rotateTime(dur), forwardSpeed(forwardSpeed), turningSpeed(turningSpeed) {}
- 
+
     std::string ToString() const
     {
         std::string str;
@@ -810,7 +810,7 @@ struct SpeedParams : public OHOS::Parcelable {
             return nullptr;
         }
         obj->angle = angle;
-        
+
         int32_t mode;
         if (!parcel.ReadInt32(mode)) {
             delete obj;

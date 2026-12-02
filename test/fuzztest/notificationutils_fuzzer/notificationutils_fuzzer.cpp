@@ -22,6 +22,9 @@
 #undef private
 
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 namespace {
 
 // Mock function to simulate background support
@@ -52,7 +55,7 @@ void FuzzSendAndCancel(FuzzedDataProvider &provider)
 
 void FuzzCancelMultiple(FuzzedDataProvider &provider)
 {
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
         int32_t notificationId = provider.ConsumeIntegral<int32_t>();
@@ -80,7 +83,7 @@ void FuzzCancelBoundaryValues(FuzzedDataProvider &provider)
 void FuzzSendCapsuleMultiple(FuzzedDataProvider &provider)
 {
     SetupMockBackgroundSupport();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
         NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);

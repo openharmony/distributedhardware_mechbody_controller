@@ -79,7 +79,7 @@ namespace OHOS {
             uint8_t placeholder;
             CHECK_ERR_RETURN(data->ReadUint8(offset, placeholder), "read placeholder");
             offset++;
-            
+
             CHECK_ERR_RETURN(data->ReadUint8(offset, params_.trackPoints), "read track points");
             offset++;
 

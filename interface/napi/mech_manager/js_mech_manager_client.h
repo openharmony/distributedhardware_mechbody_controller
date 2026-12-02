@@ -39,7 +39,7 @@ public:
     void SetCmdChannel(const sptr<JsMechManagerStub> &cmdChannel);
 
     void SetRotationAxesStatusCallback(const sptr<JsMechManagerStub> &rotationAxesStatusCallback);
-    
+
     void SetSubscribeCallback(const sptr<JsMechManagerStub> &stub, MechEventType mechEventType);
 
     int32_t SendAttachStateChangeListenOn(sptr<JsMechManagerStub> callback);
@@ -132,7 +132,7 @@ public:
 
     int32_t MoveBySpeed(const int32_t &mechId, const std::string &cmdId,
         const SpeedParams &speedParams, uint16_t duration);
-        
+
     int32_t TurnBySpeed(const int32_t &mechId, const std::string &cmdId,
         const float &angleSpeed, uint16_t duration);
 
@@ -140,7 +140,7 @@ public:
 
     int32_t DoAction(const int32_t &mechId, const std::string &cmdId,
         ActionType actionType);
- 
+
     int32_t RegisterSubscribeChannel(sptr<JsMechManagerStub> &stub,
         MechEventType mechEventType);
 

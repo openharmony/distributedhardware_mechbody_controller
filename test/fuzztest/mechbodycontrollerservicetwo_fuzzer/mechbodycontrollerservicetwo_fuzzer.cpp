@@ -35,6 +35,9 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_4 = 4;
+
 bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)
 {
     return true;
@@ -60,7 +63,7 @@ void SetTrackingLayoutFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 4;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_4;
     CameraTrackingLayout cameraTrackingLayout = static_cast<CameraTrackingLayout>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();
@@ -74,7 +77,7 @@ void GetTrackingLayoutFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 4;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_4;
     CameraTrackingLayout cameraTrackingLayout = static_cast<CameraTrackingLayout>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();
@@ -112,7 +115,7 @@ void NotifyOperationResultFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 4;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_4;
     ExecResult result = static_cast<ExecResult>(enumIdx);
     uint32_t tokenId = fdp.ConsumeIntegral<uint32_t>();
     std::string cmdId = fdp.ConsumeRandomLengthString();

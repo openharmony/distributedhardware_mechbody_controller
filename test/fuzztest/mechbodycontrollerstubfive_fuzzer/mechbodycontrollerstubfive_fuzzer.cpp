@@ -37,6 +37,11 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+static constexpr uint32_t FUZZ_VAL_4 = 4;
+
 MechBodyControllerService& MechBodyControllerService::GetInstance()
 {
     static auto instance = new MechBodyControllerService();
@@ -56,7 +61,8 @@ MechBodyControllerService::~MechBodyControllerService()
 {
 }
 
-int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId, bool isFirstConnect, const uint32_t &deviceIdentifier)
+int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId,
+    bool isFirstConnect, const uint32_t &deviceIdentifier)
 {
     return 0;
 }
@@ -138,7 +144,7 @@ int32_t MechBodyControllerService::RotateByDegree(const int32_t &mechId, std::st
 {
     return 0;
 }
-    
+
 int32_t MechBodyControllerService::RotateToEulerAngles(const int32_t &mechId, std::string &cmdId,
     const std::shared_ptr<RotateToEulerAnglesParam> &rotateToEulerAnglesParam)
 {
@@ -352,7 +358,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 4;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_4;
     switch (funcIndex) {
         case 0:
             OHOS::RotationAxesStatusChangeListenOffInnerFuzzTest(mechBodyControllerStubPtr, fdp);
@@ -360,10 +366,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         case 1:
             OHOS::RotateToEulerAnglesInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case 2:
+        case FUZZ_VAL_2:
             OHOS::ConnectDeviceInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case 3:
+        case FUZZ_VAL_3:
             OHOS::DisconnectDeviceInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
         default:

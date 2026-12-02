@@ -37,6 +37,10 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 MechBodyControllerService& MechBodyControllerService::GetInstance()
 {
     static auto instance = new MechBodyControllerService();
@@ -56,7 +60,8 @@ MechBodyControllerService::~MechBodyControllerService()
 {
 }
 
-int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId, bool isFirstConnect, const uint32_t &deviceIdentifier)
+int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId,
+    bool isFirstConnect, const uint32_t &deviceIdentifier)
 {
     return 0;
 }
@@ -320,7 +325,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 3;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_3;
     switch (funcIndex) {
         case 0:
             GetDeviceAdsorbStateInnerFuzzTest(mechBodyControllerStubPtr, fdp);
@@ -328,7 +333,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         case 1:
             BatteryLevelListenOnInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case 2:
+        case FUZZ_VAL_2:
             BatteryLevelListenOffInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
         default:

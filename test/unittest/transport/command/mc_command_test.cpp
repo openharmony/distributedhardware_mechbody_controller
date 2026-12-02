@@ -136,15 +136,15 @@ HWTEST_F(MechCommandTest, TriggerTimeout_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     bool callbackTriggered = false;
     executionResultCmd->SetTimeoutCallback([&callbackTriggered]() {
         callbackTriggered = true;
     });
-    
+
     // When: 触发超时
     executionResultCmd->TriggerTimeout();
-    
+
     // Then: 回调被触发
     EXPECT_TRUE(callbackTriggered);
 }
@@ -160,10 +160,10 @@ HWTEST_F(MechCommandTest, GetCmdSet_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     // When: 获取命令集
     uint8_t cmdSet = executionResultCmd->GetCmdSet();
-    
+
     // Then: 返回正确的命令集值
     EXPECT_EQ(cmdSet, RegisterMechControlResultCmd::CMD_SET);
 }
@@ -179,10 +179,10 @@ HWTEST_F(MechCommandTest, GetCmdId_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     // When: 获取命令ID
     uint8_t cmdId = executionResultCmd->GetCmdId();
-    
+
     // Then: 返回正确的命令ID值
     EXPECT_EQ(cmdId, RegisterMechControlResultCmd::CMD_ID);
 }
@@ -198,10 +198,10 @@ HWTEST_F(MechCommandTest, GetCmdType_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     // When: 获取命令类型
     uint16_t cmdType = executionResultCmd->GetCmdType();
-    
+
     // Then: 返回正确的命令类型值 (cmdSet << 8 | cmdId)
     uint16_t expectedType = (static_cast<uint16_t>(RegisterMechControlResultCmd::CMD_SET) << 8) |
                             RegisterMechControlResultCmd::CMD_ID;
@@ -219,10 +219,10 @@ HWTEST_F(MechCommandTest, GetReqSize_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     // When: 获取请求大小
     uint16_t reqSize = executionResultCmd->GetReqSize();
-    
+
     // Then: 返回正确的请求大小
     EXPECT_EQ(reqSize, RegisterMechControlResultCmd::REQ_SIZE);
 }
@@ -238,10 +238,10 @@ HWTEST_F(MechCommandTest, GetRspSize_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     // When: 获取响应大小
     uint16_t rspSize = executionResultCmd->GetRspSize();
-    
+
     // Then: 返回正确的响应大小
     EXPECT_EQ(rspSize, RegisterMechControlResultCmd::RSP_SIZE);
 }
@@ -257,10 +257,10 @@ HWTEST_F(MechCommandTest, GetTimeoutMs_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     // When: 获取超时时间
     uint32_t timeoutMs = executionResultCmd->GetTimeoutMs();
-    
+
     // Then: 返回默认超时时间
     EXPECT_EQ(timeoutMs, MECHBODY_MSG_TIMEOUT);
 }
@@ -274,7 +274,7 @@ HWTEST_F(MechCommandTest, CreateGetMechCameraTrackingLayoutCmd_001, TestSize.Lev
 {
     // Given: 命令工厂
     CommandFactory factory;
-    
+
     // When: 创建命令
     auto executionCmd = factory.CreateGetMechCameraTrackingLayoutCmd();
 
@@ -299,7 +299,7 @@ HWTEST_F(MechCommandTest, CreateSetMechCameraInfoCmd_001, TestSize.Level1)
     params.fovH = 90;
     params.fovV = 60;
     params.cameraType = CameraType::FRONT;
-    
+
     // When: 创建命令
     auto executionCmd = factory.CreateSetMechCameraInfoCmd(params);
 
@@ -321,7 +321,7 @@ HWTEST_F(MechCommandTest, CreateSetMechConfigCmd_001, TestSize.Level1)
     // Given: 命令工厂和配置版本
     CommandFactory factory;
     uint8_t configVersion = 2;
-    
+
     // When: 创建命令
     auto executionCmd = factory.CreateSetMechConfigCmd(configVersion);
 
@@ -348,7 +348,7 @@ HWTEST_F(MechCommandTest, CreateSetMechRotationTraceCmd_001, TestSize.Level1)
     param.degree.yaw = 20.0f;
     param.duration = 1000;
     params.push_back(param);
-    
+
     // When: 创建命令
     auto executionCmd = factory.CreateSetMechRotationTraceCmd(++g_taskIdOldCommand, params);
 
@@ -400,10 +400,10 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_Marshal_001, TestSize.L
     CommandFactory factory;
     auto executionCmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
+
     // Then: 返回有效的缓冲区且大小正确
     ASSERT_NE(buffer, nullptr);
     EXPECT_EQ(buffer->Size(), GetMechCameraTrackingLayoutCmd::REQ_SIZE + BIT_OFFSET_2);
@@ -460,13 +460,13 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_TriggerResponse_ValidDa
     // offsetY = 2.0f
     float offsetY = 2.0f;
     buffer->AppendFloat(offsetY);
-    
+
     auto executionCmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为成功且参数正确解析
     EXPECT_EQ(executionCmd->GetResult(), 0);
     const LayoutParams& params = executionCmd->GetParams();
@@ -487,10 +487,10 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_GetParams_001, TestSize
     CommandFactory factory;
     auto executionCmd = factory.CreateGetMechCameraTrackingLayoutCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
 // When: 获取参数
     const LayoutParams& params = executionCmd->GetParams();
-    
+
     // Then: 返回默认参数
     EXPECT_EQ(params.isDefault, true);
     EXPECT_EQ(params.offsetX, 0);
@@ -523,10 +523,10 @@ HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_TriggerResponse_ValidData_001, Tes
     }
     auto executionCmd = factory.CreateGetMechLimitInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为成功且参数正确解析
     EXPECT_EQ(executionCmd->GetResult(), 0);
     const RotateDegreeLimit& params = executionCmd->GetParams();
@@ -546,10 +546,10 @@ HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_GetParams_001, TestSize.Level1)
     CommandFactory factory;
     auto executionCmd = factory.CreateGetMechLimitInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取参数
     const RotateDegreeLimit& params = executionCmd->GetParams();
-    
+
     // Then: 返回默认参数
     EXPECT_EQ(params.negMax.pitch, 0);
     EXPECT_EQ(params.negMax.roll, 0);
@@ -570,10 +570,10 @@ HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_GetResult_001, TestSize.Level1)
     CommandFactory factory;
     auto executionCmd = factory.CreateGetMechLimitInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -624,10 +624,10 @@ HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_Unmarshal_001, TestSize.
     auto executionCmd = std::static_pointer_cast<RegisterMechCameraKeyEventCmd>(
         factory.CreateRegisterMechCameraKeyEventCmd());
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 反序列化数据
     bool ret = executionCmd->Unmarshal(buffer);
-    
+
     // Then: 反序列化成功且数据正确解析
     EXPECT_TRUE(ret);
     EXPECT_EQ(executionCmd->GetResult(), 0);
@@ -696,10 +696,10 @@ HWTEST_F(MechCommandTest, RegisterMechCameraKeyEventCmd_GetResult_001, TestSize.
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechCameraKeyEventCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -715,10 +715,10 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_Marshal_001, TestSize.Lev
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
+
     // Then: 返回有效的缓冲区
     ASSERT_NE(buffer, nullptr);
     EXPECT_EQ(buffer->Size(), RegisterMechControlResultCmd::REQ_SIZE + BIT_OFFSET_2);
@@ -741,10 +741,10 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_Unmarshal_001, TestSize.L
     }
     auto executionCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 反序列化数据
     bool ret = executionCmd->Unmarshal(buffer);
-    
+
     // Then: 反序列化成功
     EXPECT_TRUE(ret);
 }
@@ -812,10 +812,10 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_GetControlResult_001, Tes
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取控制结果
     uint8_t controlResult = executionCmd->GetControlResult();
-    
+
     // Then: 返回默认值
     EXPECT_EQ(controlResult, 0);
 }
@@ -831,10 +831,10 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_GetResult_001, TestSize.L
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -850,10 +850,10 @@ HWTEST_F(MechCommandTest, RegisterMechControlResultCmd_GetTaskId_001, TestSize.L
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取任务ID
     uint8_t taskId = executionCmd->GetTaskId();
-    
+
     // Then: 返回默认值
     EXPECT_EQ(taskId, 0);
 }
@@ -895,10 +895,10 @@ HWTEST_F(MechCommandTest, RegisterMechPositionInfoCmd_Unmarshal_001, TestSize.Le
     }
     auto executionCmd = factory.CreateRegisterMechPositionInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 反序列化数据
     bool ret = executionCmd->Unmarshal(buffer);
-    
+
     // Then: 反序列化成功
     EXPECT_TRUE(ret);
 }
@@ -941,10 +941,10 @@ HWTEST_F(MechCommandTest, RegisterMechPositionInfoCmd_TriggerResponse_ValidData_
     buffer->AppendUint8(0x00);
     auto executionCmd = factory.CreateRegisterMechPositionInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为成功
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -960,10 +960,10 @@ HWTEST_F(MechCommandTest, RegisterMechPositionInfoCmd_GetPosition_001, TestSize.
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechPositionInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取位置
     const EulerAngles& position = executionCmd->GetPosition();
-    
+
     // Then: 返回默认位置
     EXPECT_EQ(position.pitch, 0);
     EXPECT_EQ(position.roll, 0);
@@ -981,10 +981,10 @@ HWTEST_F(MechCommandTest, RegisterMechPositionInfoCmd_GetResult_001, TestSize.Le
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechPositionInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1026,10 +1026,10 @@ HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_Unmarshal_001, TestSize.Level
     }
     auto executionCmd = factory.CreateRegisterMechStateInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 反序列化数据
     bool ret = executionCmd->Unmarshal(buffer);
-    
+
     // Then: 反序列化成功
     EXPECT_TRUE(ret);
 }
@@ -1095,10 +1095,10 @@ HWTEST_F(MechCommandTest, RegisterMechStateInfoCmd_GetResult_001, TestSize.Level
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechStateInfoCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1140,10 +1140,10 @@ HWTEST_F(MechCommandTest, RegisterMechWheelDataCmd_Unmarshal_001, TestSize.Level
     }
     auto executionCmd = factory.CreateRegisterMechWheelDataCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 反序列化数据
     bool ret = executionCmd->Unmarshal(buffer);
-    
+
     // Then: 反序列化成功
     EXPECT_TRUE(ret);
 }
@@ -1186,10 +1186,10 @@ HWTEST_F(MechCommandTest, RegisterMechWheelDataCmd_TriggerResponse_ValidData_001
     buffer->AppendUint8(0x00);
     auto executionCmd = factory.CreateRegisterMechWheelDataCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为成功
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -1205,10 +1205,10 @@ HWTEST_F(MechCommandTest, RegisterMechWheelDataCmd_GetWheelData_001, TestSize.Le
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechWheelDataCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取轮子数据
     const WheelData& wheelData = executionCmd->GetWheelData();
-    
+
     // Then: 返回默认数据
     EXPECT_EQ(wheelData.degree, 0);
     EXPECT_EQ(wheelData.speed, 0);
@@ -1226,10 +1226,10 @@ HWTEST_F(MechCommandTest, RegisterMechWheelDataCmd_GetResult_001, TestSize.Level
     CommandFactory factory;
     auto executionCmd = factory.CreateRegisterMechWheelDataCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1272,12 +1272,12 @@ HWTEST_F(MechCommandTest, SetMechCameraInfoCmd_TriggerResponse_001, TestSize.Lev
     params.cameraType = CameraType::FRONT;
     auto executionCmd = factory.CreateSetMechCameraInfoCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     bool callbackTriggered = false;
     executionCmd->SetResponseCallback([&callbackTriggered]() {
         callbackTriggered = true;
     });
-    
+
     EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
     EXPECT_TRUE(callbackTriggered);
 }
@@ -1302,12 +1302,12 @@ HWTEST_F(MechCommandTest, SetMechCameraInfoCmd_TriggerResponse_ValidData_001, Te
     }
     auto executionCmd = factory.CreateSetMechCameraInfoCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     bool callbackTriggered = false;
     executionCmd->SetResponseCallback([&callbackTriggered]() {
         callbackTriggered = true;
     });
-    
+
     executionCmd->TriggerResponse(buffer);
     EXPECT_TRUE(callbackTriggered);
 }
@@ -1327,10 +1327,10 @@ HWTEST_F(MechCommandTest, SetMechCameraInfoCmd_GetParams_001, TestSize.Level1)
     params.cameraType = CameraType::FRONT;
     auto executionCmd = factory.CreateSetMechCameraInfoCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取参数
     const CameraInfoParams& retrievedParams = executionCmd->GetParams();
-    
+
     // Then: 返回正确的参数
     EXPECT_EQ(retrievedParams.fovH, params.fovH);
     EXPECT_EQ(retrievedParams.fovV, params.fovV);
@@ -1348,12 +1348,12 @@ HWTEST_F(MechCommandTest, SetMechCameraTrackingFrameCmd_TriggerResponse_001, Tes
     TrackingFrameParams params;
     auto executionCmd = factory.CreateSetMechCameraTrackingFrameCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     bool callbackTriggered = false;
     executionCmd->SetResponseCallback([&callbackTriggered]() {
         callbackTriggered = true;
     });
-    
+
     EXPECT_NO_FATAL_FAILURE(executionCmd->TriggerResponse(nullptr));
     EXPECT_TRUE(callbackTriggered);
 }
@@ -1375,12 +1375,12 @@ HWTEST_F(MechCommandTest, SetMechCameraTrackingFrameCmd_TriggerResponse_ValidDat
     }
     auto executionCmd = factory.CreateSetMechCameraTrackingFrameCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     bool callbackTriggered = false;
     executionCmd->SetResponseCallback([&callbackTriggered]() {
         callbackTriggered = true;
     });
-    
+
     executionCmd->TriggerResponse(buffer);
     EXPECT_TRUE(callbackTriggered);
 }
@@ -1400,10 +1400,10 @@ HWTEST_F(MechCommandTest, SetMechCameraTrackingFrameCmd_GetParams_001, TestSize.
     params.cameraType = CameraType::FRONT;
     auto executionCmd = factory.CreateSetMechCameraTrackingFrameCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取参数
     const TrackingFrameParams& retrievedParams = executionCmd->GetParams();
-    
+
     // Then: 返回正确的参数
     EXPECT_EQ(retrievedParams.targetId, params.targetId);
     EXPECT_EQ(retrievedParams.timeStamp, params.timeStamp);
@@ -1476,10 +1476,10 @@ HWTEST_F(MechCommandTest, SetMechCameraTrackingLayoutCmd_GetParams_001, TestSize
     params.offsetY = 20.0f;
     auto executionCmd = factory.CreateSetMechCameraTrackingLayoutCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取参数
     const LayoutParams& retrievedParams = executionCmd->GetParams();
-    
+
     // Then: 返回正确的参数
     EXPECT_EQ(retrievedParams.isDefault, params.isDefault);
     EXPECT_FLOAT_EQ(retrievedParams.offsetX, params.offsetX);
@@ -1498,10 +1498,10 @@ HWTEST_F(MechCommandTest, SetMechCameraTrackingLayoutCmd_GetResult_001, TestSize
     LayoutParams params;
     auto executionCmd = factory.CreateSetMechCameraTrackingLayoutCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1518,10 +1518,10 @@ HWTEST_F(MechCommandTest, SetMechConfigCmd_Marshal_001, TestSize.Level1)
     uint8_t configVersion = 1;
     auto executionCmd = factory.CreateSetMechConfigCmd(configVersion);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 序列化命令
     auto buffer = executionCmd->Marshal();
-    
+
     // Then: 返回有效的缓冲区
     ASSERT_NE(buffer, nullptr);
     EXPECT_EQ(buffer->Size(), SetMechConfigCmd::REQ_SIZE + 1);
@@ -1569,10 +1569,10 @@ HWTEST_F(MechCommandTest, SetMechConfigCmd_TriggerResponse_ValidData_001, TestSi
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x00);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为成功
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -1589,10 +1589,10 @@ HWTEST_F(MechCommandTest, SetMechConfigCmd_GetResult_001, TestSize.Level1)
     uint8_t configVersion = 1;
     auto executionCmd = factory.CreateSetMechConfigCmd(configVersion);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1667,10 +1667,10 @@ HWTEST_F(MechCommandTest, SetMechRotationBySpeedCmd_GetParams_001, TestSize.Leve
     params.duration = 1000;
     auto executionCmd = factory.CreateSetMechRotationBySpeedCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取参数
     const RotateBySpeedParam& retrievedParams = executionCmd->GetParams();
-    
+
     // Then: 返回正确的参数
     EXPECT_FLOAT_EQ(retrievedParams.speed.yawSpeed, params.speed.yawSpeed);
     EXPECT_FLOAT_EQ(retrievedParams.speed.rollSpeed, params.speed.rollSpeed);
@@ -1690,10 +1690,10 @@ HWTEST_F(MechCommandTest, SetMechRotationBySpeedCmd_GetResult_001, TestSize.Leve
     RotateBySpeedParam params;
     auto executionCmd = factory.CreateSetMechRotationBySpeedCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1743,10 +1743,10 @@ HWTEST_F(MechCommandTest, SetMechRotationCmd_TriggerResponse_ValidData_001, Test
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x00);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为成功
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -1766,10 +1766,10 @@ HWTEST_F(MechCommandTest, SetMechRotationCmd_GetParams_001, TestSize.Level1)
     params.duration = 1000;
     auto executionCmd = factory.CreateSetMechRotationCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取参数
     const RotateParam& retrievedParams = executionCmd->GetParams();
-    
+
     // Then: 返回正确的参数
     EXPECT_FLOAT_EQ(retrievedParams.degree.pitch, params.degree.pitch);
     EXPECT_FLOAT_EQ(retrievedParams.degree.yaw, params.degree.yaw);
@@ -1788,10 +1788,10 @@ HWTEST_F(MechCommandTest, SetMechRotationCmd_GetResult_001, TestSize.Level1)
     RotateParam params;
     auto executionCmd = factory.CreateSetMechRotationCmd(params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1872,10 +1872,10 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_GetParams_001, TestSize.Level1
     params.push_back(param);
     auto executionCmd = factory.CreateSetMechRotationTraceCmd(++g_taskIdOldCommand, params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取参数
     const std::vector<RotateParam>& retrievedParams = executionCmd->GetParams();
-    
+
     // Then: 返回正确的参数
     EXPECT_EQ(retrievedParams.size(), params.size());
     EXPECT_FLOAT_EQ(retrievedParams[0].degree.pitch, params[0].degree.pitch);
@@ -1897,10 +1897,10 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_GetResult_001, TestSize.Level1
     params.push_back(param);
     auto executionCmd = factory.CreateSetMechRotationTraceCmd(++g_taskIdOldCommand, params);
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1945,10 +1945,10 @@ HWTEST_F(MechCommandTest, SetMechStopCmd_TriggerResponse_ValidData_001, TestSize
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x00);
-    
+
     // When: 触发有效响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为成功
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -1964,10 +1964,10 @@ HWTEST_F(MechCommandTest, SetMechStopCmd_GetResult_001, TestSize.Level1)
     CommandFactory factory;
     auto executionCmd = factory.CreateSetMechStopCmd();
     ASSERT_NE(executionCmd, nullptr);
-    
+
     // When: 获取结果
     uint8_t result = executionCmd->GetResult();
-    
+
     // Then: 返回默认结果
     EXPECT_EQ(result, 0);
 }
@@ -1987,10 +1987,10 @@ HWTEST_F(MechCommandTest, TriggerTimeoutReset_WithCallback_001, TestSize.Level1)
     executionResultCmd->SetTimeoutResetCallback([&callbackTriggered]() {
         callbackTriggered = true;
     });
-    
+
     // When: 触发超时重置
     executionResultCmd->TriggerTimeoutReset();
-    
+
     // Then: 回调被触发
     EXPECT_TRUE(callbackTriggered);
 }
@@ -2006,10 +2006,10 @@ HWTEST_F(MechCommandTest, GetRetryTimes_001, TestSize.Level1)
     CommandFactory factory;
     std::shared_ptr<CommandBase> executionResultCmd = factory.CreateRegisterMechControlResultCmd();
     ASSERT_NE(executionResultCmd, nullptr);
-    
+
     // When: 获取重试次数
     int32_t retryTimes = executionResultCmd->GetRetryTimes();
-    
+
     // Then: 返回默认重试次数
     EXPECT_EQ(retryTimes, 3);
 }
@@ -2025,10 +2025,10 @@ HWTEST_F(MechCommandTest, CreateFromData_SizeLessThanMin_001, TestSize.Level1)
     CommandFactory factory;
     auto buffer = std::make_shared<MechDataBuffer>(1);
     buffer->AppendUint8(0x01);
-    
+
     // When: 调用CreateFromData
     auto executionCmd = factory.CreateFromData(buffer);
-    
+
     // Then: 返回nullptr
     EXPECT_EQ(executionCmd, nullptr);
 }
@@ -2042,7 +2042,7 @@ HWTEST_F(MechCommandTest, CreateGetMechLimitInfoCmd_ProtocolVer_001, TestSize.Le
 {
     // Given: 命令工厂
     CommandFactory factory;
-    
+
     // When: 设置协议版本为0
     factory.SetFactoryProtocolVer(0);
     auto cmd0 = factory.CreateGetMechLimitInfoCmd();
@@ -2386,7 +2386,7 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_TriggerResponse_Invalid
 
     // When: 触发响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为默认值
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -2421,7 +2421,7 @@ HWTEST_F(MechCommandTest, GetMechCameraTrackingLayoutCmd_TriggerResponse_Invalid
 
     // When: 触发响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为默认值(0)
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -2530,7 +2530,7 @@ HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_TriggerResponse_InvalidResultType_
 
     // When: 触发响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为默认值(0)
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -2565,7 +2565,7 @@ HWTEST_F(MechCommandTest, GetMechLimitInfoCmd_TriggerResponse_InvalidResultLengt
 
     // When: 触发响应
     executionCmd->TriggerResponse(buffer);
-    
+
     // Then: 结果码为默认值(0)
     EXPECT_EQ(executionCmd->GetResult(), 0);
 }
@@ -2624,10 +2624,10 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_Constructor_ExceedMaxSize_001,
         param.degree.yaw = 20.0f;
         param.duration = 1000;
     }
-    
+
     // When: 创建命令
     SetMechRotationTraceCmd cmd(params);
-    
+
     // Then: 程序正常执行，参数未被截断
     const std::vector<RotateParam>& retrievedParams = cmd.GetParams();
     EXPECT_EQ(retrievedParams.size(), 11); // 超过最大限制但未被截断
@@ -2648,10 +2648,10 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_Marshal_001, TestSize.Level1)
         params[i].duration = 1000 + i * 100;
     }
     SetMechRotationTraceCmd cmd(params);
-    
+
     // When: 序列化命令
     auto buffer = cmd.Marshal();
-    
+
     // Then: 序列化后缓冲区大小为 reqSize_ + BIT_OFFSET_2 (cmdSet + cmdId + payload)
     // reqSize_ = REQ_SIZE + params.size() * CMD_SIZE_PER_ROTATE_POINT (variable per point count)
     ASSERT_NE(buffer, nullptr);
@@ -2732,10 +2732,10 @@ HWTEST_F(MechCommandTest, SetMechRotationTraceCmd_TriggerResponse_WithCallback_0
     buffer->AppendUint8(0x01);
     buffer->AppendUint8(0x01);
     buffer->AppendUint8(0x01);
-    
+
     // When: 触发响应
     cmd.TriggerResponse(buffer);
-    
+
     // Then: 回调未被触发（因为数据不足）
     EXPECT_FALSE(callbackTriggered);
 }

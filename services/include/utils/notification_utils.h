@@ -45,7 +45,7 @@ public:
     inline static bool isSendConnectedCapsule_ = false;
 
     inline static MechType mechType_ = MechType::PORTABLE_GIMBAL;
-    
+
     static void SendNotification(NotificationType notificationType);
 
     static void CancelNotification(NotificationType notificationType);
@@ -56,7 +56,7 @@ private:
     static json GetConnectedCapsuleNotificationConfig();
     static json BuildConnectedCapsuleLiveViewContent(const std::string &contentTitle,
         const std::string &contentText, const std::string &capsuleTitle, const std::string &icon);
-    
+
     static void ParseNotificationConfigJson(Notification::NotificationRequest &request, json configJson);
     static void ParseBasicFields(Notification::NotificationRequest& request, const json& configJson);
     static void ParseBasicIntegerFields(Notification::NotificationRequest& request, const json& configJson);
@@ -64,9 +64,9 @@ private:
     static void ParseAdvancedFields(Notification::NotificationRequest& request, const json& configJson);
     static void ParseLittleIcon(Notification::NotificationRequest& request, const json& configJson);
     static void ParseExtraInfoFields(Notification::NotificationRequest& request, const json& configJson);
-    static void ParseIntegerField(Notification::NotificationRequest& request, 
+    static void ParseIntegerField(Notification::NotificationRequest& request,
         const json& configJson, const std::string& fieldName, std::function<void(int32_t)> setter);
-    static void ParseUnsignedField(Notification::NotificationRequest& request, 
+    static void ParseUnsignedField(Notification::NotificationRequest& request,
         const json& configJson, const std::string& fieldName, std::function<void(uint32_t)> setter);
     static void ParseExtraInfoArrayFields(
         std::shared_ptr<AAFwk::WantParams>& extras, const std::string key, const json& value);

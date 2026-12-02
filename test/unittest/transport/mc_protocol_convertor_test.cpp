@@ -209,7 +209,6 @@ HWTEST_F(ProtocolConverterTest, Validate_ShouldReturnTrue_001, TestSize.Level1)
 }
 
 
-
 /**
 
 * @tc.name  : GetData_ShouldReturnNull_WhenDataLenExceedsActualLength
@@ -233,11 +232,9 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActua
     data->AppendFloat(0.0f);
 
 
-
     auto pclData = converter_->Convert(OptType::GET, 0, data, "aa");
 
     ASSERT_NE(pclData, nullptr);
-
 
 
     // Modify the dataLen field in the packet to simulate invalid data
@@ -247,7 +244,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActua
     size_t dataLenOffset = BT_HEADER_LENTH + BT_SERVICE_HEADER_LENTH + 2 - 2; // serviceName_ is "aa" (size 2)
 
     uint16_t invalidDataLen = 9999; // Large value that exceeds actual length
-
 
 
     // Directly modify the buffer to set invalid dataLen
@@ -261,7 +257,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActua
     bufferData[dataLenOffset + 1] = ((invalidDataLen >> 8) & 0xFF);
 
 
-
     uint16_t seqNo = 0;
 
     bool isAck = false;
@@ -271,7 +266,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActua
     EXPECT_EQ(result, nullptr);
 
 }
-
 
 
 /**
@@ -295,11 +289,9 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckTrue_WhenCmdTypeIsRSP, Tes
     data->AppendFloat(0.0f);
 
 
-
     auto pclData = converter_->Convert(OptType::GET, 0, data, "aa");
 
     ASSERT_NE(pclData, nullptr);
-
 
 
     // Modify the cmdType field to RSP (0x01)
@@ -309,7 +301,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckTrue_WhenCmdTypeIsRSP, Tes
     ASSERT_NE(bufferData, nullptr);
 
     bufferData[0] = (bufferData[0] & 0xF0) | 0x01; // Set lower 4 bits to 0x01 (RSP)
-
 
 
     uint16_t seqNo = 0;
@@ -323,7 +314,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckTrue_WhenCmdTypeIsRSP, Tes
     EXPECT_EQ(isAck, true);
 
 }
-
 
 
 /**
@@ -347,11 +337,9 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckFalse_WhenCmdTypeIsNotRSP,
     data->AppendFloat(0.0f);
 
 
-
     auto pclData = converter_->Convert(OptType::GET, 0, data, "aa");
 
     ASSERT_NE(pclData, nullptr);
-
 
 
     // Modify the cmdType field to RPT (0x02) - not RSP
@@ -361,7 +349,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckFalse_WhenCmdTypeIsNotRSP,
     ASSERT_NE(bufferData, nullptr);
 
     bufferData[0] = (bufferData[0] & 0xF0) | 0x02; // Set lower 4 bits to 0x02 (RPT)
-
 
 
     uint16_t seqNo = 0;

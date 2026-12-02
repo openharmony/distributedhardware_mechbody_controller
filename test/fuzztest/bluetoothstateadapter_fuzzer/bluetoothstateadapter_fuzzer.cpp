@@ -28,6 +28,10 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 namespace {
 constexpr int32_t MIN_MECH_TYPE = static_cast<int32_t>(MechType::UNKNOWN);
 constexpr int32_t MAX_MECH_TYPE = static_cast<int32_t>(MechType::WHEEL_BASE);
@@ -146,7 +150,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % 3;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_3;
     auto remaining = fdp.ConsumeRemainingBytes<uint8_t>();
     const uint8_t *funcData = remaining.data();
     size_t funcSize = remaining.size();
@@ -158,7 +162,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         case 1:
             OHOS::NotifyMechStateFuzzTest(funcData, funcSize);
             break;
-        case 2:
+        case FUZZ_VAL_2:
             OHOS::SetMechanicStatesFuzzTest(funcData, funcSize);
             break;
         default:

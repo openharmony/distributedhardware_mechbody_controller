@@ -745,7 +745,7 @@ void AniMechManager::Move(int32_t mechId, const MoveParamsTaihe &moveParamsTaihe
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
- 
+
     int32_t result = mechClient_->Move(mechId, rotatePromiseParam->cmdId, moveParams);
     HILOGI("result code: %{public}d ", result);
     if (result != ERR_OK) {
@@ -779,7 +779,7 @@ void AniMechManager::MoveBySpeed(
     speedParams.angle = speedParamsTaihe.angle;
     speedParams.mode = speedParamsTaihe.mode.has_value() ?
         static_cast<MarchingMode>(static_cast<int32_t>(speedParamsTaihe.mode.value())) : MarchingMode::TURN_THEN_MOVE;
- 
+
     // async callback
     auto rotatePromiseParam = std::make_shared<AniRotatePrimiseFulfillmentParam>();
     if (!InitRotatePrimiseFulfillmentParam(*rotatePromiseParam)) {
@@ -796,7 +796,7 @@ void AniMechManager::MoveBySpeed(
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
- 
+
     int32_t result = mechClient_->MoveBySpeed(mechId, rotatePromiseParam->cmdId, speedParams, duration);
     HILOGI("result code: %{public}d ", result);
     if (result != ERR_OK) {
@@ -816,7 +816,7 @@ void AniMechManager::MoveBySpeed(
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
 }
- 
+
 void AniMechManager::TurnBySpeed(int32_t mechId, float angleSpeed, int32_t duration, uintptr_t &promise)
 {
     HILOGI("start");
@@ -840,7 +840,7 @@ void AniMechManager::TurnBySpeed(int32_t mechId, float angleSpeed, int32_t durat
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
- 
+
     int32_t result = mechClient_->TurnBySpeed(mechId, rotatePromiseParam->cmdId, angleSpeed, duration);
     HILOGI("result code: %{public}d ", result);
     if (result != ERR_OK) {
@@ -860,7 +860,7 @@ void AniMechManager::TurnBySpeed(int32_t mechId, float angleSpeed, int32_t durat
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
 }
- 
+
 void AniMechManager::IsSupportAction(int32_t mechId, const ActionTypeTaihe &actionTypeTaihe, bool &isSupport)
 {
     HILOGI("start");
@@ -881,7 +881,7 @@ void AniMechManager::IsSupportAction(int32_t mechId, const ActionTypeTaihe &acti
         return;
     }
 }
- 
+
 void AniMechManager::DoAction(int32_t mechId, const ActionTypeTaihe &actionTypeTaihe, uintptr_t &promise)
 {
     HILOGI("start");
@@ -905,7 +905,7 @@ void AniMechManager::DoAction(int32_t mechId, const ActionTypeTaihe &actionTypeT
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
- 
+
     int32_t actionTypeValue = static_cast<int32_t>(actionTypeTaihe);
     ActionType localActionType = static_cast<ActionType>(actionTypeValue);
     int32_t result = mechClient_->DoAction(mechId, rotatePromiseParam->cmdId, localActionType);

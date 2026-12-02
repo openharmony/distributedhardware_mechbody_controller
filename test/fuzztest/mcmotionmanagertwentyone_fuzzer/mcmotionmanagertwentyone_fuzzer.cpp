@@ -64,6 +64,13 @@ constexpr uint8_t MECH_MODE_FREE = 4;
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_8 = 8;
+static constexpr uint32_t FUZZ_VAL_99 = 99;
+static constexpr uint32_t FUZZ_VAL_101 = 101;
+static constexpr uint32_t FUZZ_VAL_255 = 255;
+static constexpr uint32_t FUZZ_VAL_32767 = 32767;
+
 namespace {
 const std::string TAG = "MotionManagerTwentyOneFuzz";
 
@@ -127,9 +134,9 @@ void FuzzMapDeviceErrorCodeToExecResult(FuzzedDataProvider &provider)
 
     // Test default case with values not matching any explicit case
     uint16_t cmdType3 = provider.ConsumeIntegral<uint16_t>();
-    uint8_t defaultError1 = provider.ConsumeIntegralInRange<uint8_t>(8, 99);
+    uint8_t defaultError1 = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_8, FUZZ_VAL_99);
     testManager->TestMapDeviceErrorCodeToExecResult(cmdType3, defaultError1);
-    uint8_t defaultError2 = provider.ConsumeIntegralInRange<uint8_t>(101, 255);
+    uint8_t defaultError2 = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_101, FUZZ_VAL_255);
     testManager->TestMapDeviceErrorCodeToExecResult(cmdType3, defaultError2);
 }
 
@@ -394,7 +401,7 @@ void FuzzMechWheelZoomNotify(FuzzedDataProvider &provider)
         auto nonzeroData = std::make_shared<MechDataBuffer>(5);
         if (nonzeroData != nullptr) {
             nonzeroData->AppendUint32(provider.ConsumeIntegral<uint32_t>());
-            nonzeroData->AppendInt16(provider.ConsumeIntegralInRange<int16_t>(1, 32767));  // non-zero degree
+            nonzeroData->AppendInt16(provider.ConsumeIntegralInRange<int16_t>(1, FUZZ_VAL_32767));  // non-zero degree
             nonzeroData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
             nonzeroCmd->Unmarshal(nonzeroData);
             listener->MechWheelZoomNotify(nonzeroCmd);

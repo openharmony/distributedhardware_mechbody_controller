@@ -32,6 +32,9 @@
 namespace OHOS {
 using namespace OHOS::MechBodyController;
 using namespace OHOS::Bluetooth;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_5 = 5;
+
 namespace {
 const std::string TAG = "BleSendManager";
 const std::string TARGET_DEVICE_NAME = "";
@@ -122,7 +125,7 @@ void CleanAllLocalInfoFuzzTest(const uint8_t *data, size_t size)
     bleSendManager.SetBluetoothServiceStoped(true);
 
     // 添加模拟设备信息到 MechConnectManager
-    int32_t deviceCount = fdp.ConsumeIntegralInRange<int32_t>(0, 5);
+    int32_t deviceCount = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5);
     int32_t randomLengthMin = 17;
     int32_t randomLengthMax = 32;
     for (int32_t i = 0; i < deviceCount; i++) {

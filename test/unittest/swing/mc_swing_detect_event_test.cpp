@@ -62,7 +62,7 @@ HWTEST_F(McSwingDetectEventTest, ParseEventData_001, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "eventId:1;state:2;fov:70.0;face:[[100,200,300,400]];body:[[50,60,70,80]]";
-    
+
     EventData result = controller.ParseEventData(testData);
     EXPECT_EQ(result.eventId, 1);
     EXPECT_EQ(result.state, 2);
@@ -83,7 +83,7 @@ HWTEST_F(McSwingDetectEventTest, ParseEventData_002, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "eventId:10;state:5;fov:80.5";
-    
+
     EventData result = controller.ParseEventData(testData);
     EXPECT_EQ(result.eventId, 10);
     EXPECT_EQ(result.state, 5);
@@ -100,7 +100,7 @@ HWTEST_F(McSwingDetectEventTest, ParseEventData_003, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "";
-    
+
     EventData result = controller.ParseEventData(testData);
     EXPECT_EQ(result.eventId, 0);
     EXPECT_EQ(result.state, 0);
@@ -116,7 +116,7 @@ HWTEST_F(McSwingDetectEventTest, ParseEventData_004, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "invalid_data_without_format";
-    
+
     EventData result = controller.ParseEventData(testData);
     EXPECT_EQ(result.eventId, 0);
     EXPECT_EQ(result.state, 0);
@@ -130,7 +130,7 @@ HWTEST_F(McSwingDetectEventTest, ParseNestedList_001, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "[[100,200,300,400],[50,60,70,80]]";
-    
+
     std::vector<std::vector<int32_t>> result = controller.ParseNestedList(testData);
     EXPECT_EQ(result.size(), 2);
     EXPECT_EQ(result[0].size(), 4);
@@ -148,7 +148,7 @@ HWTEST_F(McSwingDetectEventTest, ParseNestedList_002, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "[[1, 2, 3, 4]]";
-    
+
     std::vector<std::vector<int32_t>> result = controller.ParseNestedList(testData);
     EXPECT_EQ(result.size(), 1);
     EXPECT_EQ(result[0].size(), 4);
@@ -166,7 +166,7 @@ HWTEST_F(McSwingDetectEventTest, ParseNestedList_003, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "no_brackets_here";
-    
+
     std::vector<std::vector<int32_t>> result = controller.ParseNestedList(testData);
     EXPECT_EQ(result.size(), 0);
 
@@ -179,9 +179,9 @@ HWTEST_F(McSwingDetectEventTest, CalculateFOV_4to3_001, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     int32_t fov = 70;
-    
+
     auto [fovh, fovv] = controller.calculateFOV_4to3(fov);
-    
+
     EXPECT_GT(fovh, fov);
     EXPECT_EQ(fovv, static_cast<float>(fov));
 
@@ -198,9 +198,9 @@ HWTEST_F(McSwingDetectEventTest, CalculateFOV_4to3_002, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     int32_t fov = 90;
-    
+
     auto [fovh, fovv] = controller.calculateFOV_4to3(fov);
-    
+
     EXPECT_GT(fovh, fov);
     EXPECT_EQ(fovv, static_cast<float>(fov));
 
@@ -213,9 +213,9 @@ HWTEST_F(McSwingDetectEventTest, CalculateFOV_4to3_003, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     int32_t fov = 0;
-    
+
     auto [fovh, fovv] = controller.calculateFOV_4to3(fov);
-    
+
     EXPECT_NEAR(fovh, 0.0f, 0.1f);
     EXPECT_NEAR(fovv, 0.0f, 0.1f);
 
@@ -300,7 +300,7 @@ HWTEST_F(McSwingDetectEventTest, HandleSwingEvent_001, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "eventId:1;state:2;fov:70.0;face:[[100,200,300,400]]";
-    
+
     bool result = controller.HandleSwingEvent(testData);
     EXPECT_TRUE(result);
 
@@ -313,7 +313,7 @@ HWTEST_F(McSwingDetectEventTest, HandleSwingEvent_002, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "eventId:1;state:2;fov:70.0;face:[[]]";
-    
+
     bool result = controller.HandleSwingEvent(testData);
     EXPECT_TRUE(result);
 
@@ -326,7 +326,7 @@ HWTEST_F(McSwingDetectEventTest, HandleSwingEvent_003, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "eventId:1;state:2;fov:70.0";
-    
+
     bool result = controller.HandleSwingEvent(testData);
     EXPECT_TRUE(result);
 
@@ -339,7 +339,7 @@ HWTEST_F(McSwingDetectEventTest, HandleSwingEvent_004, TestSize.Level1)
 
     MechSwingController& controller = MechSwingController::GetInstance();
     std::string testData = "";
-    
+
     bool result = controller.HandleSwingEvent(testData);
     EXPECT_FALSE(result);
 
@@ -356,7 +356,7 @@ HWTEST_F(McSwingDetectEventTest, EventDataToString_001, TestSize.Level1)
     data.fov = 70;
     data.face = {{100, 200, 300, 400}};
     data.body = {{50, 60, 70, 80}};
-    
+
     std::string result = data.ToString();
     EXPECT_TRUE(result.find("eventId=1") != std::string::npos);
     EXPECT_TRUE(result.find("state=2") != std::string::npos);
@@ -375,7 +375,7 @@ HWTEST_F(McSwingDetectEventTest, EventDataToString_002, TestSize.Level1)
     data.fov = 0;
     data.face = {};
     data.body = {};
-    
+
     std::string result = data.ToString();
     EXPECT_TRUE(result.find("eventId=0") != std::string::npos);
     EXPECT_TRUE(result.find("face=[]") != std::string::npos);

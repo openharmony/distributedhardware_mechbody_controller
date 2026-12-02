@@ -2331,7 +2331,7 @@ HWTEST_F(MechBodyControllerServiceTest, RotateBySpeedInner_006, TestSize.Level2)
     int32_t result = service.RotateBySpeed(MECHID, cmdId, param);
 
     // Then: 返回DEVICE_NOT_CONNECTED
-    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);    
+    EXPECT_EQ(result, DEVICE_NOT_CONNECTED);
 
     // 清理
     service.CleanMotionManagers();

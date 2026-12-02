@@ -45,7 +45,7 @@ void GetMechLimitInfoCmdWithValidResponseFuzzTest(const uint8_t *data, size_t si
         float pitchMin = provider.ConsumeFloatingPoint<float>();
         float yawMax = provider.ConsumeFloatingPoint<float>();
         float yawMin = provider.ConsumeFloatingPoint<float>();
-        
+
         size_t offset = 0;
         if (dataBuffer->Data() != nullptr) {
             uint8_t reserved = 0;
@@ -72,12 +72,12 @@ void GetMechLimitInfoCmdWithValidResponseFuzzTest(const uint8_t *data, size_t si
             (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &yawMin, sizeof(yawMin));
         }
     }
-    
+
     cmd.TriggerResponse(dataBuffer);
-    
+
     const RotateDegreeLimit& params = cmd.GetParams();
     uint8_t result = cmd.GetResult();
-    
+
     (void)params;
     (void)result;
 }

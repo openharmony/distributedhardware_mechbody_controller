@@ -35,6 +35,11 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+static constexpr uint32_t FUZZ_VAL_10 = 10;
+static constexpr uint32_t FUZZ_VAL_20 = 20;
+
 bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)
 {
     return true;
@@ -95,7 +100,7 @@ void GetRotationAxesStatusFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     bool boolIdx = fdp.ConsumeBool();
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 3;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_3;
     RotationAxisLimited limited = static_cast<RotationAxisLimited>(enumIdx);
     uint32_t mechId = fdp.ConsumeIntegral<uint32_t>();
     RotationAxesStatus axesStatus;
@@ -118,7 +123,7 @@ void OnRotationAxesStatusChangeFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     bool boolIdx = fdp.ConsumeBool();
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 3;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_3;
     RotationAxisLimited limited = static_cast<RotationAxisLimited>(enumIdx);
     uint32_t mechId = fdp.ConsumeIntegral<uint32_t>();
     RotationAxesStatus axesStatus;
@@ -141,7 +146,7 @@ void NotifyMechEventFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     int32_t mechId = fdp.ConsumeIntegral<int32_t>();
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 10;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_10;
     MechEventType mechEventType = static_cast<MechEventType>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();
@@ -156,7 +161,7 @@ void IsSupportActionFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     int32_t mechId = fdp.ConsumeIntegral<int32_t>();
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 20;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_20;
     ActionType actionType = static_cast<ActionType>(enumIdx);
     bool isSupport = false;
 

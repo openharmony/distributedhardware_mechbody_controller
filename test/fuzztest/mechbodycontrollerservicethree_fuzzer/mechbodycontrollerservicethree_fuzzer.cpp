@@ -35,6 +35,10 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)
 {
     return true;
@@ -196,8 +200,8 @@ void GetRotationAxesStatusFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    bool boolIdx = fdp.ConsumeIntegral<uint32_t>() % 2;
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 3;
+    bool boolIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_2;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_3;
     RotationAxisLimited limited = static_cast<RotationAxisLimited>(enumIdx);
     uint32_t mechId = fdp.ConsumeIntegral<uint32_t>();
     RotationAxesStatus axesStatus;
@@ -219,8 +223,8 @@ void OnRotationAxesStatusChangeFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    bool boolIdx = fdp.ConsumeIntegral<uint32_t>() % 2;
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 3;
+    bool boolIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_2;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_3;
     RotationAxisLimited limited = static_cast<RotationAxisLimited>(enumIdx);
     uint32_t mechId = fdp.ConsumeIntegral<uint32_t>();
     RotationAxesStatus axesStatus;

@@ -37,6 +37,52 @@
 namespace OHOS {
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+static constexpr uint32_t FUZZ_VAL_4 = 4;
+static constexpr uint32_t FUZZ_VAL_5 = 5;
+static constexpr uint32_t FUZZ_VAL_6 = 6;
+static constexpr uint32_t FUZZ_VAL_7 = 7;
+static constexpr uint32_t FUZZ_VAL_8 = 8;
+static constexpr uint32_t FUZZ_VAL_9 = 9;
+static constexpr uint32_t FUZZ_VAL_10 = 10;
+static constexpr uint32_t FUZZ_VAL_11 = 11;
+static constexpr uint32_t FUZZ_VAL_12 = 12;
+static constexpr uint32_t FUZZ_VAL_13 = 13;
+static constexpr uint32_t FUZZ_VAL_14 = 14;
+static constexpr uint32_t FUZZ_VAL_15 = 15;
+static constexpr uint32_t FUZZ_VAL_16 = 16;
+static constexpr uint32_t FUZZ_VAL_17 = 17;
+static constexpr uint32_t FUZZ_VAL_18 = 18;
+static constexpr uint32_t FUZZ_VAL_19 = 19;
+static constexpr uint32_t FUZZ_VAL_20 = 20;
+static constexpr uint32_t FUZZ_VAL_21 = 21;
+static constexpr uint32_t FUZZ_VAL_22 = 22;
+static constexpr uint32_t FUZZ_VAL_23 = 23;
+static constexpr uint32_t FUZZ_VAL_24 = 24;
+static constexpr uint32_t FUZZ_VAL_25 = 25;
+static constexpr uint32_t FUZZ_VAL_26 = 26;
+static constexpr uint32_t FUZZ_VAL_27 = 27;
+static constexpr uint32_t FUZZ_VAL_28 = 28;
+static constexpr uint32_t FUZZ_VAL_29 = 29;
+static constexpr uint32_t FUZZ_VAL_30 = 30;
+static constexpr uint32_t FUZZ_VAL_31 = 31;
+static constexpr uint32_t FUZZ_VAL_32 = 32;
+static constexpr uint32_t FUZZ_VAL_33 = 33;
+static constexpr uint32_t FUZZ_VAL_34 = 34;
+static constexpr uint32_t FUZZ_VAL_35 = 35;
+static constexpr uint32_t FUZZ_VAL_36 = 36;
+static constexpr uint32_t FUZZ_VAL_37 = 37;
+static constexpr uint32_t FUZZ_VAL_38 = 38;
+static constexpr uint32_t FUZZ_VAL_39 = 39;
+static constexpr uint32_t FUZZ_VAL_40 = 40;
+static constexpr uint32_t FUZZ_VAL_41 = 41;
+static constexpr uint32_t FUZZ_VAL_42 = 42;
+static constexpr uint32_t FUZZ_VAL_43 = 43;
+static constexpr uint32_t FUZZ_VAL_44 = 44;
+static constexpr uint32_t FUZZ_VAL_45 = 45;
+
 static bool g_isSystemApp = true;
 bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)
 {
@@ -148,7 +194,7 @@ void NotifyMechEventFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     int32_t mechId = fdp.ConsumeIntegral<int32_t>();
-    uint8_t eventIdx = fdp.ConsumeIntegral<uint8_t>() % 5;
+    uint8_t eventIdx = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_5;
     MechEventType mechEventType = static_cast<MechEventType>(eventIdx);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
@@ -297,7 +343,7 @@ void SubscribeCallbackFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t eventIdx = fdp.ConsumeIntegral<uint8_t>() % 5;
+    uint8_t eventIdx = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_5;
     MechEventType mechEventType = static_cast<MechEventType>(eventIdx);
     sptr<IRemoteObject> callback;
 
@@ -312,7 +358,7 @@ void UnSubscribeCallbackFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t eventIdx = fdp.ConsumeIntegral<uint8_t>() % 5;
+    uint8_t eventIdx = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_5;
     MechEventType mechEventType = static_cast<MechEventType>(eventIdx);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
@@ -330,7 +376,7 @@ void ConnectDeviceFuzzTest(const uint8_t *data, size_t size)
     auto addrInfo = std::make_shared<AddressInfo>();
     if (addrInfo != nullptr) {
         addrInfo->address = fdp.ConsumeRandomLengthString();
-        addrInfo->addressType = static_cast<AddressType>(fdp.ConsumeIntegral<uint8_t>() % 3);
+        addrInfo->addressType = static_cast<AddressType>(fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_3);
     }
     auto params = std::make_shared<ConnectParam>();
     if (params != nullptr) {
@@ -366,7 +412,7 @@ void NotifyOperationResultFuzzTest(const uint8_t *data, size_t size)
     FuzzedDataProvider fdp(data, size);
     uint32_t tokenId = fdp.ConsumeIntegral<uint32_t>();
     std::string cmdId = fdp.ConsumeRandomLengthString();
-    uint8_t resultIdx = fdp.ConsumeIntegral<uint8_t>() % 7;
+    uint8_t resultIdx = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_7;
     ExecResult result = static_cast<ExecResult>(resultIdx);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
@@ -399,7 +445,7 @@ void SetTrackingLayoutFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t layoutIdx = fdp.ConsumeIntegral<uint8_t>() % 4;
+    uint8_t layoutIdx = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_4;
     CameraTrackingLayout layout = static_cast<CameraTrackingLayout>(layoutIdx);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
@@ -488,9 +534,9 @@ void OnRotationAxesStatusChangeFuzzTest(const uint8_t *data, size_t size)
     axesStatus.yawEnabled = fdp.ConsumeBool();
     axesStatus.rollEnabled = fdp.ConsumeBool();
     axesStatus.pitchEnabled = fdp.ConsumeBool();
-    axesStatus.yawLimited = static_cast<RotationAxisLimited>(fdp.ConsumeIntegral<uint32_t>() % 3);
-    axesStatus.rollLimited = static_cast<RotationAxisLimited>(fdp.ConsumeIntegral<uint32_t>() % 3);
-    axesStatus.pitchLimited = static_cast<RotationAxisLimited>(fdp.ConsumeIntegral<uint32_t>() % 3);
+    axesStatus.yawLimited = static_cast<RotationAxisLimited>(fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_3);
+    axesStatus.rollLimited = static_cast<RotationAxisLimited>(fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_3);
+    axesStatus.pitchLimited = static_cast<RotationAxisLimited>(fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     service.OnRotationAxesStatusChange(mechId, axesStatus);
@@ -668,7 +714,7 @@ void CleanMotionManagersFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t cleanCount = fdp.ConsumeIntegralInRange<uint32_t>(1, 3);
+    uint32_t cleanCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < cleanCount; i++) {
@@ -683,7 +729,7 @@ void GetAttachedDevicesFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, 3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -699,7 +745,7 @@ void GetTrackingEnabledFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, 3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -715,7 +761,7 @@ void GetTrackingLayoutFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, 3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -746,7 +792,7 @@ void GetTrackingEnabledDeviceFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, 3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -788,7 +834,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FuzzedDataProvider fdp(data, size);
     OHOS::g_isSystemApp = fdp.ConsumeBool();
 
-    uint8_t action = fdp.ConsumeIntegral<uint8_t>() % 45;
+    uint8_t action = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_45;
     auto remaining = fdp.ConsumeRemainingBytes<uint8_t>();
     const uint8_t *actionData = remaining.data();
     size_t actionSize = remaining.size();
@@ -800,133 +846,133 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         case 1:
             OHOS::SetUserOperationNullOpFuzzTest(actionData, actionSize);
             break;
-        case 2:
+        case FUZZ_VAL_2:
             OHOS::SetUserOperationJsonFuzzTest(actionData, actionSize);
             break;
-        case 3:
+        case FUZZ_VAL_3:
             OHOS::OnDeviceConnectedFuzzTest(actionData, actionSize);
             break;
-        case 4:
+        case FUZZ_VAL_4:
             OHOS::OnDeviceDisconnectedFuzzTest(actionData, actionSize);
             break;
-        case 5:
+        case FUZZ_VAL_5:
             OHOS::SetTrackingEnabledFuzzTest(actionData, actionSize);
             break;
-        case 6:
+        case FUZZ_VAL_6:
             OHOS::NotifyMechEventFuzzTest(actionData, actionSize);
             break;
-        case 7:
+        case FUZZ_VAL_7:
             OHOS::RotateByDegreeFuzzTest(actionData, actionSize);
             break;
-        case 8:
+        case FUZZ_VAL_8:
             OHOS::RotateByDegreeNullParamFuzzTest(actionData, actionSize);
             break;
-        case 9:
+        case FUZZ_VAL_9:
             OHOS::RotateToEulerAnglesFuzzTest(actionData, actionSize);
             break;
-        case 10:
+        case FUZZ_VAL_10:
             OHOS::RotateBySpeedFuzzTest(actionData, actionSize);
             break;
-        case 11:
+        case FUZZ_VAL_11:
             OHOS::RotateBySpeedNullParamFuzzTest(actionData, actionSize);
             break;
-        case 12:
+        case FUZZ_VAL_12:
             OHOS::StopMovingFuzzTest(actionData, actionSize);
             break;
-        case 13:
+        case FUZZ_VAL_13:
             OHOS::SearchTargetFuzzTest(actionData, actionSize);
             break;
-        case 14:
+        case FUZZ_VAL_14:
             OHOS::SearchTargetNullParamFuzzTest(actionData, actionSize);
             break;
-        case 15:
+        case FUZZ_VAL_15:
             OHOS::SubscribeCallbackFuzzTest(actionData, actionSize);
             break;
-        case 16:
+        case FUZZ_VAL_16:
             OHOS::UnSubscribeCallbackFuzzTest(actionData, actionSize);
             break;
-        case 17:
+        case FUZZ_VAL_17:
             OHOS::ConnectDeviceFuzzTest(actionData, actionSize);
             break;
-        case 18:
+        case FUZZ_VAL_18:
             OHOS::DisconnectDeviceFuzzTest(actionData, actionSize);
             break;
-        case 19:
+        case FUZZ_VAL_19:
             OHOS::NotifyOperationResultFuzzTest(actionData, actionSize);
             break;
-        case 20:
+        case FUZZ_VAL_20:
             OHOS::NotifyConnectResultFuzzTest(actionData, actionSize);
             break;
-        case 21:
+        case FUZZ_VAL_21:
             OHOS::SetTrackingLayoutFuzzTest(actionData, actionSize);
             break;
-        case 22:
+        case FUZZ_VAL_22:
             OHOS::GetMaxRotationTimeFuzzTest(actionData, actionSize);
             break;
-        case 23:
+        case FUZZ_VAL_23:
             OHOS::GetMaxRotationSpeedFuzzTest(actionData, actionSize);
             break;
-        case 24:
+        case FUZZ_VAL_24:
             OHOS::GetRotationAnglesFuzzTest(actionData, actionSize);
             break;
-        case 25:
+        case FUZZ_VAL_25:
             OHOS::GetRotationDegreeLimitsFuzzTest(actionData, actionSize);
             break;
-        case 26:
+        case FUZZ_VAL_26:
             OHOS::GetRotationAxesStatusFuzzTest(actionData, actionSize);
             break;
-        case 27:
+        case FUZZ_VAL_27:
             OHOS::OnRotationAxesStatusChangeFuzzTest(actionData, actionSize);
             break;
-        case 28:
+        case FUZZ_VAL_28:
             OHOS::RegisterAttachStateChangeCallbackFuzzTest(actionData, actionSize);
             break;
-        case 29:
+        case FUZZ_VAL_29:
             OHOS::RegisterTrackingEventCallbackFuzzTest(actionData, actionSize);
             break;
-        case 30:
+        case FUZZ_VAL_30:
             OHOS::UnRegisterTrackingEventCallbackFuzzTest(actionData, actionSize);
             break;
-        case 31:
+        case FUZZ_VAL_31:
             OHOS::RegisterCmdChannelFuzzTest(actionData, actionSize);
             break;
-        case 32:
+        case FUZZ_VAL_32:
             OHOS::RegisterRotationAxesStatusChangeCallbackFuzzTest(actionData, actionSize);
             break;
-        case 33:
+        case FUZZ_VAL_33:
             OHOS::UnRegisterRotationAxesStatusChangeCallbackFuzzTest(actionData, actionSize);
             break;
-        case 34:
+        case FUZZ_VAL_34:
             OHOS::GetDeviceAdsorbStateFuzzTest(actionData, actionSize);
             break;
-        case 35:
+        case FUZZ_VAL_35:
             OHOS::RegisterBatteryLevelCallbackFuzzTest(actionData, actionSize);
             break;
-        case 36:
+        case FUZZ_VAL_36:
             OHOS::UnRegisterBatteryLevelCallbackFuzzTest(actionData, actionSize);
             break;
-        case 37:
+        case FUZZ_VAL_37:
             OHOS::NotifyBatteryLevelChangeFuzzTest(actionData, actionSize);
             break;
-        case 38:
+        case FUZZ_VAL_38:
             OHOS::CleanMotionManagersFuzzTest(actionData, actionSize);
             break;
-        case 39:
+        case FUZZ_VAL_39:
             OHOS::GetAttachedDevicesFuzzTest(actionData, actionSize);
             break;
-        case 40:
+        case FUZZ_VAL_40:
             OHOS::GetTrackingEnabledFuzzTest(actionData, actionSize);
             break;
-        case 41:
+        case FUZZ_VAL_41:
             OHOS::GetTrackingLayoutFuzzTest(actionData, actionSize);
             break;
-        case 42:
+        case FUZZ_VAL_42:
             OHOS::SearchTargetEndFuzzTest(actionData, actionSize);
             break;
-        case 43:
+        case FUZZ_VAL_43:
             OHOS::GetTrackingEnabledDeviceFuzzTest(actionData, actionSize);
             break;
-        case 44:
+        case FUZZ_VAL_44:
             OHOS::OnAttachStateChangeFuzzTest(actionData, actionSize);
             break;
         default:

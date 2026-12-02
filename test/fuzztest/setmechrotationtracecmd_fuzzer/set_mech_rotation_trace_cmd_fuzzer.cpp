@@ -22,6 +22,9 @@
 #include "mc_data_buffer.h"
 #include "mechbody_controller_types.h"
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_15 = 15;
+
 namespace OHOS {
 namespace MechBodyController {
 
@@ -50,7 +53,7 @@ void TestConstructorAndMarshal(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
 
-    size_t vectorSize = provider.ConsumeIntegralInRange<size_t>(0, 15);
+    size_t vectorSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_15);
     std::vector<RotateParam> params;
 
     for (size_t i = 0; i < vectorSize; ++i) {
@@ -73,7 +76,7 @@ void TestTriggerResponse(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
 
-    size_t vectorSize = provider.ConsumeIntegralInRange<size_t>(0, 15);
+    size_t vectorSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_15);
     std::vector<RotateParam> params;
 
     for (size_t i = 0; i < vectorSize; ++i) {

@@ -127,10 +127,10 @@ public:
     int32_t SearchTarget(const std::string &cmdId, const TargetInfo &targetInfo, const SearchParams &searchParams);
 
     int32_t Move(const int32_t &mechId, const std::string &cmdId, MoveParams &moveParams);
- 
+
     int32_t MoveBySpeed(const int32_t &mechId, const std::string &cmdId,
         SpeedParams &speedParams, int32_t duration);
- 
+
     int32_t TurnBySpeed(const int32_t &mechId, const std::string &cmdId,
         float angleSpeed, int32_t duration);
 

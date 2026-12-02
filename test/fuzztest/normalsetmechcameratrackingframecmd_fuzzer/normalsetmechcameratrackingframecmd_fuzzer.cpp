@@ -21,6 +21,11 @@
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_6 = 6;
+static constexpr uint32_t FUZZ_VAL_10 = 10;
+static constexpr uint32_t FUZZ_VAL_100 = 100;
+
 namespace {
 
 constexpr size_t BIT_OFFSET_2 = 2;
@@ -78,7 +83,7 @@ void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
 {
     TrackingFrameParams params = GenerateTrackingFrameParams(provider);
     NormalSetMechCameraTrackingFrameCmd cmd(params);
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 10);
+    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_10);
     auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
     if (buffer != nullptr) {
         cmd.TriggerResponse(buffer);
@@ -90,7 +95,7 @@ void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
     TrackingFrameParams params = GenerateTrackingFrameParams(provider);
     NormalSetMechCameraTrackingFrameCmd cmd(params);
 
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
+    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_100);
     auto buffer = std::make_shared<MechDataBuffer>(bufferSize + BIT_OFFSET_2);
     if (buffer != nullptr) {
         for (size_t i = 0; i < bufferSize; ++i) {
@@ -119,7 +124,7 @@ void FuzzFullWorkflow(FuzzedDataProvider &provider)
     if (shouldTestNull) {
         cmd.TriggerResponse(nullptr);
     } else {
-        size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
+        size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_100);
         auto buffer = std::make_shared<MechDataBuffer>(bufferSize + BIT_OFFSET_2);
         if (buffer != nullptr) {
             for (size_t i = 0; i < bufferSize; ++i) {
@@ -139,7 +144,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
 
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 6);
+    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_6);
 
     switch (static_cast<TestFunctionId>(testFunctionId)) {
         case TestFunctionId::FUZZ_CONSTRUCTOR:

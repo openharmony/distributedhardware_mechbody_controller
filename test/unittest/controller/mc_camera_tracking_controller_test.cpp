@@ -129,7 +129,7 @@ HWTEST_F(McCameraTrackingControllerTest, UpdateMotionManagers_001, TestSize.Leve
     MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
     ret = mcCameraTrackingController.UpdateMotionManagers();
     EXPECT_EQ(ret, DEVICE_NOT_PLACED_ON_MECH);
-    
+
     DTEST_LOG << "McCameraTrackingControllerTest UpdateMotionManagers_001 end" << std::endl;
 }
 
@@ -435,7 +435,7 @@ HWTEST_F(McCameraTrackingControllerTest, BuildTrackingParams_005, TestSize.Level
 
     CameraStandard::FocusTrackingMetaInfo info;
     info.SetTrackingMode(CameraStandard::FocusTrackingMode::FOCUS_TRACKING_MODE_LOCKED);
-    
+
     CameraStandard::Rect trackingRegion;
     trackingRegion.topLeftX = 0.5f;
     trackingRegion.topLeftY = 0.5f;
@@ -655,8 +655,8 @@ HWTEST_F(McCameraTrackingControllerTest, ProcessTargetByType_001, TestSize.Level
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::HUMAN_HEAD, timestamp, headRect, 100, 0);
 
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
-    
+
+
     CameraStandard::Rect rect;
     rect.topLeftX = 0.3f;
     rect.topLeftY = 0.3f;
@@ -666,7 +666,7 @@ HWTEST_F(McCameraTrackingControllerTest, ProcessTargetByType_001, TestSize.Level
     sptr<CameraStandard::MetadataObject> mockObject =
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::FACE, timestamp, rect, 100, 0);
     detectedObjects.push_back(mockObject);
-    
+
     CameraStandard::Rect faceRect;
     faceRect.topLeftX = 0.32f;
     faceRect.topLeftY = 0.32f;
@@ -711,7 +711,7 @@ HWTEST_F(McCameraTrackingControllerTest, ProcessTargetByType_002, TestSize.Level
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::HUMAN_BODY, timestamp, bodyRect, 100, 0);
 
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
+
     CameraStandard::Rect faceRect;
     faceRect.topLeftX = 0.35f;
     faceRect.topLeftY = 0.35f;
@@ -846,7 +846,7 @@ HWTEST_F(McCameraTrackingControllerTest, FindBestFaceOrHeadForBody_001, TestSize
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::HUMAN_BODY, timestamp, bodyRect, 100, 0);
 
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
+
     CameraStandard::Rect faceRect;
     faceRect.topLeftX = 0.35f;
     faceRect.topLeftY = 0.35f;
@@ -997,7 +997,7 @@ HWTEST_F(McCameraTrackingControllerTest, GetTrackingTargetFallback_001, TestSize
 
     CameraStandard::Rect trackingRegion;
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
+
     CameraStandard::Rect objectRect;
     objectRect.topLeftX = 0.3f;
     objectRect.topLeftY = 0.3f;
@@ -2881,7 +2881,7 @@ HWTEST_F(McCameraTrackingControllerTest, CinematicVideoModeTrackingTargetFilter_
 
     DTEST_LOG << "McCameraTrackingControllerTest CinematicVideoModeTrackingTargetFilter_006 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : SensorCallback_003
  * @tc.number: SensorCallback_003
@@ -2943,7 +2943,7 @@ HWTEST_F(McCameraTrackingControllerTest, SensorCallback_005, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest SensorCallback_005 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_001
  * @tc.number: IsVertical_001
@@ -2952,16 +2952,16 @@ HWTEST_F(McCameraTrackingControllerTest, SensorCallback_005, TestSize.Level1)
 HWTEST_F(McCameraTrackingControllerTest, IsVertical_001, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_001 begin" << std::endl;
- 
+
     McCameraTrackingController& mcCameraTrackingController = McCameraTrackingController::GetInstance();
- 
+
     mcCameraTrackingController.sensorRotation_ = MobileRotation::UP;
     bool result = mcCameraTrackingController.IsVertical(MobileRotation::UP);
     EXPECT_TRUE(result);
- 
+
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_001 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_002
  * @tc.number: IsVertical_002
@@ -2970,16 +2970,16 @@ HWTEST_F(McCameraTrackingControllerTest, IsVertical_001, TestSize.Level1)
 HWTEST_F(McCameraTrackingControllerTest, IsVertical_002, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_002 begin" << std::endl;
- 
+
     McCameraTrackingController& mcCameraTrackingController = McCameraTrackingController::GetInstance();
- 
+
     mcCameraTrackingController.sensorRotation_ = MobileRotation::DOWN;
     bool result = mcCameraTrackingController.IsVertical(MobileRotation::DOWN);
     EXPECT_TRUE(result);
- 
+
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_002 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_003
  * @tc.number: IsVertical_003
@@ -2997,7 +2997,7 @@ HWTEST_F(McCameraTrackingControllerTest, IsVertical_003, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_003 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_004
  * @tc.number: IsVertical_004
@@ -3006,16 +3006,16 @@ HWTEST_F(McCameraTrackingControllerTest, IsVertical_003, TestSize.Level1)
 HWTEST_F(McCameraTrackingControllerTest, IsVertical_004, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_004 begin" << std::endl;
- 
+
     McCameraTrackingController& mcCameraTrackingController = McCameraTrackingController::GetInstance();
- 
+
     mcCameraTrackingController.sensorRotation_ = MobileRotation::RIGHT;
     bool result = mcCameraTrackingController.IsVertical(MobileRotation::RIGHT);
     EXPECT_FALSE(result);
- 
+
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_004 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : Init_001
  * @tc.number: Init_001
@@ -3050,7 +3050,7 @@ HWTEST_F(McCameraTrackingControllerTest, Init_001, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest Init_001 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : Init_002
  * @tc.number: Init_002
@@ -3091,7 +3091,7 @@ HWTEST_F(McCameraTrackingControllerTest, Init_002, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest Init_002 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : Init_003
  * @tc.number: Init_003
@@ -3131,7 +3131,7 @@ HWTEST_F(McCameraTrackingControllerTest, Init_003, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest Init_003 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : UnInit_001
  * @tc.number: UnInit_001

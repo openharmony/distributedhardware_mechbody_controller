@@ -59,7 +59,7 @@ namespace {
     constexpr int32_t DEGREE_CONSTANT_360 = 360;
 
     constexpr int32_t TRACKING_STATE_TIME = 500;    // ms
- 
+
     constexpr float TRACKING_LOST_CHECK = 0.0001f;
     constexpr float OFFSET_VALUE_BASE = 0.02f;
     constexpr float OFFSET_VALUE_BASE_1 = 0.01f;
@@ -401,7 +401,7 @@ void McCameraTrackingController::UpdateCurrentCameraInfoByCaptureSessionInfo(
     currentCameraInfo_->isCameraOn.store(captureSessionInfo.sessionStatus, std::memory_order_relaxed);
     cameraMode_.store(static_cast<uint8_t>(currentCameraInfo_->sessionMode), std::memory_order_relaxed);
 }
- 
+
 uint8_t McCameraTrackingController::GetCamereModeInfo()
 {
     return cameraMode_.load(std::memory_order_relaxed);
@@ -585,7 +585,7 @@ bool McCameraTrackingController::IsCurrentFocus()
 int32_t McCameraTrackingController::UpdateMotionManagers()
 {
     HILOGI("start");
-    if(eventHandler_ != nullptr){
+    if (eventHandler_ != nullptr){
         eventHandler_->RemoveTask(SEND_CAMERA_INFO_TASK_NAME);
         eventHandler_->PostTask([]() {
             McCameraTrackingController::GetInstance().UpdateMotionManagers();
@@ -634,10 +634,10 @@ void McCameraTrackingController::MechkitForecastDfxCurTime(int32_t ignoredFrameN
             std::chrono::system_clock::now()).time_since_epoch().count());
         HILOGI("MechkitForecastDfxCurTime isTracking: %{public}lu", trackingTimeCur_);
     }
- 
+
 #endif
 }
- 
+
 uint64_t McCameraTrackingController::GetPredictDfxCurTime()
 {
     return trackingTimeCur_;
@@ -1191,7 +1191,7 @@ int32_t McCameraTrackingController::GetTrackingLayout(CameraTrackingLayout &came
     cameraTrackingLayout = horizontal_ + MIDDLE_VALUE_HORIZONTAL > MIDDLE_MAX ? CameraTrackingLayout::RIGHT
         : (horizontal_ + MIDDLE_VALUE_HORIZONTAL < MIDDLE_MIN ? CameraTrackingLayout::LEFT
         : CameraTrackingLayout::MIDDLE);
-    
+
     currentCameraInfo_->currentCameraTrackingLayout = cameraTrackingLayout;
     return ERR_OK;
 }
@@ -1632,13 +1632,13 @@ void McCameraTrackingController::AddYOffset(ROI &roi, CameraType cameraType,
     HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetY;
     float xOffset = -offsetX;
- 
+
     if (cameraType == CameraType::FRONT) {
         yOffset = -yOffset;
     }
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = roi.y + yOffset;
- 
+
     if (isFace) {
         xOffset += FACE_OFFSET;
     }
@@ -1649,14 +1649,14 @@ void McCameraTrackingController::AddYOffset(ROI &roi, CameraType cameraType,
     roi.x = roi.x + xOffset;
     HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
- 
+
 void McCameraTrackingController::AddXOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
     HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetX;
     float xOffset = -offsetY;
- 
+
     if (isFace) {
         if (cameraType == CameraType::FRONT) {
             yOffset -= FACE_OFFSET;
@@ -1675,7 +1675,7 @@ void McCameraTrackingController::AddXOffset(ROI &roi, CameraType cameraType,
 
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = roi.y + yOffset;
- 
+
     xOffset = xOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (xOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : xOffset);
     roi.x = roi.x + xOffset;
     HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
@@ -1687,7 +1687,7 @@ void McCameraTrackingController::AdjustYOffset(ROI &roi, CameraType cameraType,
     HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetY;
     float xOffset = -offsetX;
- 
+
     float virtualCenterY = 0.0f;
     if (cameraType == CameraType::FRONT) {
         virtualCenterY = MIDDLE_VALUE_HORIZONTAL - yOffset;
@@ -1711,7 +1711,7 @@ void McCameraTrackingController::AdjustYOffset(ROI &roi, CameraType cameraType,
     roi.x = roi.x + xOffset;
     HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
- 
+
 void McCameraTrackingController::AdjustXOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
@@ -1735,7 +1735,7 @@ void McCameraTrackingController::AdjustXOffset(ROI &roi, CameraType cameraType,
     }
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = roi.y + yOffset;
-    
+
     float virtualCenterX = MIDDLE_VALUE_HORIZONTAL + xOffset;
     if (roi.x > virtualCenterX) {
         xOffset = (roi.x - virtualCenterX) / (UP_LIMIT - virtualCenterX) * (1 - MIDDLE_VALUE_HORIZONTAL);

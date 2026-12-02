@@ -64,7 +64,7 @@ struct AppForegroundInfo {
     int64_t startTime;
     uint64_t duration = 0;
     int32_t state;
-    
+
     bool operator<(const AppForegroundInfo& other) const
     {
         return bundleName < other.bundleName;

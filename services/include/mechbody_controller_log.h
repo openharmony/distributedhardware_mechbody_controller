@@ -286,7 +286,7 @@ enum {
     * Result(96469026) for metadata info is empty.
     */
     METADATA_INFO_IS_EMPTY,
-    
+
     /**
     * Result(96469027) for get fov info tag failed.
     */

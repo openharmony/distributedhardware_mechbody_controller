@@ -12,39 +12,39 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #include <gtest/gtest.h>
 #include <memory>
- 
+
 #include "mc_wheel_get_mech_movement_capability_cmd.h"
 #include "mechbody_controller_log.h"
- 
+
 using namespace testing;
 using namespace testing::ext;
- 
+
 namespace OHOS {
 namespace MechBodyController {
- 
+
 class WheelGetMechMovementCapabilityCmdTest : public testing::Test {
 public:
     static void SetUpTestCase()
     {
     }
- 
+
     static void TearDownTestCase()
     {
     }
- 
+
     void SetUp()
     {
         memset_s(g_capabilityInfo, MAX_CAPABILITY_BIT_NUM * sizeof(uint32_t), 0, sizeof(g_capabilityInfo));
     }
- 
+
     void TearDown()
     {
     }
 };
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_Constructor_001
  * @tc.number: WheelGetMechMovementCapabilityCmd_Constructor_001
@@ -59,7 +59,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     EXPECT_EQ(cmd.GetRspSize(), 20);
     EXPECT_EQ(cmd.GetResult(), 0);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_Marshal_001
  * @tc.number: WheelGetMechMovementCapabilityCmd_Marshal_001
@@ -71,7 +71,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     auto buffer = cmd.Marshal();
     ASSERT_NE(buffer, nullptr);
     EXPECT_EQ(buffer->Size(), 2);
- 
+
     uint8_t cmdSet = 0;
     uint8_t cmdId = 0;
     EXPECT_EQ(buffer->ReadUint8(0, cmdSet), ERR_OK);
@@ -79,7 +79,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     EXPECT_EQ(cmdSet, 0x03);
     EXPECT_EQ(cmdId, 0x01);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_SetCapability_001
  * @tc.number: WheelGetMechMovementCapabilityCmd_SetCapability_001
@@ -94,7 +94,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     uint32_t bitIndex = 5 % 32;
     EXPECT_EQ(g_capabilityInfo[index], (1u << bitIndex));
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_SetCapability_002
  * @tc.number: WheelGetMechMovementCapabilityCmd_SetCapability_002
@@ -109,7 +109,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     uint32_t bitIndex = 35 % 32;
     EXPECT_EQ(g_capabilityInfo[index], (1u << bitIndex));
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_SetCapabilityBitValue_001
  * @tc.number: WheelGetMechMovementCapabilityCmd_SetCapabilityBitValue_001
@@ -132,7 +132,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     EXPECT_TRUE(g_capabilityInfo[index2] & (1u << bitIndex2));
     EXPECT_TRUE(g_capabilityInfo[index7] & (1u << bitIndex7));
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_SetCapabilityBitValue_002
  * @tc.number: WheelGetMechMovementCapabilityCmd_SetCapabilityBitValue_002
@@ -146,7 +146,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     cmd.SetCapabilityBitValue(0, 0, 0);
     EXPECT_EQ(g_capabilityInfo[0], 0u);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_SetCapabilityBitValue_003
  * @tc.number: WheelGetMechMovementCapabilityCmd_SetCapabilityBitValue_003
@@ -166,7 +166,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     uint32_t capBitIndex = expectedCap % 32;
     EXPECT_TRUE(g_capabilityInfo[capIndex] & (1u << capBitIndex));
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_OnDataReceive_001
  * @tc.number: WheelGetMechMovementCapabilityCmd_OnDataReceive_001
@@ -180,7 +180,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     // Should return early without processing, g_capabilityInfo should remain 0
     EXPECT_EQ(g_capabilityInfo[0], 0u);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_OnDataReceive_002
  * @tc.number: WheelGetMechMovementCapabilityCmd_OnDataReceive_002
@@ -195,7 +195,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     // Should return early due to len > 32
     EXPECT_EQ(g_capabilityInfo[0], 0u);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_OnDataReceive_003
  * @tc.number: WheelGetMechMovementCapabilityCmd_OnDataReceive_003
@@ -212,7 +212,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     EXPECT_TRUE(g_capabilityInfo[0] & (1u << 9));  // NOD
     EXPECT_TRUE(g_capabilityInfo[0] & (1u << 10)); // HEAD_SHAKE
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_OnDataReceive_004
  * @tc.number: WheelGetMechMovementCapabilityCmd_OnDataReceive_004
@@ -228,7 +228,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     // 0xFF at start=0, index=0 sets bits 0-7
     EXPECT_EQ(g_capabilityInfo[0], 0xFFu | (1u << 3) | (1u << 7) | (1u << 9) | (1u << 10));
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_OnDataReceive_005
  * @tc.number: WheelGetMechMovementCapabilityCmd_OnDataReceive_005
@@ -257,7 +257,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     EXPECT_TRUE(g_capabilityInfo[0] & (1u << 9));
     EXPECT_TRUE(g_capabilityInfo[0] & (1u << 10));
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_TriggerResponse_001
  * @tc.number: WheelGetMechMovementCapabilityCmd_TriggerResponse_001
@@ -270,7 +270,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     cmd.TriggerResponse(nullptr);
     EXPECT_EQ(cmd.GetResult(), initialResult);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_TriggerResponse_002
  * @tc.number: WheelGetMechMovementCapabilityCmd_TriggerResponse_002
@@ -285,7 +285,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     cmd.TriggerResponse(buffer);
     EXPECT_EQ(cmd.GetResult(), initialResult);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_TriggerResponse_003
  * @tc.number: WheelGetMechMovementCapabilityCmd_TriggerResponse_003
@@ -309,7 +309,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     cmd.TriggerResponse(buffer);
     EXPECT_EQ(cmd.GetResult(), 1);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_TriggerResponse_004
  * @tc.number: WheelGetMechMovementCapabilityCmd_TriggerResponse_004
@@ -335,7 +335,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     EXPECT_EQ(cmd.GetResult(), 0);
     EXPECT_TRUE(callbackTriggered);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_TriggerResponse_005
  * @tc.number: WheelGetMechMovementCapabilityCmd_TriggerResponse_005
@@ -357,7 +357,7 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     cmd.TriggerResponse(buffer);
     EXPECT_EQ(cmd.GetResult(), 2);
 }
- 
+
 /**
  * @tc.name  : WheelGetMechMovementCapabilityCmd_GetResult_001
  * @tc.number: WheelGetMechMovementCapabilityCmd_GetResult_001
@@ -368,6 +368,6 @@ HWTEST_F(WheelGetMechMovementCapabilityCmdTest, WheelGetMechMovementCapabilityCm
     WheelGetMechMovementCapabilityCmd cmd;
     EXPECT_EQ(cmd.GetResult(), 0);
 }
- 
+
 } // namespace MechBodyController
 } // namespace OHOS

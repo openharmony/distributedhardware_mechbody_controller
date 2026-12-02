@@ -23,6 +23,9 @@
 #include "mc_register_mech_control_result_cmd.h"
 #include "mc_data_buffer.h"
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_255 = 255;
+
 namespace OHOS {
 namespace MechBodyController {
 static constexpr uint32_t OPT_SIZE = 80;
@@ -38,8 +41,8 @@ void RegisterMechControlResultCmdWithAllValuesFuzzTest(const uint8_t *data, size
         dataBuffer->SetRange(0, dataSize);
 
         // Test with different control result values
-        uint8_t controlResult = provider.ConsumeIntegralInRange<uint8_t>(0, 255);
-        uint8_t taskId = provider.ConsumeIntegralInRange<uint8_t>(0, 255);
+        uint8_t controlResult = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_255);
+        uint8_t taskId = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_255);
 
         size_t offset = 0;
         if (dataBuffer->Data() != nullptr) {

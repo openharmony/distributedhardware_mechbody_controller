@@ -40,13 +40,13 @@ void OnStateChangedFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    
+
     // Consume transport parameter
     int transport = fdp.ConsumeIntegral<int>();
-    
+
     // Consume status parameter
     int status = fdp.ConsumeIntegral<int>();
-    
+
     // Get BluetoothStateListener instance and call OnStateChanged
     auto listener = BluetoothStateListener::GetInstance();
     listener->OnStateChanged(transport, status);
@@ -59,13 +59,13 @@ void OnStateChangedBoundaryFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    
+
     // Test with boundary values for transport
     int transport = fdp.ConsumeIntegralInRange<int>(-1000, 1000);
-    
+
     // Test with boundary values for status
     int status = fdp.ConsumeIntegralInRange<int>(-1000, 1000);
-    
+
     auto listener = BluetoothStateListener::GetInstance();
     listener->OnStateChanged(transport, status);
 }
@@ -77,9 +77,9 @@ void OnStateChangedCombinedFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    
+
     auto listener = BluetoothStateListener::GetInstance();
-    
+
     int length = 10;
     // Test multiple state changes in sequence
     for (int i = 0; i < length && fdp.remaining_bytes() > 0; i++) {
@@ -96,10 +96,10 @@ void InitBluetoothStateFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    
+
     // Get BluetoothStateListener instance
     auto listener = BluetoothStateListener::GetInstance();
-    
+
     // Use fuzz data to control the number of times to initialize
     uint32_t initCount = fdp.ConsumeIntegralInRange<uint32_t>(MIN_INIT_COUNT, MAX_INIT_COUNT);
     for (uint32_t i = 0; i < initCount; i++) {
@@ -114,21 +114,21 @@ void BluetoothStateListenerCombinedFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    
+
     auto listener = BluetoothStateListener::GetInstance();
-    
+
     // Initialize bluetooth state
     listener->InitBluetoothState();
-    
+
     // Test various state changes
     int transport = fdp.ConsumeIntegral<int>();
     int status = fdp.ConsumeIntegral<int>();
     listener->OnStateChanged(transport, status);
-    
+
     // Test with ADAPTER_BREDR transport
     listener->OnStateChanged(static_cast<int>(Bluetooth::BTTransport::ADAPTER_BREDR),
         fdp.ConsumeBool() ? Bluetooth::BTStateID::STATE_TURN_ON : Bluetooth::BTStateID::STATE_TURN_OFF);
-    
+
     // Test with ADAPTER_BLE transport
     listener->OnStateChanged(static_cast<int>(Bluetooth::BTTransport::ADAPTER_BLE),
         fdp.ConsumeBool() ? Bluetooth::BTStateID::STATE_TURN_ON : Bluetooth::BTStateID::STATE_TURN_OFF);

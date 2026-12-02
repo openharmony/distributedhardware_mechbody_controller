@@ -490,10 +490,10 @@ HWTEST_F(BleSendManagerTest, OnReceive_005, testing::ext::TestSize.Level3) {
     // Given: BleSendManager with valid data
     uint8_t data[] = {0x01, 0x02, 0x03, 0x04};
     size_t size = sizeof(data);
-    
+
     // When: OnReceive is called
     int32_t ret = bleSendManager_->OnReceive(data, size);
-    
+
     // Then: Should return ERROR_NO_LISTENERS since no listeners are registered
     ASSERT_EQ(ret, -10001); // ERROR_NO_LISTENERS
 }
@@ -1294,7 +1294,7 @@ HWTEST_F(HostObserverTest, OnStateChanged_002, testing::ext::TestSize.Level3) {
     BleSendManager& bleSendManager = BleSendManager::GetInstance();
     bleSendManager.SetBluetoothServiceStoped(true);
     bool originalBluetoothStopped = bleSendManager.HasBluetoothServiceStoped();
-    
+
     int transport = 1; // TRANSPORT_BREDR
     int status = static_cast<int>(Bluetooth::BTStateID::STATE_TURN_OFF);
 
@@ -1314,7 +1314,7 @@ HWTEST_F(BluetoothServiceStatusChangeListenerTest, OnRemoveSystemAbility_001, te
     // Given: BluetoothServiceStatusChangeListener instance and BleSendManager
     BleSendManager& bleSendManager = BleSendManager::GetInstance();
     bleSendManager.SetBluetoothServiceStoped(false);
-    
+
     int32_t systemAbilityId = 2901; // BLUETOOTH_SERVICE_SERVICE_SA_ID
     std::string deviceId = "test_device";
 
@@ -1335,7 +1335,7 @@ HWTEST_F(BluetoothServiceStatusChangeListenerTest, OnRemoveSystemAbility_002, te
     BleSendManager& bleSendManager = BleSendManager::GetInstance();
     bleSendManager.SetBluetoothServiceStoped(false);
     bool originalBluetoothStopped = bleSendManager.HasBluetoothServiceStoped();
-    
+
     int32_t systemAbilityId = 1001; // Non-bluetooth service ID
     std::string deviceId = "test_device";
 

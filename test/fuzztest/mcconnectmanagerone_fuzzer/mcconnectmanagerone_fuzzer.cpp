@@ -101,7 +101,7 @@ void AddMechInfoFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    
+
     MechInfo mechInfo;
     mechInfo.mechId = fdp.ConsumeIntegral<int32_t>();
     mechInfo.mechType = static_cast<MechType>(fdp.ConsumeIntegral<int32_t>());

@@ -295,7 +295,7 @@ void JsMechManagerService::InvokeCallbackTask(
 
     napi_value jsMechEvent;
     napi_create_object(item.env, &jsMechEvent);
-    
+
     // 创建第一个参数：mechId
     napi_value jsMechId;
     napi_create_int32(item.env, mechId, &jsMechId);
@@ -336,7 +336,7 @@ int32_t JsMechManagerService::SubscribeCallbackInvoke(const int32_t &mechId, con
     } else {
         HILOGW("No callback found for mechEventType: %{public}d", static_cast<int32_t>(mechEventType));
     }
-    
+
     HILOGI("end");
     return ERR_OK;
 }

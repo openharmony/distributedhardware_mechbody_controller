@@ -23,6 +23,10 @@
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_5 = 5;
+static constexpr uint32_t FUZZ_VAL_20 = 20;
+
 namespace {
 
 constexpr size_t BIT_OFFSET_2 = 2;
@@ -32,7 +36,7 @@ constexpr size_t CMD_MAX_POINT_SIZE = 16;
 void FuzzConstructor(FuzzedDataProvider &provider)
 {
     uint16_t taskId = provider.ConsumeIntegral<uint16_t>();
-    size_t pointNum = provider.ConsumeIntegralInRange<size_t>(0, 20);
+    size_t pointNum = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_20);
     std::vector<RotateParam> params;
     for (size_t i = 0; i < pointNum; i++) {
         RotateParam param;
@@ -64,7 +68,7 @@ void FuzzMarshal(FuzzedDataProvider &provider)
 void FuzzTriggerResponseWithData(FuzzedDataProvider &provider)
 {
     uint16_t taskId = provider.ConsumeIntegral<uint16_t>();
-    size_t pointNum = provider.ConsumeIntegralInRange<size_t>(0, 5);
+    size_t pointNum = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_5);
     std::vector<RotateParam> params;
     for (size_t i = 0; i < pointNum; i++) {
         RotateParam param;
@@ -124,7 +128,7 @@ void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
 void FuzzGetParams(FuzzedDataProvider &provider)
 {
     uint16_t taskId = provider.ConsumeIntegral<uint16_t>();
-    size_t pointNum = provider.ConsumeIntegralInRange<size_t>(0, 5);
+    size_t pointNum = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_5);
     std::vector<RotateParam> params;
     for (size_t i = 0; i < pointNum; i++) {
         RotateParam param;

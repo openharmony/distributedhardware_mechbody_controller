@@ -751,7 +751,7 @@ HWTEST_F(MechConnectManagerTest, GetMechInfo_001, TestSize.Level3)
     mechInfo.mechId = 1;
     mechInfo.mac = "AA:BB:CC:DD:EE:FF";
     mechConnectManager.mechInfos_.insert(mechInfo);
-    
+
     std::string mac = "AA:BB:CC:DD:EE:FF";
     MechInfo resultInfo;
     int32_t ret = mechConnectManager.GetMechInfo(mac, resultInfo);
@@ -770,7 +770,7 @@ HWTEST_F(MechConnectManagerTest, GetMechInfo_002, TestSize.Level3)
     DTEST_LOG << "MechConnectManagerTest GetMechInfo_002 begin" << std::endl;
     MechConnectManager& mechConnectManager = MechConnectManager::GetInstance();
     mechConnectManager.mechInfos_.clear();
-    
+
     std::string mac = "AA:BB:CC:DD:EE:FF";
     MechInfo resultInfo;
     int32_t ret = mechConnectManager.GetMechInfo(mac, resultInfo);
@@ -1227,7 +1227,7 @@ HWTEST_F(MechConnectManagerTest, GetLocalDeviceBleStatus_001, TestSize.Level3)
     MechConnectManager::GetInstance().UpdateBleStatus(true);
     bool ret = MechConnectManager::GetInstance().GetLocalDeviceBleStatus();
     EXPECT_EQ(ret, true);
-    
+
     MechConnectManager::GetInstance().UpdateBleStatus(false);
     ret = MechConnectManager::GetInstance().GetLocalDeviceBleStatus();
     EXPECT_EQ(ret, false);
@@ -1259,7 +1259,7 @@ HWTEST_F(MechConnectManagerTest, GetMechInfo_EmptyMac, TestSize.Level3)
     DTEST_LOG << "MechConnectManagerTest GetMechInfo_EmptyMac begin" << std::endl;
     MechConnectManager& mechConnectManager = MechConnectManager::GetInstance();
     mechConnectManager.mechInfos_.clear();
-    
+
     std::string emptyMac = "";
     MechInfo resultInfo;
     int32_t ret = mechConnectManager.GetMechInfo(emptyMac, resultInfo);
@@ -1277,7 +1277,7 @@ HWTEST_F(MechConnectManagerTest, GetMechInfo_EmptyMac, TestSize.Level3)
 HWTEST_F(MechConnectManagerTest, NotifyMechState_002, TestSize.Level3)
 {
     DTEST_LOG << "MechConnectManagerTest NotifyMechState_002 begin" << std::endl;
- 
+
     // Given: 添加一个WHEEL_BASE类型、isFirstConnect为true的设备
     MechConnectManager::GetInstance().CleanMechInfo();
     MechInfo mechInfo;
@@ -1289,24 +1289,24 @@ HWTEST_F(MechConnectManagerTest, NotifyMechState_002, TestSize.Level3)
     mechInfo.state = AttachmentState::UNKNOWN;
     int32_t addRet = MechConnectManager::GetInstance().AddMechInfo(mechInfo);
     ASSERT_EQ(addRet, ERR_OK);
- 
+
     // When: 通知设备状态为ATTACHED，forceDisconnect=false
     // 进入WHEEL_BASE first connect分支，inner find_if能找到mechInfo
     bool ret = MechConnectManager::GetInstance().NotifyMechState(2001, true, false);
- 
+
     // Then: 应该返回true（WHEEL_BASE首次连接保持连接）
     EXPECT_TRUE(ret);
- 
+
     // 验证isFirstConnect已被更新为false
     MechInfo resultInfo;
     bool getRet = MechConnectManager::GetInstance().GetMechBasicInfo(2001, resultInfo);
     EXPECT_TRUE(getRet);
     EXPECT_FALSE(resultInfo.isFirstConnect);
- 
+
     MechConnectManager::GetInstance().CleanMechInfo();
     DTEST_LOG << "MechConnectManagerTest NotifyMechState_002 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : NotifyMechState_003
  * @tc.number: NotifyMechState_003
@@ -1316,7 +1316,7 @@ HWTEST_F(MechConnectManagerTest, NotifyMechState_002, TestSize.Level3)
 HWTEST_F(MechConnectManagerTest, NotifyMechState_003, TestSize.Level3)
 {
     DTEST_LOG << "MechConnectManagerTest NotifyMechState_003 begin" << std::endl;
- 
+
     // Given: 添加一个WHEEL_BASE类型、isFirstConnect为true的设备
     MechConnectManager::GetInstance().CleanMechInfo();
     MechInfo mechInfo;
@@ -1328,24 +1328,24 @@ HWTEST_F(MechConnectManagerTest, NotifyMechState_003, TestSize.Level3)
     mechInfo.state = AttachmentState::UNKNOWN;
     int32_t addRet = MechConnectManager::GetInstance().AddMechInfo(mechInfo);
     ASSERT_EQ(addRet, ERR_OK);
- 
+
     // When: 通知设备状态为ATTACHED，forceDisconnect=true
     // 因forceDisconnect=true，不进入WHEEL_BASE first connect分支，继续执行后续逻辑
     bool ret = MechConnectManager::GetInstance().NotifyMechState(2002, true, true);
- 
+
     // Then: 应该返回true（isAttached=true，不走disconnect逻辑）
     EXPECT_TRUE(ret);
- 
+
     // 验证isFirstConnect未被修改（仍为true，因为没进入WHEEL_BASE分支）
     MechInfo resultInfo;
     bool getRet = MechConnectManager::GetInstance().GetMechBasicInfo(2002, resultInfo);
     EXPECT_TRUE(getRet);
     EXPECT_TRUE(resultInfo.isFirstConnect);
- 
+
     MechConnectManager::GetInstance().CleanMechInfo();
     DTEST_LOG << "MechConnectManagerTest NotifyMechState_003 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : NotifyMechState_004
  * @tc.number: NotifyMechState_004
@@ -1355,7 +1355,7 @@ HWTEST_F(MechConnectManagerTest, NotifyMechState_003, TestSize.Level3)
 HWTEST_F(MechConnectManagerTest, NotifyMechState_004, TestSize.Level3)
 {
     DTEST_LOG << "MechConnectManagerTest NotifyMechState_004 begin" << std::endl;
- 
+
     // Given: 添加一个WHEEL_BASE类型、isFirstConnect为false的设备
     MechConnectManager::GetInstance().CleanMechInfo();
     MechInfo mechInfo;
@@ -1367,25 +1367,25 @@ HWTEST_F(MechConnectManagerTest, NotifyMechState_004, TestSize.Level3)
     mechInfo.state = AttachmentState::UNKNOWN;
     int32_t addRet = MechConnectManager::GetInstance().AddMechInfo(mechInfo);
     ASSERT_EQ(addRet, ERR_OK);
- 
+
     // When: 通知设备状态为DETACHED，forceDisconnect=false
     // 因isFirstConnect=false，不进入WHEEL_BASE first connect分支
     // 进入!isAttached分支，PostTask成功后返回true
     bool ret = MechConnectManager::GetInstance().NotifyMechState(2003, false, false);
- 
+
     // Then: 应该返回true（PostTask成功）
     EXPECT_TRUE(ret);
- 
+
     // 验证设备状态已更新为DETACHED
     MechInfo resultInfo;
     bool getRet = MechConnectManager::GetInstance().GetMechBasicInfo(2003, resultInfo);
     EXPECT_TRUE(getRet);
     EXPECT_EQ(resultInfo.state, AttachmentState::DETACHED);
- 
+
     MechConnectManager::GetInstance().CleanMechInfo();
     DTEST_LOG << "MechConnectManagerTest NotifyMechState_004 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : GetMechState_002
  * @tc.number: GetMechState_002
@@ -1394,7 +1394,7 @@ HWTEST_F(MechConnectManagerTest, NotifyMechState_004, TestSize.Level3)
 HWTEST_F(MechConnectManagerTest, GetMechState_002, TestSize.Level3)
 {
     DTEST_LOG << "MechConnectManagerTest GetMechState_002 begin" << std::endl;
- 
+
     // Given: 添加一个状态为UNKNOWN的设备
     MechConnectManager::GetInstance().CleanMechInfo();
     MechInfo mechInfo;
@@ -1404,17 +1404,17 @@ HWTEST_F(MechConnectManagerTest, GetMechState_002, TestSize.Level3)
     mechInfo.state = AttachmentState::UNKNOWN;
     int32_t addRet = MechConnectManager::GetInstance().AddMechInfo(mechInfo);
     ASSERT_EQ(addRet, ERR_OK);
- 
+
     // When: 获取设备状态
     AttachmentStateMap ret = MechConnectManager::GetInstance().GetMechState(3001);
- 
+
     // Then: 应该返回UNKNOWN
     EXPECT_EQ(ret, AttachmentStateMap::UNKNOWN);
- 
+
     MechConnectManager::GetInstance().CleanMechInfo();
     DTEST_LOG << "MechConnectManagerTest GetMechState_002 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : GetMechState_003
  * @tc.number: GetMechState_003
@@ -1423,7 +1423,7 @@ HWTEST_F(MechConnectManagerTest, GetMechState_002, TestSize.Level3)
 HWTEST_F(MechConnectManagerTest, GetMechState_003, TestSize.Level3)
 {
     DTEST_LOG << "MechConnectManagerTest GetMechState_003 begin" << std::endl;
- 
+
     // Given: 添加一个状态为DETACHED的设备
     MechConnectManager::GetInstance().CleanMechInfo();
     MechInfo mechInfo;
@@ -1433,17 +1433,17 @@ HWTEST_F(MechConnectManagerTest, GetMechState_003, TestSize.Level3)
     mechInfo.state = AttachmentState::DETACHED;
     int32_t addRet = MechConnectManager::GetInstance().AddMechInfo(mechInfo);
     ASSERT_EQ(addRet, ERR_OK);
- 
+
     // When: 获取设备状态
     AttachmentStateMap ret = MechConnectManager::GetInstance().GetMechState(3002);
- 
+
     // Then: 应该返回DETACHED
     EXPECT_EQ(ret, AttachmentStateMap::DETACHED);
- 
+
     MechConnectManager::GetInstance().CleanMechInfo();
     DTEST_LOG << "MechConnectManagerTest GetMechState_003 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : GetMechState_004_01
  * @tc.number: GetMechState_004_01
@@ -1452,7 +1452,7 @@ HWTEST_F(MechConnectManagerTest, GetMechState_003, TestSize.Level3)
 HWTEST_F(MechConnectManagerTest, GetMechState_004_01, TestSize.Level3)
 {
     DTEST_LOG << "MechConnectManagerTest GetMechState_004_01 begin" << std::endl;
- 
+
     // Given: 添加一个设备，通过强制类型转换设置一个非枚举值的state以进入else分支
     MechConnectManager::GetInstance().CleanMechInfo();
     MechInfo mechInfo;
@@ -1462,13 +1462,13 @@ HWTEST_F(MechConnectManagerTest, GetMechState_004_01, TestSize.Level3)
     mechInfo.state = static_cast<AttachmentState>(99);
     int32_t addRet = MechConnectManager::GetInstance().AddMechInfo(mechInfo);
     ASSERT_EQ(addRet, ERR_OK);
- 
+
     // When: 获取设备状态
     AttachmentStateMap ret = MechConnectManager::GetInstance().GetMechState(3003);
- 
+
     // Then: 非枚举值进入else分支，应返回UNKNOWN
     EXPECT_EQ(ret, AttachmentStateMap::UNKNOWN);
- 
+
     MechConnectManager::GetInstance().CleanMechInfo();
     DTEST_LOG << "MechConnectManagerTest GetMechState_004_01 end" << std::endl;
 }

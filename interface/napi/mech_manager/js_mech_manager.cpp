@@ -1705,11 +1705,11 @@ napi_value MechManager::Move(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
@@ -1741,7 +1741,7 @@ napi_value MechManager::Move(napi_env env, napi_callback_info info)
     }
     return promise;
 }
- 
+
 napi_value MechManager::MoveBySpeed(napi_env env, napi_callback_info info)
 {
     if (!PreCheckDevice(env)) {
@@ -1755,11 +1755,11 @@ napi_value MechManager::MoveBySpeed(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
@@ -1803,11 +1803,11 @@ napi_value MechManager::TurnBySpeed(napi_env env, napi_callback_info info)
     if (!GetTurnBySpeedParams(env, info, mechId, angleSpeed, duration)) {
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
@@ -1921,11 +1921,11 @@ napi_value MechManager::DoAction(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
@@ -2215,11 +2215,11 @@ napi_value MechManager::ConnectDevice(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
@@ -2451,7 +2451,7 @@ napi_value MechManager::CreateEulerAngles(napi_env env, const EulerAngles &degre
     napi_value roll;
     napi_create_double(env, degree.roll, &roll);
     napi_set_named_property(env, obj, "roll", roll);
-    
+
     napi_value pitch;
     napi_create_double(env, degree.pitch, &pitch);
     napi_set_named_property(env, obj, "pitch", pitch);
@@ -2584,20 +2584,20 @@ bool MechManager::GetMoveParams(napi_env env, napi_callback_info info,
     size_t argc = 2;
     napi_value args[2];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < PARAM_COUNT_TWO) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     napi_value moveParamsNapiObj = args[1];
     napi_value distanceNapiValue;
     napi_value angleNapiValue;
@@ -2632,20 +2632,20 @@ bool MechManager::GetMoveBySpeedParams(napi_env env, napi_callback_info info,
     size_t argc = 3;
     napi_value args[3];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < THREE) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     status = napi_get_value_int32(env, args[PARAM_COUNT_TWO], &duration);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
@@ -2653,7 +2653,7 @@ bool MechManager::GetMoveBySpeedParams(napi_env env, napi_callback_info info,
                 GetNapiValueTypeName(env, args[PARAM_COUNT_TWO])).c_str());
         return false;
     }
- 
+
     napi_value speedParamsNapiObj = args[1];
     napi_value speedNapiValue;
     napi_value angleNapiValue;
@@ -2682,20 +2682,20 @@ bool MechManager::GetTurnBySpeedParams(napi_env env, napi_callback_info info,
     size_t argc = 3;
     napi_value args[3];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < THREE) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     double value = 0.0f;
     status = napi_get_value_double(env, args[1], &value);
     if (status != napi_ok) {
@@ -2704,7 +2704,7 @@ bool MechManager::GetTurnBySpeedParams(napi_env env, napi_callback_info info,
         return false;
     }
     angleSpeed = static_cast<float>(value);
- 
+
     status = napi_get_value_int32(env, args[PARAM_COUNT_TWO], &duration);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
@@ -2721,20 +2721,20 @@ bool MechManager::GetDoActionParams(napi_env env, napi_callback_info info,
     size_t argc = 2;
     napi_value args[2];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < PARAM_COUNT_TWO) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     int32_t value = 0;
     status = napi_get_value_int32(env, args[1], &value);
     if (status != napi_ok) {
@@ -2745,7 +2745,7 @@ bool MechManager::GetDoActionParams(napi_env env, napi_callback_info info,
     actionType = static_cast<ActionType>(value);
     return true;
 }
- 
+
 int32_t MechManager::ExecuteSubscribe(
     std::vector<MechEventType> &mechEventTypes, CallbackFunctionInfo &callbackFunctionInfo)
 {

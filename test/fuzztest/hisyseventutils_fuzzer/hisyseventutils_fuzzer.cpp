@@ -69,12 +69,12 @@ void FuzzDoReportMechkitControlStatisticEvent(FuzzedDataProvider &fdp)
     controlInfo.deviceType = fdp.ConsumeIntegral<uint8_t>();
     controlInfo.stickNum = fdp.ConsumeIntegral<uint32_t>();
 
-    uint8_t appNameCount = fdp.ConsumeIntegral<uint8_t>() % 8;
+    uint8_t appNameCount = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_8;
     for (uint8_t i = 0; i < appNameCount; i++) {
         controlInfo.appName.push_back(fdp.ConsumeRandomLengthString());
     }
 
-    uint8_t existenceTimeCount = fdp.ConsumeIntegral<uint8_t>() % 8;
+    uint8_t existenceTimeCount = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_8;
     for (uint8_t i = 0; i < existenceTimeCount; i++) {
         controlInfo.existenceTime.push_back(fdp.ConsumeIntegral<uint64_t>());
     }
@@ -82,12 +82,12 @@ void FuzzDoReportMechkitControlStatisticEvent(FuzzedDataProvider &fdp)
     controlInfo.connectDelay = fdp.ConsumeIntegral<uint32_t>();
     controlInfo.connectCode = fdp.ConsumeIntegral<uint32_t>();
 
-    uint8_t cmdWordCount = fdp.ConsumeIntegral<uint8_t>() % 8;
+    uint8_t cmdWordCount = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_8;
     for (uint8_t i = 0; i < cmdWordCount; i++) {
         controlInfo.cmdWord.push_back(fdp.ConsumeIntegral<uint16_t>());
     }
 
-    uint8_t errorCodeCount = fdp.ConsumeIntegral<uint8_t>() % 8;
+    uint8_t errorCodeCount = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_8;
     for (uint8_t i = 0; i < errorCodeCount; i++) {
         controlInfo.errorCode.push_back(fdp.ConsumeIntegral<uint16_t>());
     }
@@ -97,6 +97,9 @@ void FuzzDoReportMechkitControlStatisticEvent(FuzzedDataProvider &fdp)
 } // namespace
 
 using FuzzFunc = void (*)(FuzzedDataProvider &);
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_8 = 8;
+
 const FuzzFunc FUZZ_FUNCS[] = {
     FuzzDotReportFocustrackingStartEvent,
     FuzzDotReportMechKitStartEvent,

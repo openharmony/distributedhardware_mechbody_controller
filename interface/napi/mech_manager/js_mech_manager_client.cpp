@@ -737,7 +737,7 @@ int32_t MechClient::Move(const int32_t &mechId, const std::string &cmdId, const 
     if (error != ERR_NONE) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     return reply.ReadInt32();
 }
 
@@ -772,7 +772,7 @@ int32_t MechClient::MoveBySpeed(const int32_t &mechId, const std::string &cmdId,
     if (error != ERR_NONE) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     return reply.ReadInt32();
 }
 
@@ -799,7 +799,7 @@ int32_t MechClient::TurnBySpeed(const int32_t &mechId, const std::string &cmdId,
     if (!data.WriteUint16(duration)) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     MessageParcel reply;
     MessageOption option;
     int32_t error = remote->SendRequest(
@@ -808,7 +808,7 @@ int32_t MechClient::TurnBySpeed(const int32_t &mechId, const std::string &cmdId,
     if (error != ERR_NONE) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     return reply.ReadInt32();
 }
 
@@ -840,7 +840,7 @@ int32_t MechClient::IsSupportAction(const int32_t &mechId, ActionType actionType
     if (result == ERR_OK) {
         isSupport = reply.ReadBool();
     }
- 
+
     return result;
 }
 
@@ -864,7 +864,7 @@ int32_t MechClient::DoAction(const int32_t &mechId, const std::string &cmdId,
     if (!data.WriteInt32(static_cast<int32_t>(actionType))) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     MessageParcel reply;
     MessageOption option;
     int32_t error = remote->SendRequest(
@@ -873,7 +873,7 @@ int32_t MechClient::DoAction(const int32_t &mechId, const std::string &cmdId,
     if (error != ERR_NONE) {
         return NAPI_SEND_DATA_FAIL;
     }
- 
+
     return reply.ReadInt32();
 }
 

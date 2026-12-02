@@ -208,7 +208,7 @@ uintptr_t DoActionInner(int32_t mechId, ActionTypeTaihe const& actionTypeTaihe)
     return promise;
 }
 
-void SubscribeInner(::taihe::array_view<MechEventTypeTaihe> events, 
+void SubscribeInner(::taihe::array_view<MechEventTypeTaihe> events,
     ::taihe::callback_view<void(MechEventInfoTaihe const&)> callback)
 {
     HILOGI("subscribe inner begin!");
@@ -297,4 +297,3 @@ TH_EXPORT_CPP_API_ConnectDeviceInner(ConnectDeviceInner);
 TH_EXPORT_CPP_API_DisconnectDeviceInner(DisconnectDeviceInner);
 TH_EXPORT_CPP_API_GetDeviceAdsorbStateInner(GetDeviceAdsorbStateInner);
 // NOLINTEND
-

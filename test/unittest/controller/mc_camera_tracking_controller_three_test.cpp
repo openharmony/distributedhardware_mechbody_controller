@@ -1611,7 +1611,7 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_012, TestSize.
 HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_013 begin" << std::endl;
- 
+
     McCameraTrackingController& controller = McCameraTrackingController::GetInstance();
     MobileRotation origRotation = controller.sensorRotation_;
     auto origCameraInfo = controller.currentCameraInfo_;
@@ -1627,7 +1627,7 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
     controller.currentCameraInfo_->isRecording = false;
     controller.isAutoCentering_.store(false);
     controller.isCameraDisabled_.store(false);
- 
+
     TrackingFrameParams params;
     params.roi.x = 0.3f;
     params.roi.y = 0.4f;
@@ -1658,10 +1658,10 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
             MechBodyControllerService::GetInstance().motionManagers_.erase(mechId);
         });
     }
- 
+
     // When: call HandleTrackingFrame while the original map is being mutated
     controller.HandleTrackingFrame(params);
- 
+
     eraserThread.join();
 
     EXPECT_GT(controller.lastTrackingFrameTimeNs_.load(), origLastFrameTimeNs);
@@ -1679,7 +1679,7 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
     controller.isAutoCentering_.store(origAutoCentering);
     controller.isCameraDisabled_.store(origCameraDisabled);
     controller.lastTrackingFrameTimeNs_.store(origLastFrameTimeNs);
- 
+
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_013 end" << std::endl;
 }
 

@@ -80,7 +80,7 @@ void WheelSetMechRotationTraceCmd::TriggerResponse(std::shared_ptr<MechDataBuffe
         HILOGE("Invalid input data for response");
         return;
     }
-    
+
     CHECK_ERR_RETURN(data->ReadUint16(BIT_OFFSET_2, taskId_), "read taskId_");
     HILOGI("taskId: %{public}u", taskId_);
 

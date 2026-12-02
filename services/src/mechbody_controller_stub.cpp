@@ -61,7 +61,7 @@ void MechBodyControllerStub::InitFuncsInner()
             &MechBodyControllerStub::GetCameraTrackingLayoutInner;
     funcsMap_[static_cast<uint32_t>(IMechBodyControllerCode::REGISTER_CMD_CHANNEL)] =
             &MechBodyControllerStub::RegisterCmdChannelInner;
-    
+
     InitFuncsInnerPart2();
 }
 
@@ -171,7 +171,7 @@ int32_t MechBodyControllerStub::GetAttachedDevicesInner(MessageParcel &data, Mes
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     std::set<MechInfo> mechInfos;
     int32_t result = MechBodyControllerService::GetInstance().GetAttachedDevices(mechInfos);
     bool writeResult = reply.WriteInt32(result);
@@ -190,7 +190,7 @@ int32_t MechBodyControllerStub::SetUserOperationInner(MessageParcel &data, Messa
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     std::shared_ptr<Operation> operation = std::make_shared<Operation>(
             static_cast<Operation>(data.ReadInt32()));
     std::string mac = data.ReadString();
@@ -203,7 +203,7 @@ int32_t MechBodyControllerStub::SetCameraTrackingEnabledInner(MessageParcel &dat
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     bool isEnable = data.ReadBool();
     int32_t result = MechBodyControllerService::GetInstance().SetTrackingEnabled(isEnable);
     bool writeResult = reply.WriteInt32(result);
@@ -216,7 +216,7 @@ int32_t MechBodyControllerStub::GetCameraTrackingEnabledInner(MessageParcel &dat
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     bool isEnable;
     int32_t result = MechBodyControllerService::GetInstance().GetTrackingEnabled(isEnable);
     bool writeResult = reply.WriteInt32(result);
@@ -232,7 +232,7 @@ int32_t MechBodyControllerStub::TrackingEventListenOnInner(MessageParcel &data, 
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     sptr <IRemoteObject> callback = data.ReadRemoteObject();
     int32_t result = MechBodyControllerService::GetInstance().RegisterTrackingEventCallback(callback);
     bool writeResult = reply.WriteInt32(result);
@@ -246,7 +246,7 @@ int32_t MechBodyControllerStub::TrackingEventListenOffInner(MessageParcel &data,
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     sptr <IRemoteObject> callback = data.ReadRemoteObject();
     int32_t result = MechBodyControllerService::GetInstance().UnRegisterTrackingEventCallback();
     bool writeResult = reply.WriteInt32(result);
@@ -260,7 +260,7 @@ int32_t MechBodyControllerStub::SetCameraTrackingLayoutInner(MessageParcel &data
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     auto trackingLayout = static_cast<CameraTrackingLayout>(data.ReadInt32());
     int32_t result = MechBodyControllerService::GetInstance().SetTrackingLayout(trackingLayout);
     bool writeResult = reply.WriteInt32(result);
@@ -273,7 +273,7 @@ int32_t MechBodyControllerStub::GetCameraTrackingLayoutInner(MessageParcel &data
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     CameraTrackingLayout trackingLayout = CameraTrackingLayout::DEFAULT;
     int32_t result = MechBodyControllerService::GetInstance().GetTrackingLayout(trackingLayout);
     HILOGI("GetMechCameraTrackingLayout : %{public}d", static_cast<int32_t>(trackingLayout));
@@ -299,7 +299,7 @@ int32_t MechBodyControllerStub::RotateByDegreeInner(MessageParcel &data, Message
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::string cmdId = data.ReadString();
     std::shared_ptr<RotateByDegreeParam> rotateByDegreeParam(data.ReadParcelable<RotateByDegreeParam>());
@@ -315,7 +315,7 @@ int32_t MechBodyControllerStub::RotateToEulerAnglesInner(MessageParcel &data, Me
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::string cmdId = data.ReadString();
     std::shared_ptr<RotateToEulerAnglesParam> rotateToEulerAnglesParam(
@@ -333,7 +333,7 @@ int32_t MechBodyControllerStub::GetMaxRotationTimeInner(MessageParcel &data, Mes
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::shared_ptr<TimeLimit> timeLimit = std::make_shared<TimeLimit>();
     int32_t result = MechBodyControllerService::GetInstance().GetMaxRotationTime(mechId, timeLimit);
@@ -352,7 +352,7 @@ int32_t MechBodyControllerStub::GetMaxRotationSpeedInner(MessageParcel &data, Me
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     RotateSpeedLimit speedLimit;
     int32_t result = MechBodyControllerService::GetInstance().GetMaxRotationSpeed(mechId, speedLimit);
@@ -370,7 +370,7 @@ int32_t MechBodyControllerStub::RotateBySpeedInner(MessageParcel &data, MessageP
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::string cmdId = data.ReadString();
     std::shared_ptr<RotateBySpeedParam> rotateBySpeedParam(data.ReadParcelable<RotateBySpeedParam>());
@@ -386,7 +386,7 @@ int32_t MechBodyControllerStub::StopMovingInner(MessageParcel &data, MessageParc
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     std::string cmdId = data.ReadString();
     int32_t mechId = data.ReadInt32();
     sptr <IRemoteObject> callback = data.ReadRemoteObject();
@@ -401,7 +401,7 @@ int32_t MechBodyControllerStub::GetRotationAnglesInner(MessageParcel &data, Mess
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::shared_ptr<EulerAngles> currentPosition = std::make_shared<EulerAngles>();
     int32_t result = MechBodyControllerService::GetInstance().GetRotationAngles(mechId, currentPosition);
@@ -419,7 +419,7 @@ int32_t MechBodyControllerStub::GetRotationDegreeLimitsInner(MessageParcel &data
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     RotateDegreeLimit rotationLimit;
     int32_t result = MechBodyControllerService::GetInstance().GetRotationDegreeLimits(mechId, rotationLimit);
@@ -437,7 +437,7 @@ int32_t MechBodyControllerStub::GetRotationAxesStatusInner(MessageParcel &data, 
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     RotationAxesStatus axesStatus;
     int32_t result = MechBodyControllerService::GetInstance().GetRotationAxesStatus(mechId, axesStatus);
@@ -455,7 +455,7 @@ int32_t MechBodyControllerStub::RotationAxesStatusChangeListenOnInner(MessagePar
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     sptr <IRemoteObject> callback = data.ReadRemoteObject();
 
     int32_t result = MechBodyControllerService::GetInstance().RegisterRotationAxesStatusChangeCallback(callback);
@@ -469,7 +469,7 @@ int32_t MechBodyControllerStub::RotationAxesStatusChangeListenOffInner(MessagePa
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t result = MechBodyControllerService::GetInstance().UnRegisterRotationAxesStatusChangeCallback();
     bool writeResult = reply.WriteInt32(result);
     HILOGI("%{public}d", writeResult);
@@ -481,7 +481,7 @@ int32_t MechBodyControllerStub::SearchTargetInner(MessageParcel &data, MessagePa
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     std::string napiCmdId = data.ReadString();
     std::shared_ptr<TargetInfo> targetInfo(data.ReadParcelable<TargetInfo>());
     std::shared_ptr<SearchParams> searchParams(data.ReadParcelable<SearchParams>());
@@ -496,7 +496,7 @@ int32_t MechBodyControllerStub::MoveInner(MessageParcel &data, MessageParcel &re
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::string cmdId = data.ReadString();
     std::shared_ptr<MoveParams> moveParams(data.ReadParcelable<MoveParams>());
@@ -511,7 +511,7 @@ int32_t MechBodyControllerStub::MoveBySpeedInner(MessageParcel &data, MessagePar
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::string cmdId = data.ReadString();
     uint16_t duration = data.ReadUint16();
@@ -528,7 +528,7 @@ int32_t MechBodyControllerStub::TurnBySpeedInner(MessageParcel &data, MessagePar
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::string cmdId = data.ReadString();
     float angleSpeed = data.ReadFloat();
@@ -545,7 +545,7 @@ int32_t MechBodyControllerStub::IsSupportActionInner(MessageParcel &data, Messag
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     int32_t actionTypeValue = data.ReadInt32();
     if (actionTypeValue < 0 || actionTypeValue > static_cast<int32_t>(ActionType::THINKING)) {
@@ -563,13 +563,13 @@ int32_t MechBodyControllerStub::IsSupportActionInner(MessageParcel &data, Messag
     HILOGI("%{public}d", writeResult);
     return result;
 }
- 
+
 int32_t MechBodyControllerStub::DoActionInner(MessageParcel &data, MessageParcel &reply)
 {
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     int32_t mechId = data.ReadInt32();
     std::string cmdId = data.ReadString();
     ActionType actionType = static_cast<ActionType>(data.ReadInt32());
@@ -585,7 +585,7 @@ int32_t MechBodyControllerStub::SubscribeCallbackInner(MessageParcel &data, Mess
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     MechEventType mechEventType = static_cast<MechEventType>(data.ReadInt32());
     sptr <IRemoteObject> callback = data.ReadRemoteObject();
     int32_t result = MechBodyControllerService::GetInstance().SubscribeCallback(callback, mechEventType);
@@ -600,7 +600,7 @@ int32_t MechBodyControllerStub::UnSubscribeCallbackInner(MessageParcel &data, Me
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     MechEventType mechEventType = static_cast<MechEventType>(data.ReadInt32());
     int32_t result = MechBodyControllerService::GetInstance().UnSubscribeCallback(mechEventType);
     bool writeResult = reply.WriteInt32(result);
@@ -614,7 +614,7 @@ int32_t MechBodyControllerStub::ConnectDeviceInner(MessageParcel &data, MessageP
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     std::string cmdId = data.ReadString();
     std::shared_ptr<AddressInfo> addrInfo(data.ReadParcelable<AddressInfo>());
     std::shared_ptr<ConnectParam> connectParam(data.ReadParcelable<ConnectParam>());
@@ -634,7 +634,7 @@ int32_t MechBodyControllerStub::DisconnectDeviceInner(MessageParcel &data, Messa
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     std::string processName = MechBodyControllerService::GetAppNameByTokenId(tokenId);
     HILOGI("start, mechkit access name: %{public}s", processName.c_str());
-    
+
     std::string cmdId = data.ReadString();
     int32_t mechId = data.ReadInt32();
     int32_t result = MechBodyControllerService::GetInstance().DisconnectDevice(cmdId, mechId);

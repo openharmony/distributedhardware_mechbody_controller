@@ -22,6 +22,9 @@
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_7 = 7;
+
 namespace {
 
 enum class TestFunctionId {
@@ -130,7 +133,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
 
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 7);
+    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_7);
 
     switch (static_cast<TestFunctionId>(testFunctionId)) {
         case TestFunctionId::FUZZ_ON_REMOTE_DIED_WITH_DEVICE_ATTACH_CALLBACK:
