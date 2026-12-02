@@ -42,6 +42,7 @@ namespace {
     [[ maybe_unused ]] constexpr int32_t EIGHTEEN = 18;
     [[ maybe_unused ]] constexpr int32_t TWENTY_THREE = 23;
     [[ maybe_unused ]] constexpr int32_t THIRTY_TWO = 32;
+    constexpr int32_t PARAM_CHECK_ERROR_CODE = 401;
     constexpr char CLASS_NAME_INT[] = "std.core.Int";
 }
 
@@ -65,7 +66,7 @@ void AniMechManager::ProcessOnResultCode(int32_t &result)
 {
     HILOGE("Register the callback function result code: %{public}d ", result);
     if (result == MechNapiErrorCode::PARAMETER_CHECK_FAILED) {
-        ::taihe::set_business_error(401,
+        ::taihe::set_business_error(PARAM_CHECK_ERROR_CODE,
             "Parameter error. Possible causes: 2. Incorrect parameter types;");
         return;
     }
@@ -1342,7 +1343,7 @@ void AniMechManager::ProcessOffResultCode(int32_t &result)
 {
     HILOGE("UnRegister the callback function result code: %{public}d ", result);
     if (result == MechNapiErrorCode::PARAMETER_CHECK_FAILED) {
-        ::taihe::set_business_error(401,
+        ::taihe::set_business_error(PARAM_CHECK_ERROR_CODE,
             "Parameter error. Possible causes: 2. Incorrect parameter types;");
         return;
     }

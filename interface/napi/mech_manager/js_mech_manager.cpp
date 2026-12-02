@@ -1843,12 +1843,12 @@ napi_value MechManager::TurnBySpeed(napi_env env, napi_callback_info info)
 bool MechManager::ParseIsSupportActionArgs(napi_env env, napi_callback_info info,
     int32_t &mechId, ActionType &actionType)
 {
-    constexpr size_t PARAM_SIZE = 2;
-    size_t argc = PARAM_SIZE;
-    napi_value args[PARAM_SIZE];
+    constexpr size_t paramSize = 2;
+    size_t argc = paramSize;
+    napi_value args[paramSize];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
 
-    if (argc < PARAM_SIZE) {
+    if (argc < paramSize) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;

@@ -80,6 +80,15 @@ constexpr int32_t APP_STATE_TERMINATED = 5;
 constexpr int32_t CMD_WORD_NUM = 4;
 constexpr int32_t STICK_MIN_REPORT_TIME = 100;
 static constexpr const char* SCENEBOARD_BUNDLE_NAME = "com.ohos.sceneboard";
+constexpr uint8_t MECHANIC_SUCCESS = 0;
+constexpr uint8_t MECHANIC_PARA_ERROR = 1;
+constexpr uint8_t MECHANIC_EXE_ERROR = 2;
+constexpr uint8_t MECHANIC_LIMITED = 3;
+constexpr uint8_t MECHANIC_EXE_TIMEOUT = 4;
+constexpr uint8_t MECHANIC_EXE_INTERRUPTED = 5;
+constexpr uint8_t MECHANIC_ERR_CLIFF = 6;
+constexpr uint8_t MECHANIC_ERR_OBSTACLE = 7;
+constexpr uint8_t MECHANIC_OTHER_ERR = 100;
 
 const std::map<CameraKeyEvent, int32_t> MAP_KEY_EVENT_VALUE = {
     {CameraKeyEvent::START_FILMING, MMI::KeyEvent::KEYCODE_VOLUME_UP},
@@ -135,23 +144,23 @@ ExecResult MotionManager::MapDeviceErrorCodeToExecResult(uint16_t cmdType, uint8
 {
     DfxGetSendCmdInfo(cmdType, deviceErrorCode);
     switch (deviceErrorCode) {
-        case 0: // MACHANIC_SUCCESS
+        case MECHANIC_SUCCESS:
             return ExecResult::COMPLETED;
-        case 1: // MACHANIC_PARA_ERROR
+        case MECHANIC_PARA_ERROR:
             return ExecResult::SYSTEM_ERROR;
-        case 2: // MACHANIC_EXE_ERROR
+        case MECHANIC_EXE_ERROR:
             return ExecResult::SYSTEM_ERROR;
-        case 3: // MACHANIC_LIMITED
+        case MECHANIC_LIMITED:
             return ExecResult::LIMITED;
-        case 4: // MACHANIC_EXE_TIMEOUT
+        case MECHANIC_EXE_TIMEOUT:
             return ExecResult::TIMEOUT;
-        case 5: // MACHANIC_EXE_INTERRUPTED
+        case MECHANIC_EXE_INTERRUPTED:
             return ExecResult::INTERRUPTED;
-        case 6: // MACHANIC_ERR_CLIFF
+        case MECHANIC_ERR_CLIFF:
             return ExecResult::TERMINATE_CLIFF;
-        case 7: // MACHANIC_ERR_OBSTACLE
+        case MECHANIC_ERR_OBSTACLE:
             return ExecResult::TERMINATE_OBSTACLE;
-        case 100: // MACHANIC_OTHER_ERR
+        case MECHANIC_OTHER_ERR:
             return ExecResult::SYSTEM_ERROR;
         default:
             return ExecResult::SYSTEM_ERROR;

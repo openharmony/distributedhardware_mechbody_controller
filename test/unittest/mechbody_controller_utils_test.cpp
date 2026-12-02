@@ -22,6 +22,9 @@
 
 namespace OHOS {
 namespace MechBodyController {
+constexpr size_t MASKED_STRING_LEN = 8;
+constexpr size_t LONG_MASKED_STRING_LEN = 14;
+constexpr size_t PREFIX_SUFFIX_LEN = 4;
 
 void MechBodyControllerUtilsTest::SetUpTestCase() {}
 
@@ -64,7 +67,7 @@ TEST_F(MechBodyControllerUtilsTest, GetAnonymStr_MinLength)
 {
     std::string minStr = "abcdef";
     std::string result = GetAnonymStr(minStr);
-    EXPECT_EQ(result.length(), 8);  // first + 6 stars + last
+    EXPECT_EQ(result.length(), MASKED_STRING_LEN);  // first + 6 stars + last
     EXPECT_EQ(result[0], minStr[0]);
     EXPECT_EQ(result[result.length() - 1], minStr[minStr.length() - 1]);
 }
@@ -78,7 +81,7 @@ TEST_F(MechBodyControllerUtilsTest, GetAnonymStr_MediumString)
 {
     std::string mediumStr = "abcdefghijklmn";
     std::string result = GetAnonymStr(mediumStr);
-    EXPECT_EQ(result.length(), 8);  // first + 6 stars + last
+    EXPECT_EQ(result.length(), MASKED_STRING_LEN);  // first + 6 stars + last
     EXPECT_EQ(result[0], mediumStr[0]);
     EXPECT_EQ(result[result.length() - 1], mediumStr[mediumStr.length() - 1]);
 }
@@ -92,7 +95,7 @@ TEST_F(MechBodyControllerUtilsTest, GetAnonymStr_ShortIdLength)
 {
     std::string shortIdStr = "abcdefghijklmnopqrst";
     std::string result = GetAnonymStr(shortIdStr);
-    EXPECT_EQ(result.length(), 8);  // first + 6 stars + last
+    EXPECT_EQ(result.length(), MASKED_STRING_LEN);  // first + 6 stars + last
     EXPECT_EQ(result[0], shortIdStr[0]);
     EXPECT_EQ(result[result.length() - 1], shortIdStr[shortIdStr.length() - 1]);
 }
@@ -106,9 +109,9 @@ TEST_F(MechBodyControllerUtilsTest, GetAnonymStr_LongString)
 {
     std::string longStr = "abcdefghijklmnopqrstuvwxyz1234567890";
     std::string result = GetAnonymStr(longStr);
-    EXPECT_EQ(result.length(), 14);  // 4 + 6 + 4
-    EXPECT_EQ(result.substr(0, 4), longStr.substr(0, 4));
-    EXPECT_EQ(result.substr(result.length() - 4), longStr.substr(longStr.length() - 4));
+    EXPECT_EQ(result.length(), LONG_MASKED_STRING_LEN);  // 4 + 6 + 4
+    EXPECT_EQ(result.substr(0, PREFIX_SUFFIX_LEN), longStr.substr(0, PREFIX_SUFFIX_LEN));
+    EXPECT_EQ(result.substr(result.length() - PREFIX_SUFFIX_LEN), longStr.substr(longStr.length() - PREFIX_SUFFIX_LEN));
 }
 
 /*
@@ -120,9 +123,9 @@ TEST_F(MechBodyControllerUtilsTest, GetAnonymStr_VeryLongString)
 {
     std::string veryLongStr = "abcdefghijklmnopqrstuvwxyz1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     std::string result = GetAnonymStr(veryLongStr);
-    EXPECT_EQ(result.length(), 14);  // 4 + 6 + 4
-    EXPECT_EQ(result.substr(0, 4), veryLongStr.substr(0, 4));
-    EXPECT_EQ(result.substr(result.length() - 4), veryLongStr.substr(veryLongStr.length() - 4));
+    EXPECT_EQ(result.length(), LONG_MASKED_STRING_LEN);  // 4 + 6 + 4
+    EXPECT_EQ(result.substr(0, PREFIX_SUFFIX_LEN), veryLongStr.substr(0, PREFIX_SUFFIX_LEN));
+    EXPECT_EQ(result.substr(result.length() - PREFIX_SUFFIX_LEN), veryLongStr.substr(veryLongStr.length() - PREFIX_SUFFIX_LEN));
 }
 
 /*
@@ -134,7 +137,7 @@ TEST_F(MechBodyControllerUtilsTest, GetAnonymStr_SpecialChars)
 {
     std::string specialStr = "AA:BB:CC:DD:EE:FF";
     std::string result = GetAnonymStr(specialStr);
-    EXPECT_EQ(result.length(), 8);  // first + 6 stars + last
+    EXPECT_EQ(result.length(), MASKED_STRING_LEN);  // first + 6 stars + last
     EXPECT_EQ(result[0], specialStr[0]);
     EXPECT_EQ(result[result.length() - 1], specialStr[specialStr.length() - 1]);
 }

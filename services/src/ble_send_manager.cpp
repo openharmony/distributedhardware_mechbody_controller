@@ -49,7 +49,7 @@ constexpr int32_t MECH_SAID = 8550;
 constexpr int32_t BUF_MIN_LEN = 8;
 constexpr int32_t BUF_MAX_LEN = 251;
 constexpr int32_t ABILITY_UNLOAD_WAIT_TIME = 60000; // ms
-std::string ABILITY_UNLOAD_TASK_NAME = "abilityUnloadTaskName";
+std::string g_abilityUnloadTaskName = "abilityUnloadTaskName";
 constexpr int32_t ERROR_NO_LISTENERS = -10001;
 constexpr int32_t ERROR_INVALID_PARAMETER = -10002;
 constexpr int32_t MECHBODY_GATT_INVALID_PARAM = -10003;
@@ -344,7 +344,7 @@ void BleSendManager::DelayedUnloadSystemAbility()
         if (ret != ERR_OK) {
             HILOGE("UnLoadSystemAbility mechbody sa failed.");
         }
-    }, ABILITY_UNLOAD_TASK_NAME, ABILITY_UNLOAD_WAIT_TIME);
+    }, g_abilityUnloadTaskName, ABILITY_UNLOAD_WAIT_TIME);
     HILOGI("end");
 }
 
@@ -353,7 +353,7 @@ void BleSendManager::CancelDelayedUnload()
     HILOGI("start");
     if (eventHandler_ != nullptr) {
         HILOGI("MECHBODY_EXEC_CONNECT remove ability unload task");
-        eventHandler_->RemoveTask(ABILITY_UNLOAD_TASK_NAME);
+        eventHandler_->RemoveTask(g_abilityUnloadTaskName);
     }
     HILOGI("end.");
 }

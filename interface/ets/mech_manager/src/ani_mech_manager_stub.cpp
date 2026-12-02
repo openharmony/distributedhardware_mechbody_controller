@@ -27,6 +27,7 @@ namespace MechBodyController {
 namespace {
     const std::string TAG = "AniMechManagerStub";
     constexpr int32_t TRACK_MAX = 2;
+    constexpr int32_t BATTERY_LEVEL_MAX = 100;
 }
 
 int32_t AniMechManagerStub::OnRemoteRequest(uint32_t code,
@@ -130,7 +131,7 @@ int32_t AniMechManagerStub::BatteryLevelChangeCallback(MessageParcel &data, Mess
     int32_t mechId = data.ReadInt32();
     int32_t batteryLevel = data.ReadInt32();
     bool isCharging = data.ReadBool();
-    if (batteryLevel < -1 || batteryLevel > 100) {
+    if (batteryLevel < -1 || batteryLevel > BATTERY_LEVEL_MAX) {
         HILOGE("invalid batteryLevel: %{public}d, drop", batteryLevel);
         return NAPI_RECV_DATA_FAIL;
     }
