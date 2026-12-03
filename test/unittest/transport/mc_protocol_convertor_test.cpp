@@ -205,7 +205,6 @@ HWTEST_F(ProtocolConverterTest, Validate_ShouldReturnTrue_001, TestSize.Level1)
     auto result = converter_->Validate(data, length);
 
     EXPECT_EQ(result, true);
-
 }
 
 
@@ -355,7 +354,5 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckFalse_WhenCmdTypeIsNotRSP,
 
     EXPECT_EQ(isAck, false); // Should be false for non-RSP types
 }
-
 }  // namespace MechBodyController
-
 } // namespace OHOS

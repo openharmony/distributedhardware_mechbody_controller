@@ -160,21 +160,22 @@ struct MechControl {
         this.toggleEffectChange();
         try {
           const textField = 'textAnnouncedForAccessibility';
+          const sendEvent = accUtil['sendAccessibilityEvent'] as (info: accUtil.EventInfo) => Promise<void>;
           let eventInfo: accUtil.EventInfo = ({
             type: 'announceForAccessibility',
             bundleName: BUNDLE_NAME,
             triggerAction: 'click',
             [textField]: this.getSwitchStateInfo(this.isTrackingEnabled)
           } as accUtil.EventInfo);
-          accUtil.sendAccessibilityEvent(eventInfo).then(() => {
+          sendEvent(eventInfo).then(() => {
             logger.info(TAG, `Succeeded in send event, eventInfo is ${JSON.stringify(eventInfo)}`);
           }).catch((err: Error) => {
-            logger.error(TAG, 'Failed to send accessibility event');
+            logger.error(TAG, 'Failed to send event');
           });
         } catch (error) {
           let code: number = (error as BusinessError).code;
           let message: string = (error as BusinessError).message;
-          logger.error(TAG, `sendAccessibilityEvent failed,error code: ${code},message: ${message}.`);
+          logger.error(TAG, `sendEvent failed,error code: ${code},message: ${message}.`);
         }
         logger.info(TAG, `onClick end, isTrackingEnabled = ${this.isTrackingEnabled}`);
       })
