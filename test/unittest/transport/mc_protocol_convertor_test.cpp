@@ -281,7 +281,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActua
 HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckTrue_WhenCmdTypeIsRSP, TestSize.Level1)
 
 {
-
     auto data = std::make_shared<MechDataBuffer>(sizeof(float));
 
     ASSERT_NE(data, nullptr);

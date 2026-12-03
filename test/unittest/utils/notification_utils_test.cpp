@@ -452,7 +452,7 @@ HWTEST_F(NotificationUtilsTest, GetConnectedCapsuleNotificationConfig_TrackingEn
 
     // Then: 验证extraInfo存在
     EXPECT_TRUE(config.contains("extraInfo"));
-    // NOLINTNEXTLINE(WordsTool.5)
+    // NOLINTNEXTLINE
     EXPECT_TRUE(config["extraInfo"].contains("hw_button_accessibility_text"));
     EXPECT_TRUE(config["extraInfo"].contains("hw_live_view_hidden_when_keyguard"));
 

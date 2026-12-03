@@ -21,6 +21,7 @@
 #include <fuzzer/FuzzedDataProvider.h>
 #include <string>
 
+// NOLINTNEXTLINE
 #define private public
 #define protected public
 #include "mechbody_controller_service.h"

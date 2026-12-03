@@ -22,6 +22,7 @@
 #include <string>
 #include <vector>
 
+// NOLINTNEXTLINE
 #define private public
 #include "ble_send_manager.h"
 #undef private

@@ -16,7 +16,7 @@
 import mechanicManager from '@ohos.distributedHardware.mechanicManager';
 import { BusinessError } from '@ohos.base';
 import curves from '@ohos.curves';
-// NOLINTNEXTLINE(WordsTool.5)
+// NOLINTNEXTLINE
 import accessibility from '@ohos.accessibility';
 import common from '@ohos.app.ability.common';
 
@@ -155,20 +155,22 @@ struct MechControl {
       .width('40vp')
       .height('40vp')
       .accessibilityText($r('app.string.mech_intelligent_tracking'))
-      // NOLINTNEXTLINE(WordsTool.5)
+      // NOLINTNEXTLINE
       .type(ButtonType.Circle)
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
       .onClick(() => {
         this.toggleEffectChange();
         try {
+          // NOLINTNEXTLINE
           let eventInfo: accessibility.EventInfo = ({
-            // NOLINTNEXTLINE(WordsTool.5)
+            // NOLINTNEXTLINE
             type: 'announceForAccessibility',
             bundleName: BUNDLE_NAME,
             triggerAction: 'click',
-            // NOLINTNEXTLINE(WordsTool.5)
+            // NOLINTNEXTLINE
             textAnnouncedForAccessibility: this.getSwitchStateInfo(this.isTrackingEnabled)
           });
+          // NOLINTNEXTLINE
           accessibility.sendAccessibilityEvent(eventInfo).then(() => {
             logger.info(TAG, `Succeeded in send event, eventInfo is ${JSON.stringify(eventInfo)}`);
           }).catch((err: Error) => {

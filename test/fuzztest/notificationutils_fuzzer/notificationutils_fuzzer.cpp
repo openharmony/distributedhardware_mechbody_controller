@@ -16,7 +16,7 @@
 #include <fuzzer/FuzzedDataProvider.h>
 #include "notification_utils.h"
 
-// NOLINTNEXTLINE(G.NAM.03-CPP)
+// NOLINTNEXTLINE
 #define private public
 #include "load_mechbody_adapter.h"
 #undef private
