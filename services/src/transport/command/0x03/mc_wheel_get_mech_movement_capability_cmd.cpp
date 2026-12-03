@@ -12,7 +12,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 #include "mc_wheel_get_mech_movement_capability_cmd.h"
 
 #include "mechbody_controller_log.h"
