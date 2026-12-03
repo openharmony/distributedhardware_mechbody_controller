@@ -203,14 +203,14 @@ std::shared_ptr<SetMechStopCmd> CommandFactory::CreateSetMechStopCmd()
     return std::make_shared<SetMechStopCmd>();
 }
 
-std::shared_ptr<NormalSetMechMotionControlCmd> CommandFactory::CreateSetMechMotionControlCmd(ControlCommand action)
-{
-    return std::make_shared<NormalSetMechMotionControlCmd>(action);
-}
-
 std::shared_ptr<SetMechMotionControlCmd> CommandFactory::CreateSetMechMotionControlCmd01(ControlCommand action)
 {
     return std::make_shared<SetMechMotionControlCmd>(action);
+}
+
+std::shared_ptr<NormalSetMechMotionControlCmd> CommandFactory::CreateSetMechMotionControlCmd(ControlCommand action)
+{
+    return std::make_shared<NormalSetMechMotionControlCmd>(action);
 }
 
 std::shared_ptr<NormalSetMechLocationReportCmd> CommandFactory::CreateSetMechLocationReportCmd(

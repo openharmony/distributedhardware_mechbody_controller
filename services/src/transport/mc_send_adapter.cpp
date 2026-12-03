@@ -157,7 +157,7 @@ int32_t TransportSendAdapter::SendCommand(const std::shared_ptr<CommandBase> &cm
     }
 
     auto sendTask = [this, cmd]() {
-        HILOGI("sendTask cmdType: 0x%{public}x", cmd->GetCmdType());
+        HILOGD("sendTask cmdType: 0x%{public}x", cmd->GetCmdType());
         if (MechConnectManager::GetInstance().GetLocalDeviceBleStatus() == false) {
             HILOGE("ble status error");
             return;
@@ -204,13 +204,13 @@ int32_t TransportSendAdapter::SendCommand(const std::shared_ptr<CommandBase> &cm
     CHECK_POINTER_RETURN_VALUE(sendEventHandler_, INVALID_PARAMETERS_ERR, "sendEventHandler_");
     sendEventHandler_->PostTask(sendTask, delayMs);
 
-    HILOGI("end");
+    HILOGD("end");
     return ERR_OK;
 }
 
 bool TransportSendAdapter::DiscardExpiredData(const std::shared_ptr<CommandBase> &cmd)
 {
-    HILOGI("called");
+    HILOGD("called");
     int64_t cmdTime = cmd->GetTimestamp();
     if (cmdTime > 0) {
         std::chrono::microseconds nowUs =
@@ -218,15 +218,15 @@ bool TransportSendAdapter::DiscardExpiredData(const std::shared_ptr<CommandBase>
                 std::chrono::system_clock::now().time_since_epoch());
         int64_t currentUs = nowUs.count();
         int64_t timeDiffUs = currentUs - cmdTime;
-        HILOGI(
-            "sendTask cmd time: %" PRId64 " us, current time: %" PRId64 " us, time diff: %" PRId64 " us",
-            cmdTime,
-            currentUs,
-            timeDiffUs
-        );
         // 70ms
         if (timeDiffUs > CMD_DROP_INTERVAL) {
             HILOGE("SendCommand expire 0222");
+            HILOGI(
+                "sendTask cmd time: %" PRId64 " us, current time: %" PRId64 " us, time diff: %" PRId64 " us",
+                cmdTime,
+                currentUs,
+                timeDiffUs
+            );
             return true;
         }
         return false;
@@ -334,7 +334,7 @@ int32_t TransportSendAdapter::PushResponseTask(const std::shared_ptr<CommandBase
 
 uint16_t TransportSendAdapter::CreateResponseSeqNo()
 {
-    HILOGI("called");
+    HILOGD("called");
     std::unique_lock<std::shared_mutex> responseReadLock(responseMutex_);
     if (lastSeqNo_ >= UINT16_MAX) {
         HILOGE("the seqNo is full, reorder the seqNo.");
@@ -342,7 +342,7 @@ uint16_t TransportSendAdapter::CreateResponseSeqNo()
         return 0;
     }
     uint16_t seqNo = ++lastSeqNo_;
-    HILOGI("end, new seqNo is %{public}d", seqNo);
+    HILOGD("end, new seqNo is %{public}d", seqNo);
     return seqNo;
 }
 
