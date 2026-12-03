@@ -16,7 +16,6 @@
 import mechanicManager from '@ohos.distributedHardware.mechanicManager';
 import { BusinessError } from '@ohos.base';
 import curves from '@ohos.curves';
-import accUtil from '@ohos.accessibility';
 import common from '@ohos.app.ability.common';
 
 import { logger } from '../utils/Logger';
@@ -158,25 +157,6 @@ struct MechControl {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
       .onClick(() => {
         this.toggleEffectChange();
-        try {
-          const textField = 'textAnnouncedForAccessibility';
-          const sendEvent = accUtil['sendAccessibilityEvent'] as (info: accUtil.EventInfo) => Promise<void>;
-          let eventInfo: accUtil.EventInfo = ({
-            type: 'announceForAccessibility',
-            bundleName: BUNDLE_NAME,
-            triggerAction: 'click',
-            [textField]: this.getSwitchStateInfo(this.isTrackingEnabled)
-          } as accUtil.EventInfo);
-          sendEvent(eventInfo).then(() => {
-            logger.info(TAG, `Succeeded in send event, eventInfo is ${JSON.stringify(eventInfo)}`);
-          }).catch((err: Error) => {
-            logger.error(TAG, 'Failed to send event');
-          });
-        } catch (error) {
-          let code: number = (error as BusinessError).code;
-          let message: string = (error as BusinessError).message;
-          logger.error(TAG, `sendEvent failed,error code: ${code},message: ${message}.`);
-        }
         logger.info(TAG, `onClick end, isTrackingEnabled = ${this.isTrackingEnabled}`);
       })
 
