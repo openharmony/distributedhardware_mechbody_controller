@@ -21,32 +21,10 @@
 #include "common_event_subscriber.h"
 #include "common_event_support.h"
 #include "common_event.h"
-#include "disable_policy_change_callback.h"
-#include "privacy_kit.h"
-#include "camera_manager.h"
 
-
-const std::string CAMERA_PERMISSION_NAME = "ohos.permission.CAMERA";
-
-constexpr uint8_t CAMERA_STATUS_MDM_ENABLED_BIT = 0x02;
-constexpr uint8_t CAMERA_STATUS_MUTE_ENABLED_BIT = 0x01;
 
 namespace OHOS {
 namespace MechBodyController {
-
-class CameraDisablePolicyCallback : public Security::AccessToken::DisablePolicyChangeCallback {
-public:
-    CameraDisablePolicyCallback() : DisablePolicyChangeCallback({CAMERA_PERMISSION_NAME}) {}
-    ~CameraDisablePolicyCallback() override = default;
-    void PermDisablePolicyCallback(const Security::AccessToken::PermDisablePolicyInfo& info) override;
-};
-
-class MechCameraMuteListener : public CameraStandard::CameraMuteListener {
-public:
-    MechCameraMuteListener() = default;
-    ~MechCameraMuteListener() override = default;
-    void OnCameraMute(bool muteMode) const override;
-};
 
 class ExtCommonEventSubscriber : public EventFwk::CommonEventSubscriber {
 public:
@@ -55,9 +33,13 @@ public:
     ~ExtCommonEventSubscriber()
     {}
     void OnReceiveEvent(const EventFwk::CommonEventData &data) override;
+};
 
-private:
-    std::atomic<int32_t> curUserId_{-1};
+class BaseService {
+public:
+    BaseService() = default;
+    ~BaseService() = default;
+    virtual void OnReceiveEvent(std::string action, const EventFwk::CommonEventData &data);
 };
 
 class SubscribeEventUtils {
@@ -65,30 +47,17 @@ public:
     static SubscribeEventUtils &GetInstance();
     void Init();
     void UnInit();
-
-    void HandleCameraPermChange(bool isCameraPermDisabled);
-    void HandleCameraMutedChange(bool isCameraMuted);
+    void AddEventService(BaseService *service);
+    void OnReceiveEvent(std::string action, const EventFwk::CommonEventData &data);
 
 private:
     SubscribeEventUtils() = default;
     ~SubscribeEventUtils() = default;
-    void SubscribeCommonEvent();
-    void UnSubscribeCommonEvent();
-    void RegisterCameraDisablePolicyListener();
-    void UnRegisterCameraDisablePolicyListener();
-    void RegisterCameraMuteListener();
-    void UnRegisterCameraMuteListener();
-
-    void InitCameraDisabled();
-    void DoReportCameraDisabled();
+    void CommonEventInit();
 
 private:
     std::shared_ptr<ExtCommonEventSubscriber> commonEventMonitor_ = nullptr;
-    std::shared_ptr<CameraDisablePolicyCallback> cameraDisablePolicyCallback_ = nullptr;
-    std::shared_ptr<MechCameraMuteListener> cameraMuteListener_ = nullptr;
-
-    std::atomic<bool> isCameraPermDisabled_{false};
-    std::atomic<bool> isCameraMuted_{false};
+    std::vector<BaseService *> serviceVec_;
 };
 } // namespace MechBodyController
 } // namespace OHOS

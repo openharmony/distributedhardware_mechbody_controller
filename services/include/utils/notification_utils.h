@@ -26,7 +26,6 @@
 #include "notification_request.h"
 #include "configuration_observer_stub.h"
 #include "pixel_map.h"
-#include <nlohmann/json.hpp>
 #include "mechbody_controller_enums.h"
 using json = nlohmann::json;
 
@@ -41,11 +40,9 @@ namespace MechBodyController {
 class NotificationUtils {
 public:
     inline static std::atomic<bool> isTrackingEnabled_ = true;
-    inline static std::atomic<bool> isCameraDisabled_{false};
-    inline static bool isSendConnectedCapsule_ = false;
 
     inline static MechType mechType_ = MechType::PORTABLE_GIMBAL;
-
+    
     static void SendNotification(NotificationType notificationType);
 
     static void CancelNotification(NotificationType notificationType);
@@ -56,7 +53,7 @@ private:
     static json GetConnectedCapsuleNotificationConfig();
     static json BuildConnectedCapsuleLiveViewContent(const std::string &contentTitle,
         const std::string &contentText, const std::string &capsuleTitle, const std::string &icon);
-
+    
     static void ParseNotificationConfigJson(Notification::NotificationRequest &request, json configJson);
     static void ParseBasicFields(Notification::NotificationRequest& request, const json& configJson);
     static void ParseBasicIntegerFields(Notification::NotificationRequest& request, const json& configJson);
@@ -86,9 +83,12 @@ private:
     static void RegisterConfigurationObserver();
 
 private:
-    inline static bool isLocalLiveViewSubscriber_ = false;
+    inline static bool isSendConnectedCapsule_ = false;
+
+    inline static std::once_flag localLiveViewSubscriberOnceFlag_;
 
     inline static sptr<AppExecFwk::IConfigurationObserver> configChangeObserver_ = nullptr;
+
     inline static std::mutex configChangeObserverMutex_;
 
     inline static std::shared_ptr<Notification::NotificationLocalLiveViewSubscriber> localLiveViewSubscriber_ = nullptr;

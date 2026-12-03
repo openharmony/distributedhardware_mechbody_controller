@@ -16,7 +16,6 @@
 #include "notification_utils.h"
 
 #include "mechbody_controller_log.h"
-#include "subscribe_event_utils.h"
 #include "os_account_manager.h"
 #include "image_source.h"
 #include "want_agent_info.h"
@@ -64,10 +63,6 @@ void NotificationUtils::SendNotification(NotificationType notificationType)
                 HILOGW("NOTIFICATION_TYPE_CONNECTED_CAPSULE, not support sw!");
                 return;
             }
-            if (isCameraDisabled_.load()) {
-                HILOGW("NOTIFICATION_TYPE_CONNECTED_CAPSULE, camera is disabled, skip");
-                return;
-            }
             SubscribeLocalLiveViewNotification();
             notificationConfig = GetConnectedCapsuleNotificationConfig();
             isSendConnectedCapsule_ = true;
@@ -92,11 +87,7 @@ void NotificationUtils::CancelNotification(NotificationType notificationType)
     int32_t ret = ERR_OK;
     if (notificationType == NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE) {
         ret = Notification::NotificationHelper::CancelNotification(MECHBODY_CONNECTED_CAPSULE_NOTIFICATION_ID);
-        if (ret == ERR_OK) {
-            isSendConnectedCapsule_ = false;
-        } else {
-            HILOGE("CancelNotification failed, result: %{public}d", ret);
-        }
+        isSendConnectedCapsule_ = false;
     }
     HILOGI("result = %{public}d", ret);
 }
@@ -140,8 +131,6 @@ json NotificationUtils::GetConnectedCapsuleNotificationConfig()
         {"unremovable", true},
         {"slotType", Notification::NotificationConstant::SlotType::LIVE_VIEW},
         {"extraInfo", {
-            // NOLINTNEXTLINE
-            {"hw_button_accessibility_text", {trackingEnableChangeButtonCall}},
             {"hw_live_view_hidden_when_keyguard", true}
         }},
         {"liveViewContent", BuildConnectedCapsuleLiveViewContent(contentTitle, contentText, capsuleTitle, icon)},
@@ -247,19 +236,18 @@ void NotificationUtils::ParseUnsignedField(Notification::NotificationRequest &re
 
 void NotificationUtils::ParseBasicBooleanFields(Notification::NotificationRequest &request, const json &configJson)
 {
-    auto parseBool = [&](const std::string &fieldName, auto setter) {
+    auto parseBool = [&](const std::string& fieldName, auto setter) {
         if (configJson.contains(fieldName)) {
             const auto &value = configJson[fieldName];
             if (value.is_boolean()) {
                 setter(value.get<bool>());
             } else {
-                HILOGW("%{public}s type mismatch, expected boolean!", fieldName.c_str());
+                HILOGW("%{public}s type mismatch , expected boolean!", fieldName.c_str());
             }
         } else {
             HILOGW("%{public}s is not exist!", fieldName.c_str());
         }
     };
-
     parseBool("tapDismissed", [&request](bool v) { request.SetTapDismissed(v); });
     parseBool("unremovable", [&request](bool v) { request.SetUnremovable(v); });
 }
@@ -542,7 +530,7 @@ void NotificationUtils::ParseWantAgentJson(Notification::NotificationRequest &re
     } else {
         HILOGW("wants is not exist!");
     }
-
+    
     AbilityRuntime::WantAgent::WantAgentInfo wantAgentInfo(requestCode, operationType, flags, wants, extraInfo);
     auto wantAgent = AbilityRuntime::WantAgent::WantAgentHelper::GetWantAgent(wantAgentInfo);
     request.SetWantAgent(wantAgent);
@@ -613,7 +601,7 @@ Notification::NotificationLocalLiveViewButton NotificationUtils::ParseLiveViewBu
         HILOGE("liveViewButtonsJson Incorrect format!");
         return button;
     }
-
+    
     for (const json& buttonJson : liveViewButtonsJson) {
         if (buttonJson.contains("singleButtonName")) {
             std::string singleButtonName = buttonJson["singleButtonName"];
@@ -650,14 +638,12 @@ Notification::NotificationLocalLiveViewButton NotificationUtils::ParseLiveViewBu
 
 void NotificationUtils::SubscribeLocalLiveViewNotification()
 {
-    HILOGI("start isLocalLiveViewSubscriber: %{public}d", isLocalLiveViewSubscriber_);
-    if (!isLocalLiveViewSubscriber_) {
-        isLocalLiveViewSubscriber_ = true;
+    std::call_once(localLiveViewSubscriberOnceFlag_, []() {
         localLiveViewSubscriber_ = std::make_shared<LocalLiveViewSubscriber>();
         int32_t result = Notification::NotificationHelper::SubscribeLocalLiveViewNotification(
             *localLiveViewSubscriber_, true);
         HILOGI("SubscribeLocalLiveViewNotification result : %{public}d", result);
-    }
+    });
 }
 
 void NotificationUtils::RegisterConfigurationObserver()
@@ -692,7 +678,6 @@ void NotificationUtils::RegisterConfigurationObserver()
     }
     if (appMgrClient->RegisterConfigurationObserver(observer) != ERR_OK) {
         HILOGE("Register configuration observer failed.");
-        configChangeObserver_ = nullptr;
     }
 }
 
@@ -715,10 +700,7 @@ void LocalLiveViewSubscriber::OnResponse(
     int32_t notificationId, sptr<Notification::NotificationButtonOption> buttonOption)
 {
     HILOGI("LocalLiveViewSubscriber enter notificationId: %{public}d", notificationId);
-    if (buttonOption == nullptr) {
-        HILOGE("buttonOption is nullptr");
-        return;
-    }
+
     auto buttonName = buttonOption->GetButtonName();
     if (buttonName == TRACKING_ENABLE_CHANGE_BUTTON_NAME) {
         HILOGI("TRACKING_ENABLE_CHANGE_BUTTON_NAME, TrackingEnabled: %{public}d",

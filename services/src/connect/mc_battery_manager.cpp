@@ -12,22 +12,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
+ 
 #include "mc_battery_manager.h"
-
+ 
 namespace OHOS {
 namespace MechBodyController {
 namespace {
     const std::string TAG = "McBatteryManager";
 }
-
+ 
 McBatteryManager::McBatteryManager() {}
-
+ 
 McBatteryManager::~McBatteryManager()
 {
     UnInit();
 }
-
+ 
 int32_t McBatteryManager::Init(const std::string &mac, int32_t mechId, const BatteryLevelChangeCallback &callback)
 {
     HILOGI("mac: %{public}s, mechId: %{public}d", GetAnonymStr(mac).c_str(), mechId);
@@ -62,7 +62,7 @@ int32_t McBatteryManager::Init(const std::string &mac, int32_t mechId, const Bat
     HILOGI("battery observer registered successfully");
     return ERR_OK;
 }
-
+ 
 void McBatteryManager::UnInit()
 {
     HILOGI("mac: %{public}s", GetAnonymStr(mac_).c_str());
@@ -84,20 +84,20 @@ void McBatteryManager::UnInit()
     cachedBatteryLevel_ = BATTERY_LEVEL_NOT_QUERIED;
     isCharging_ = false;
 }
-
+ 
 bool McBatteryManager::IsObserverRegistered()
 {
     std::lock_guard<std::mutex> lock(observerMutex_);
     return isObserverRegistered_;
 }
-
+ 
 void McBatteryManager::SetIsCharging(bool isCharging)
 {
     HILOGI("SetIsCharging, isCharging: %{public}d", isCharging);
     std::lock_guard<std::mutex> lock(stateMutex_);
     isCharging_ = isCharging;
 }
-
+ 
 void McBatteryManager::OnGetBatteryLevelEvent(const Bluetooth::BluetoothRemoteDevice &device, int32_t batteryLevel)
 {
     std::string mac = device.GetDeviceAddr();
@@ -113,7 +113,7 @@ void McBatteryManager::OnGetBatteryLevelEvent(const Bluetooth::BluetoothRemoteDe
     CacheBatteryLevel(batteryLevel);
     NotifyBatteryLevelChange(batteryLevel);
 }
-
+ 
 void McBatteryManager::OnBatteryLevelChanged(const Bluetooth::BluetoothRemoteDevice &device, int32_t batteryLevel)
 {
     std::string mac = device.GetDeviceAddr();
@@ -129,32 +129,32 @@ void McBatteryManager::OnBatteryLevelChanged(const Bluetooth::BluetoothRemoteDev
     CacheBatteryLevel(batteryLevel);
     NotifyBatteryLevelChange(batteryLevel);
 }
-
+ 
 void McBatteryManager::CacheBatteryLevel(int32_t batteryLevel)
 {
     std::lock_guard<std::mutex> lock(stateMutex_);
     cachedBatteryLevel_ = batteryLevel;
     HILOGI("CacheBatteryLevel, batteryLevel: %{public}d", batteryLevel);
 }
-
+ 
 bool McBatteryManager::IsValidBatteryLevel(int32_t batteryLevel)
 {
     return batteryLevel == BATTERY_LEVEL_NOT_SUPPORTED ||
         (batteryLevel >= BATTERY_LEVEL_MIN && batteryLevel <= BATTERY_LEVEL_MAX);
 }
-
+ 
 int32_t McBatteryManager::GetCachedBatteryLevel()
 {
     std::lock_guard<std::mutex> lock(stateMutex_);
     return cachedBatteryLevel_;
 }
-
+ 
 bool McBatteryManager::GetIsCharging()
 {
     std::lock_guard<std::mutex> lock(stateMutex_);
     return isCharging_;
 }
-
+ 
 void McBatteryManager::RequestBatteryLevel()
 {
     auto *basHost = Bluetooth::BluetoothBasHost::GetProfile();
@@ -183,7 +183,7 @@ void McBatteryManager::RequestBatteryLevel()
     CacheBatteryLevel(batteryLevel);
     NotifyBatteryLevelChange(batteryLevel);
 }
-
+ 
 void McBatteryManager::NotifyBatteryLevelChange(int32_t batteryLevel)
 {
     bool isCharging = false;
@@ -204,6 +204,6 @@ void McBatteryManager::NotifyBatteryLevelChange(int32_t batteryLevel)
         HILOGW("battery level callback is nullptr, mechId: %{public}d", mechId_);
     }
 }
-
+ 
 } // namespace MechBodyController
 } // namespace OHOS
