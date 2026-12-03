@@ -88,7 +88,7 @@ int32_t MechConnectManager::NotifyMechDisconnect(const MechInfo& mechInfo)
             mechInfos_.erase(it);
         }
     }
-    
+
     auto offlineNotifyTask = [this, mechInfo]() {
         std::lock_guard<std::mutex> autoLock(listenerSetMutex_);
         for (auto& listener : listenerSet_) {
@@ -301,7 +301,7 @@ int32_t MechConnectManager::CleanMechInfo()
     return ERR_OK;
 }
 
-const std::set<MechInfo> &MechConnectManager::GetMechInfos() const 
+const std::set<MechInfo> &MechConnectManager::GetMechInfos() const
 {
     return mechInfos_;
 }
