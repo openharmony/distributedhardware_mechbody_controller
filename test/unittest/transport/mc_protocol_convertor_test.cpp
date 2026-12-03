@@ -197,7 +197,6 @@ HWTEST_F(ProtocolConverterTest, Validate_ShouldReturnFalse_003, TestSize.Level1)
 HWTEST_F(ProtocolConverterTest, Validate_ShouldReturnTrue_001, TestSize.Level1)
 
 {
-
     uint8_t data[BUF_MIN_LEN + 1] = {0};
 
     size_t length = MAX_DATA_SIZE - 1;
