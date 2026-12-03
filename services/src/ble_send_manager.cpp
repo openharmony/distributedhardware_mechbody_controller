@@ -49,7 +49,7 @@ constexpr int32_t MECH_SAID = 8550;
 constexpr int32_t BUF_MIN_LEN = 8;
 constexpr int32_t BUF_MAX_LEN = 251;
 constexpr int32_t ABILITY_UNLOAD_WAIT_TIME = 60000; // ms
-std::string ABILITY_UNLOAD_TASK_NAME  = "abilityUnloadTaskName";
+std::string g_abilityUnloadTaskName   = "abilityUnloadTaskName";
 constexpr int32_t ERROR_NO_LISTENERS = -10001;
 constexpr int32_t ERROR_INVALID_PARAMETER = -10002;
 constexpr int32_t MECHBODY_GATT_INVALID_PARAM = -10003;
@@ -88,8 +88,6 @@ BleGattClientCallback::BleGattClientCallback()
 {}
 BleGattClientCallback::~BleGattClientCallback()
 {}
-
-
 
 void BleGattClientCallback::OnConnectionStateChanged(int connectionState, int ret)
 {
@@ -346,7 +344,7 @@ void BleSendManager::DelayedUnloadSystemAbility()
             if (ret != ERR_OK) {
                 HILOGE("UnLoadSystemAbility mechbody sa failed.");
             }
-        }, ABILITY_UNLOAD_TASK_NAME, ABILITY_UNLOAD_WAIT_TIME);
+        }, g_abilityUnloadTaskName , ABILITY_UNLOAD_WAIT_TIME);
     HILOGI("end");
 }
 
@@ -355,7 +353,7 @@ void BleSendManager::CancelDelayedUnload()
     HILOGI("start");
     if (eventHandler_ != nullptr) {
         HILOGI("MECHBODY_EXEC_CONNECT remove ability unload task");
-        eventHandler_->RemoveTask(ABILITY_UNLOAD_TASK_NAME);
+        eventHandler_->RemoveTask(g_abilityUnloadTaskName );
     }
     HILOGI("end.");
 }
@@ -1378,8 +1376,11 @@ int32_t BleSendManager::MechbodyGattcDisconnect(MechInfo mechInfo, uint64_t requ
         return !gattState;
     };
     if (!gattDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND), isGattDisconnected)) {
-        HILOGI("MECHBODY_EXEC_DISCONNECT disconnect end mechInfo: %{public}s", mechInfo.ToString().c_str());
-        return status;
+        HILOGE("MECHBODY_EXEC_DISCONNECT wait for gatt connect timeout");
+        return MECHBODY_GATT_CONNECT_FAILED;
+    }
+    HILOGI("MECHBODY_EXEC_DISCONNECT disconnect end mechInfo: %{public}s", mechInfo.ToString().c_str());
+    return status;
 }
 
 int32_t BleSendManager::MechbodyHidDisconnect(MechInfo &mechInfo, uint64_t requestId)
@@ -1393,12 +1394,15 @@ int32_t BleSendManager::MechbodyHidDisconnect(MechInfo &mechInfo, uint64_t reque
         return MECH_DISCONNECT_FAILED;
     }
     std::unique_lock<std::mutex> lock(hidDisconnMutex_);
-    if (!hidDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND),
-        [this, mechInfo, requestId]() mutable {
-            bool hidState = true;
-            MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
-            return IsStale(requestId) || !hidState;
-        })) {
+    auto isHidDisconnected = [this, mechInfo, requestId]() mutable {
+        if (IsStale(requestId)) {
+            return true;
+        }
+        bool hidState = true;
+        MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
+        return !hidState;
+    };
+    if (!hidDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND), isHidDisconnected)) {
         HILOGE("MECHBODY_EXEC_DISCONNECT wait for hid disconnect timeout");
         return ERR_OK;
     }
@@ -1529,7 +1533,6 @@ bool BleSendManager::HasBluetoothServiceStoped()
 {
     return bluetoothServiceStoped.load();
 }
-
 
 int32_t BleSendManager::MechbodyGattcWriteCharacteristic(uint8_t *data, uint32_t dataLen)
 {

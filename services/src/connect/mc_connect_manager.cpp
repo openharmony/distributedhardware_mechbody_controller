@@ -80,9 +80,6 @@ int32_t MechConnectManager::NotifyMechDisconnect(const MechInfo& mechInfo)
 {
     HILOGI("called, mechId: %{public}d.", mechInfo.mechId);
     McCameraTrackingController::GetInstance().OnConnectChange();
-    // Notify OnDeviceDisconnected BEFORE erasing from mechInfos_, so that
-    // OnDeviceDisconnected can still look up the device's mac via GetMechBasicInfo
-    // for battery capability cleanup.
     MechBodyControllerService::GetInstance().OnDeviceDisconnected(mechInfo.mechId);
     {
         std::lock_guard<std::mutex> autoLock(mechInfosMutex_);
@@ -192,7 +189,7 @@ bool MechConnectManager::NotifyMechState(int32_t mechId, bool isAttached, bool f
     mechInfos_.insert(newMechInfo);
 
     HILOGI("newMechInfo mechType: %{public}d, newMechInfo isFirstConnect %{public}d",
-            newMechInfo.mechType, newMechInfo.isFirstConnect);
+        newMechInfo.mechType, newMechInfo.isFirstConnect);
     if (newMechInfo.mechType == MechType::WHEEL_BASE && newMechInfo.isFirstConnect && !forceDisconnect) {
         newMechInfo.isFirstConnect = false;
         auto newIt = std::find_if(mechInfos_.begin(), mechInfos_.end(),
@@ -303,7 +300,8 @@ int32_t MechConnectManager::CleanMechInfo()
     return ERR_OK;
 }
 
-const std::set<MechInfo> &MechConnectManager::GetMechInfos() const {
+const std::set<MechInfo> &MechConnectManager::GetMechInfos() const 
+{
     return mechInfos_;
 }
 
@@ -324,7 +322,6 @@ int32_t MechConnectManager::GetMechInfo(std::string &mac, MechInfo &mechInfo)
         }
     }
     return MECH_INFO_NOT_FOUND;
-
 }
 
 void MechConnectManager::SetRealMechName(int32_t mechId, std::string &name)
@@ -369,7 +366,6 @@ int32_t MechConnectManager::SetMechanicGattState(std::string &mac, bool state)
         }
     }
     return MECH_INFO_NOT_FOUND;
-
 }
 
 int32_t MechConnectManager::GetMechanicGattState(std::string &mac, bool &state)
