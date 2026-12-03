@@ -264,7 +264,6 @@ HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActua
     auto result = converter_->GetData(pclData, seqNo, isAck);
 
     EXPECT_EQ(result, nullptr);
-
 }
 
 

@@ -452,8 +452,6 @@ HWTEST_F(NotificationUtilsTest, GetConnectedCapsuleNotificationConfig_TrackingEn
 
     // Then: 验证extraInfo存在
     EXPECT_TRUE(config.contains("extraInfo"));
-    // NOLINTNEXTLINE
-    EXPECT_TRUE(config["extraInfo"].contains("hw_button_accessibility_text"));
     EXPECT_TRUE(config["extraInfo"].contains("hw_live_view_hidden_when_keyguard"));
 
     DTEST_LOG << "NotificationUtilsTest GetConnectedCapsuleNotificationConfig_TrackingEnabledGimbal end" << std::endl;

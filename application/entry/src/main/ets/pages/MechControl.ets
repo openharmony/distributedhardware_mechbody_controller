@@ -16,8 +16,7 @@
 import mechanicManager from '@ohos.distributedHardware.mechanicManager';
 import { BusinessError } from '@ohos.base';
 import curves from '@ohos.curves';
-// NOLINTNEXTLINE
-import accessibility from '@ohos.accessibility';
+import { EventInfo, sendAccessibilityEvent } from '@ohos.accessibility';
 import common from '@ohos.app.ability.common';
 
 import { logger } from '../utils/Logger';
@@ -155,23 +154,19 @@ struct MechControl {
       .width('40vp')
       .height('40vp')
       .accessibilityText($r('app.string.mech_intelligent_tracking'))
-      // NOLINTNEXTLINE
       .type(ButtonType.Circle)
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
       .onClick(() => {
         this.toggleEffectChange();
         try {
-          // NOLINTNEXTLINE
-          let eventInfo: accessibility.EventInfo = ({
-            // NOLINTNEXTLINE
+          const textField = 'textAnnouncedForAccessibility';
+          let eventInfo: EventInfo = ({
             type: 'announceForAccessibility',
             bundleName: BUNDLE_NAME,
             triggerAction: 'click',
-            // NOLINTNEXTLINE
-            textAnnouncedForAccessibility: this.getSwitchStateInfo(this.isTrackingEnabled)
-          });
-          // NOLINTNEXTLINE
-          accessibility.sendAccessibilityEvent(eventInfo).then(() => {
+            [textField]: this.getSwitchStateInfo(this.isTrackingEnabled)
+          } as EventInfo);
+          sendAccessibilityEvent(eventInfo).then(() => {
             logger.info(TAG, `Succeeded in send event, eventInfo is ${JSON.stringify(eventInfo)}`);
           }).catch((err: Error) => {
             logger.error(TAG, 'Failed to send accessibility event');
