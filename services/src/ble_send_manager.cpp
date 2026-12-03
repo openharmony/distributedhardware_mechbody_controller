@@ -987,15 +987,7 @@ bool BleSendManager::ConnectPairAndHid(MechInfo &mechInfo, uint64_t requestId)
         FinishAttempt(requestId);
         return false;
     }
-    int32_t hidRet = ERR_OK;
-    bool hidState = false;
-    MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
-    if (!hidState) {
-        hidRet = MechbodyHidConnect(mechInfo.mac, mechInfo.mechName, requestId);
-    } else {
-        HILOGI("MECHBODY_EXEC_CONNECT hid already connected, skip hid connect. mac: %{public}s",
-            GetAnonymStr(mechInfo.mac).c_str());
-    }
+    int32_t hidRet = MechbodyHidConnect(mechInfo.mac, mechInfo.mechName, requestId);
     if (hidRet == MECHBODY_CONNECT_ABORTED) {
         HILOGI("MECHBODY_EXEC_CONNECT hid aborted by newer request");
         FinishAttempt(requestId);
