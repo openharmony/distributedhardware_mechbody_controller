@@ -22,7 +22,7 @@ namespace {
     const std::string TAG = "GetMechProtocolVerCmd";
 }
 
-GetMechProtocolVerCmd::GetMechProtocolVerCmd()
+GetMechProtocolVerCmd::GetMechProtocolVerCmd() : highProtocolVer_(0), lowProtocolVer_(0)
 {
     cmdSet_ = CMD_SET;
     cmdId_ = CMD_ID;

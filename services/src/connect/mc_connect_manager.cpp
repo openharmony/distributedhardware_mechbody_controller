@@ -88,7 +88,7 @@ int32_t MechConnectManager::NotifyMechDisconnect(const MechInfo& mechInfo)
             mechInfos_.erase(it);
         }
     }
-    
+
     auto offlineNotifyTask = [this, mechInfo]() {
         std::lock_guard<std::mutex> autoLock(listenerSetMutex_);
         for (auto& listener : listenerSet_) {
@@ -216,7 +216,7 @@ bool MechConnectManager::NotifyMechState(int32_t mechId, bool isAttached, bool f
 
 AttachmentStateMap MechConnectManager::GetMechState(int32_t mechId)
 {
-    HILOGI("called, mechId: %{public}d", mechId);
+    HILOGD("called, mechId: %{public}d", mechId);
     std::lock_guard<std::mutex> autoLock(mechInfosMutex_);
     auto it = std::find_if(mechInfos_.begin(), mechInfos_.end(), [mechId](const MechInfo& mechInfo) {
         return mechInfo.mechId == mechId;
@@ -225,7 +225,7 @@ AttachmentStateMap MechConnectManager::GetMechState(int32_t mechId)
         HILOGE("not found");
         return AttachmentStateMap::UNKNOWN;
     }
-    HILOGI("found");
+    HILOGD("found");
     MechInfo mechInfo = *it;
     if (mechInfo.state == AttachmentState::UNKNOWN) {
         return AttachmentStateMap::UNKNOWN;
@@ -247,7 +247,7 @@ bool MechConnectManager::UpdateBleStatus(bool isBLEActive)
 
 bool MechConnectManager::GetLocalDeviceBleStatus()
 {
-    HILOGI("called");
+    HILOGD("called");
     return isBLEActive_.load();
 }
 
@@ -301,10 +301,8 @@ int32_t MechConnectManager::CleanMechInfo()
     return ERR_OK;
 }
 
-std::set<MechInfo> MechConnectManager::GetMechInfos()
+const std::set<MechInfo> &MechConnectManager::GetMechInfos() const
 {
-    HILOGI("called");
-    std::lock_guard<std::mutex> autoLock(mechInfosMutex_);
     return mechInfos_;
 }
 
@@ -340,7 +338,7 @@ void MechConnectManager::SetRealMechName(int32_t mechId, std::string &name)
         newInfo.mechName = name;
         mechInfos_.erase(it);
         mechInfos_.insert(newInfo);
-        HILOGI("set real name: %{public}s", newInfo.mechName.c_str());
+        HILOGI("set real name: %{public}s", GetAnonymStr(newInfo.mechName).c_str());
     }
 }
 
@@ -435,5 +433,7 @@ int32_t MechConnectManager::GetMechanicHidState(std::string &mac, bool &state)
     }
     return MECH_INFO_NOT_FOUND;
 }
+
+
 } // namespace MechBodyController
 } // namespace OHOS

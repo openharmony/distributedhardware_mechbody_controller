@@ -182,9 +182,9 @@ void BleGattClientCallback::OnCharacteristicWriteResult(const GattCharacteristic
     if (ret == OHOS::Bluetooth::GattStatus::GATT_SUCCESS) {
         size_t size = 0;
         const std::unique_ptr<uint8_t[]> &value = characteristic.GetValue(&size);
-        HILOGI("valueNull: %{public}d, size = %{public}zu", value == nullptr, size);
+        HILOGD("size = %{public}zu", size);
         if (value == nullptr || size == 0) {
-            HILOGI("value is empty or null");
+            HILOGD("value is empty or null");
             return;
         }
     } else if (ret == OHOS::Bluetooth::GattStatus::GATT_FAILURE) {
@@ -486,7 +486,7 @@ McBatteryManager* BleSendManager::GetBatteryManager()
 {
     return batteryManager_.get();
 }
- 
+
 std::string BleSendManager::GetMac()
 {
     return address_;
@@ -1012,7 +1012,7 @@ bool BleSendManager::ConnectPairAndHid(MechInfo &mechInfo, uint64_t requestId)
     DotReportMechKitStartGattSuccess(mechInfo);
     return true;
 }
- 
+
 int32_t BleSendManager::DisConnectOldDevice(uint64_t requestId)
 {
     HILOGI("MECHBODY_EXEC_CONNECT, new device first connect, disconnect old device");
@@ -1361,12 +1361,15 @@ int32_t BleSendManager::MechbodyGattcDisconnect(MechInfo mechInfo, uint64_t requ
     }
 
     std::unique_lock<std::mutex> lock(gattDisconnMutex_);
-    if (!gattDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND),
-        [this, mechInfo, requestId]() mutable {
-            bool gattState = true;
-            MechConnectManager::GetInstance().GetMechanicGattState(mechInfo.mac, gattState);
-            return IsStale(requestId) || !gattState;
-        })) {
+    auto isGattDisconnected = [this, mechInfo, requestId]() mutable {
+        if (IsStale(requestId)) {
+            return true;
+        }
+        bool gattState = true;
+        MechConnectManager::GetInstance().GetMechanicGattState(mechInfo.mac, gattState);
+        return !gattState;
+    };
+    if (!gattDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND), isGattDisconnected)) {
         HILOGE("MECHBODY_EXEC_DISCONNECT wait for gatt connect timeout");
         return MECHBODY_GATT_CONNECT_FAILED;
     }
@@ -1385,12 +1388,15 @@ int32_t BleSendManager::MechbodyHidDisconnect(MechInfo &mechInfo, uint64_t reque
         return MECH_DISCONNECT_FAILED;
     }
     std::unique_lock<std::mutex> lock(hidDisconnMutex_);
-    if (!hidDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND),
-        [this, mechInfo, requestId]() mutable {
-            bool hidState = true;
-            MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
-            return IsStale(requestId) || !hidState;
-        })) {
+    auto isHidDisconnected = [this, mechInfo, requestId]() mutable {
+        if (IsStale(requestId)) {
+            return true;
+        }
+        bool hidState = true;
+        MechConnectManager::GetInstance().GetMechanicHidState(mechInfo.mac, hidState);
+        return !hidState;
+    };
+    if (!hidDisconnCv_.wait_for(lock, std::chrono::seconds(CONNECT_TIMEOUT_SECOND), isHidDisconnected)) {
         HILOGE("MECHBODY_EXEC_DISCONNECT wait for hid disconnect timeout");
         return ERR_OK;
     }
@@ -1521,7 +1527,6 @@ bool BleSendManager::HasBluetoothServiceStoped()
 {
     return bluetoothServiceStoped.load();
 }
-
 
 int32_t BleSendManager::MechbodyGattcWriteCharacteristic(uint8_t *data, uint32_t dataLen)
 {
@@ -1668,7 +1673,11 @@ void HostObserver::OnDeviceAddrChanged(const std::string &address)
 void HidObserver::OnConnectionStateChanged(const OHOS::Bluetooth::BluetoothRemoteDevice &device, int state, int cause)
 {
     std::string address = device.GetDeviceAddr();
-    HILOGI("MECHBODY_EXEC_DISCONNECT address: %{public}s;", GetAnonymStr(address).c_str());
+    HILOGI("MECHBODY_EXEC_DISCONNECT address: %{public}s, state: %{public}d", GetAnonymStr(address).c_str(), state);
+    if (state == static_cast<int>(Bluetooth::BTConnectState::DISCONNECTED)) {
+        int32_t res = Bluetooth::BluetoothHost::GetDefaultHost().RemovePair(device);
+        HILOGI("HidObserver MECHBODY_EXEC_DISCONNECT RemovePair res : %{public}d", res);
+    }
     MechInfo mechInfo;
     if (MechConnectManager::GetInstance().GetMechInfo(address, mechInfo) != ERR_OK) {
         HILOGI("MECHBODY_EXEC_DISCONNECT The equipment is not covered by this service. "
