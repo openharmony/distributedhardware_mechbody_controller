@@ -222,7 +222,6 @@ HWTEST_F(ProtocolConverterTest, Validate_ShouldReturnTrue_001, TestSize.Level1)
 HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActualLength, TestSize.Level1)
 
 {
-
     // Create a valid protocol packet with modified dataLen field
 
     auto data = std::make_shared<MechDataBuffer>(sizeof(float));
