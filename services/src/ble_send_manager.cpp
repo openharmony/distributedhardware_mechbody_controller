@@ -1528,7 +1528,6 @@ bool BleSendManager::HasBluetoothServiceStoped()
     return bluetoothServiceStoped.load();
 }
 
-
 int32_t BleSendManager::MechbodyGattcWriteCharacteristic(uint8_t *data, uint32_t dataLen)
 {
     HILOGD("WriteCharacteristic start");
