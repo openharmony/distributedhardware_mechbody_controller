@@ -36,7 +36,6 @@ ohos_fuzztest("McWheelGetMechMovementCapabilityCmdFuzzTest") {
     "${mechbody_path}/services/include/transport/command/0x03",
     "${mechbody_path}/interface/inner_api",
     "${mechbody_path}/services/include/utils",
-    "${mechbody_path}/services/include/swing",
   ]
   cflags = [
     "-g",
