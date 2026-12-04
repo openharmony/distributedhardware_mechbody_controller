@@ -24,13 +24,13 @@
 
 #include "mechbody_controller_utils.h"
 
-namespace OHOS {
-using namespace OHOS::MechBodyController;
-
 // Named constants for codecheck G.CNS.02 compliance
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
+
+namespace OHOS {
+using namespace OHOS::MechBodyController;
 
 void GetAnonymStrFuzzTest(FuzzedDataProvider &fdp)
 {

@@ -34,8 +34,6 @@
 #include "tokenid_kit.h"
 #include "system_ability.h"
 
-namespace OHOS {
-using namespace OHOS::MechBodyController;
 // Named constants for codecheck G.CNS.02 compliance
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
@@ -44,6 +42,9 @@ static constexpr uint32_t FUZZ_VAL_5 = 5;
 static constexpr uint32_t FUZZ_VAL_6 = 6;
 static constexpr uint32_t FUZZ_VAL_7 = 7;
 static constexpr uint32_t FUZZ_VAL_8 = 8;
+
+namespace OHOS {
+using namespace OHOS::MechBodyController;
 
 static bool g_isSystemApp = true;
 bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)

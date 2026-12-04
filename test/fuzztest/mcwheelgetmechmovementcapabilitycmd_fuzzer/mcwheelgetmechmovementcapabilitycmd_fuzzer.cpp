@@ -46,7 +46,6 @@ static constexpr uint32_t BIT_SHIFT_16 = 16;
 static constexpr uint32_t BIT_SHIFT_24 = 24;
 static constexpr uint32_t BIT_SHIFT_8 = 8;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
-static constexpr size_t BUF_IDX_1 = 1;
 static constexpr size_t BUF_IDX_2 = 2;
 static constexpr size_t BUF_IDX_3 = 3;
 static constexpr size_t BUF_IDX_4 = 4;

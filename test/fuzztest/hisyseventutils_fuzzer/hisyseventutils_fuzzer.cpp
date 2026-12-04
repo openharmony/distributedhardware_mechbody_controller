@@ -98,8 +98,6 @@ void FuzzDoReportMechkitControlStatisticEvent(FuzzedDataProvider &fdp)
 } // namespace
 
 using FuzzFunc = void (*)(FuzzedDataProvider &);
-// Named constants for codecheck G.CNS.02 compliance
-static constexpr uint32_t FUZZ_VAL_8 = 8;
 
 const FuzzFunc FUZZ_FUNCS[] = {
     FuzzDotReportFocustrackingStartEvent,

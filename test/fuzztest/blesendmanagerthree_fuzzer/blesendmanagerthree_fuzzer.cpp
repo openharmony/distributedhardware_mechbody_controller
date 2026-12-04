@@ -37,6 +37,7 @@ static constexpr uint32_t FUZZ_VAL_4 = 4;
 static constexpr uint32_t FUZZ_VAL_5 = 5;
 
 namespace OHOS {
+using namespace OHOS::MechBodyController;
 
 namespace {
 const std::string TAG = "BleSendManager";

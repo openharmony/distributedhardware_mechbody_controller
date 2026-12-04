@@ -71,7 +71,7 @@ constexpr int32_t MAX_SCENE_MODE = 24;
 
 McCameraTrackingController* g_cameraTrackingController = nullptr;
 
-void CleanupCameraTrackingController()
+__attribute__((unused)) void CleanupCameraTrackingController()
 {
     // Ensure all pending tasks posted to eventHandler_ (e.g. SEARCH_TARGET_TASK_NAME,
     // PREDICTION_TASK_NAME) are removed before the singleton is destructed.
