@@ -3441,13 +3441,7 @@ void MotionManager::UpdateAppForegroundInfo(const AppExecFwk::AppStateData &appS
             newForegroundInfo.state = APP_STATE_FOREGROUND;
             newForegroundInfo.startTime = timeNow;
         }
-    } else if (appStateData.state == APP_STATE_BACKGROUND) {
-        if (newForegroundInfo.state == APP_STATE_FOREGROUND) {
-            newForegroundInfo.state = appStateData.state;
-            uint64_t duration = static_cast<uint64_t>(timeNow - newForegroundInfo.startTime);
-            newForegroundInfo.duration += duration;
-        }
-    } else if (appStateData.state == APP_STATE_TERMINATED) {
+    } else if (appStateData.state == APP_STATE_BACKGROUND || appStateData.state == APP_STATE_TERMINATED) {
         if (newForegroundInfo.state == APP_STATE_FOREGROUND) {
             newForegroundInfo.state = appStateData.state;
             uint64_t duration = static_cast<uint64_t>(timeNow - newForegroundInfo.startTime);
