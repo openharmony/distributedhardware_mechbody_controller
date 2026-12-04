@@ -666,7 +666,8 @@ void FuzzCinematicVideoFilter(const uint8_t *data, size_t size)
     SetupCaptureSessionInfo(fdp, static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO));
     CameraStandard::FocusTrackingMetaInfo info1;
     info1.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
-    info1.SetTrackingRegion(GenerateRandomRect(fdp));
+    CameraStandard::Rect region1 = GenerateRandomRect(fdp);
+    info1.SetTrackingRegion(region1);
     info1.SetTrackingMode(CameraStandard::FocusTrackingMode::FOCUS_TRACKING_MODE_AUTO);
     std::vector<sptr<CameraStandard::MetadataObject>> objects1;
     CreateSalientLockObject(fdp, objects1);
@@ -674,7 +675,8 @@ void FuzzCinematicVideoFilter(const uint8_t *data, size_t size)
     g_cameraTrackingController->OnFocusTracking(info1);
     CameraStandard::FocusTrackingMetaInfo info2;
     info2.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
-    info2.SetTrackingRegion(GenerateRandomRect(fdp));
+    CameraStandard::Rect region2 = GenerateRandomRect(fdp);
+    info2.SetTrackingRegion(region2);
     info2.SetTrackingMode(static_cast<CameraStandard::FocusTrackingMode>(
         fdp.ConsumeIntegralInRange<int32_t>(MIN_TRACKING_MODE, MAX_TRACKING_MODE)));
     std::vector<sptr<CameraStandard::MetadataObject>> objects2;

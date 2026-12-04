@@ -24,6 +24,7 @@ constexpr int32_t MIN_MECH_TYPE = static_cast<int32_t>(MechType::UNKNOWN);
 constexpr int32_t MAX_MECH_TYPE = static_cast<int32_t>(MechType::WHEEL_BASE);
 constexpr int32_t MIN_START_RESULT_CODE = 0;
 constexpr int32_t MAX_START_RESULT_CODE = 2;
+constexpr uint32_t FUZZ_VAL_8 = 8;
 } // namespace
 
 

@@ -29,14 +29,14 @@
 #include "mechbody_controller_log.h"
 #include "securec.h"
 
-namespace OHOS {
-using namespace OHOS::MechBodyController;
 using namespace OHOS::Bluetooth;
 // Named constants for codecheck G.CNS.02 compliance
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
 static constexpr uint32_t FUZZ_VAL_5 = 5;
+
+namespace OHOS {
 
 namespace {
 const std::string TAG = "BleSendManager";
