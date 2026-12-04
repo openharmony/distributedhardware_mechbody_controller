@@ -35,14 +35,15 @@
 #include "token_setproc.h"
 #include "system_ability.h"
 
-namespace OHOS {
-using namespace OHOS::MechBodyController;
 // Named constants for codecheck G.CNS.02 compliance
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
 static constexpr uint32_t FUZZ_VAL_5 = 5;
 static constexpr uint32_t FUZZ_VAL_6 = 6;
+
+namespace OHOS {
+using namespace OHOS::MechBodyController;
 
 namespace {
 constexpr int32_t MIN_MECH_EVENT_TYPE = static_cast<int32_t>(MechEventType::DEVICE_ADSORBED);
