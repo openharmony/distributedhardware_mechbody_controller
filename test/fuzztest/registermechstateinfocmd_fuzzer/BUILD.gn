@@ -34,6 +34,7 @@ ohos_fuzztest("RegisterMechStateInfoCmdFuzzTest") {
   external_deps = [
     "c_utils:utils",
     "hilog:libhilog",
+    "ipc:ipc_core",
   ]
 
   cflags = [
