@@ -2859,14 +2859,14 @@ HWTEST_F(MotionManagerTwoTest, CreateDoActionCommand_002, TestSize.Level1)
 /**
  * @tc.name  : CreateDoActionCommand_003
  * @tc.number: CreateDoActionCommand_003
- * @tc.desc  : Test CreateDoActionCommand with LANDSCAPE_PORTRAIT_SWITCH and protocolVer_ other value.
+ * @tc.desc  : Test CreateDoActionCommand with LANDSCAPE_PORTRAIT_SWITCH and protocolVer_ below 0x02.
  */
 HWTEST_F(MotionManagerTwoTest, CreateDoActionCommand_003, TestSize.Level1)
 {
     int32_t mechId = 100;
     std::shared_ptr<MotionManager> motionMgr =
         std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
-    motionMgr->protocolVer_ = 0x03;
+    motionMgr->protocolVer_ = 0x00;
     auto command = motionMgr->CreateDoActionCommand(ActionType::LANDSCAPE_PORTRAIT_SWITCH);
     EXPECT_NE(command, nullptr);
     EXPECT_EQ(command->GetCmdSet(), WheelSetMechSceneControlCmd::CMD_SET);
