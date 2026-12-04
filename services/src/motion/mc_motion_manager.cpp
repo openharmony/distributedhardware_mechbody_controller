@@ -3425,7 +3425,8 @@ void MotionManager::UpdateAppForegroundInfo(const AppExecFwk::AppStateData &appS
             foregroundInfo.startTime = timeNow;
             appForegroundInfos_.insert(foregroundInfo);
             HILOGI("app foreground info init, appName:%{public}s, state:%{public}d, startTime:%{public}lld",
-                foregroundInfo.bundleName.c_str(), foregroundInfo.state, foregroundInfo.startTime);
+                foregroundInfo.bundleName.c_str(), foregroundInfo.state,
+                static_cast<long long>(foregroundInfo.startTime));
         }
         return;
     }
@@ -3433,7 +3434,8 @@ void MotionManager::UpdateAppForegroundInfo(const AppExecFwk::AppStateData &appS
     AppForegroundInfo newForegroundInfo = *it;
     HILOGI("appName:%{public}s, state:%{public}d, startTime:%{public}lld, nowTime:%{public}lld,duration:%{public}llu",
         newForegroundInfo.bundleName.c_str(), newForegroundInfo.state,
-        newForegroundInfo.startTime, timeNow, newForegroundInfo.duration);
+        static_cast<long long>(newForegroundInfo.startTime), static_cast<long long>(timeNow),
+        static_cast<unsigned long long>(newForegroundInfo.duration));
     if (appStateData.state == APP_STATE_FOREGROUND) {
         if (newForegroundInfo.state != APP_STATE_FOREGROUND) {
             newForegroundInfo.state = APP_STATE_FOREGROUND;
@@ -3456,7 +3458,8 @@ void MotionManager::UpdateAppForegroundInfo(const AppExecFwk::AppStateData &appS
     appForegroundInfos_.insert(newForegroundInfo);
     HILOGI("end. appName:%{public}s, state:%{public}d, startTime:%{public}lld,duration:%{public}llu",
         newForegroundInfo.bundleName.c_str(), newForegroundInfo.state,
-        newForegroundInfo.startTime, newForegroundInfo.duration);
+        static_cast<long long>(newForegroundInfo.startTime),
+        static_cast<unsigned long long>(newForegroundInfo.duration));
 }
 
 void MotionManager::UpdateEndtimeAndCompute()
@@ -3467,16 +3470,20 @@ void MotionManager::UpdateEndtimeAndCompute()
 
     std::vector<AppForegroundInfo> appInfos(appForegroundInfos_.begin(), appForegroundInfos_.end());
     HILOGI("start. timeNow:%{public}lld, app nums:%{public}zu, appInfo size: %{public}zu",
-        timeNow, appForegroundInfos_.size(), appInfos.size());
+        static_cast<long long>(timeNow), appForegroundInfos_.size(), appInfos.size());
     for (auto& info : appInfos) {
         if (info.state == APP_STATE_FOREGROUND) {
             HILOGI("compute.appName:%{public}s, state:%{public}d, startTime:%{public}lld,duration:%{public}llu",
-                info.bundleName.c_str(), info.state, info.startTime, info.duration);
+                info.bundleName.c_str(), info.state,
+                static_cast<long long>(info.startTime),
+                static_cast<unsigned long long>(info.duration));
             uint64_t duration = static_cast<uint64_t>(timeNow - info.startTime);
             info.duration += duration;
         }
         HILOGI("appName:%{public}s, state:%{public}d, startTime:%{public}lld,duration:%{public}llu",
-            info.bundleName.c_str(), info.state, info.startTime, info.duration);
+            info.bundleName.c_str(), info.state,
+            static_cast<long long>(info.startTime),
+            static_cast<unsigned long long>(info.duration));
     }
     std::sort(appInfos.begin(), appInfos.end(),
         [](const AppForegroundInfo& a, const AppForegroundInfo& b) {
