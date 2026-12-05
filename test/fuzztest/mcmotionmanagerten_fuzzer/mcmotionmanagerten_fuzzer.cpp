@@ -49,6 +49,11 @@ constexpr int32_t MAX_ACTION_TYPE_VALUE = 2006;
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_4 = 4;
+static constexpr uint32_t FUZZ_VAL_10 = 10;
+
 namespace {
 const std::string TAG = "MotionManagerTenFuzz";
 
@@ -77,7 +82,7 @@ void FuzzCheckWheelSpeedLimit(const uint8_t *data, size_t size)
     FuzzedDataProvider provider(data, size);
     InitMotionManager();
     std::vector<RotateParam> rotateParams;
-    size_t numParams = provider.ConsumeIntegralInRange<size_t>(0, 10);
+    size_t numParams = provider.ConsumeIntegralInRange<size_t>(FUZZ_VAL_0, FUZZ_VAL_10);
     for (size_t i = 0; i < numParams; ++i) {
         RotateParam param;
         param.forwardSpeed = provider.ConsumeIntegral<int16_t>();
@@ -113,29 +118,29 @@ void FuzzMechParamNotify(const uint8_t *data, size_t size)
 {
     InitMotionManager();
     FuzzedDataProvider provider(data, size);
-    
+
     auto cmd = std::make_shared<RegisterMechStateInfoCmd>();
-    
+
     auto buffer = std::make_shared<MechDataBuffer>(BIT_OFFSET_2 + 10);
     if (buffer == nullptr) {
         return;
     }
-    
+
     buffer->AppendUint8(0);
     buffer->AppendUint8(0);
     buffer->AppendUint8(RegisterMechStateInfoCmd::CMD_SET);
     buffer->AppendUint8(RegisterMechStateInfoCmd::CMD_ID);
-    
-    uint8_t mechMode = provider.ConsumeIntegralInRange<uint8_t>(0, 4);
+
+    uint8_t mechMode = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     uint8_t isCaptureVertical = provider.ConsumeBool() ? 1 : 0;
     uint8_t isPhoneOn = provider.ConsumeBool() ? 1 : 0;
-    
+
     buffer->AppendUint8(mechMode);
     buffer->AppendUint8(isCaptureVertical);
     buffer->AppendUint8(isPhoneOn);
-    
+
     cmd->Unmarshal(buffer);
-    
+
     g_motionManager->MechParamNotify(cmd);
 }
 
@@ -143,35 +148,35 @@ void FuzzMechGenericEventNotify(const uint8_t *data, size_t size)
 {
     InitMotionManager();
     FuzzedDataProvider provider(data, size);
-    
+
     auto cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
-    
+
     auto buffer = std::make_shared<MechDataBuffer>(BIT_OFFSET_2 + 20);
     if (buffer == nullptr) {
         return;
     }
-    
+
     uint8_t attached = provider.ConsumeBool() ? 1 : 0;
     uint8_t yawDisable = provider.ConsumeBool() ? 1 : 0;
     uint8_t rollDisable = provider.ConsumeBool() ? 1 : 0;
     uint8_t pitchDisable = provider.ConsumeBool() ? 1 : 0;
     uint8_t lowPower = provider.ConsumeBool() ? 1 : 0;
-    
+
     buffer->AppendUint8(0x00);
     buffer->AppendUint8(0x01);
     buffer->AppendUint8(attached);
-    
+
     buffer->AppendUint8(0x01);
     buffer->AppendUint8(0x01);
     uint8_t axisBits = (yawDisable << 0) | (rollDisable << 1) | (pitchDisable << 2);
     buffer->AppendUint8(axisBits);
-    
+
     buffer->AppendUint8(0x02);
     buffer->AppendUint8(0x01);
     buffer->AppendUint8(lowPower);
-    
+
     cmd->Unmarshal(buffer);
-    
+
     g_motionManager->MechGenericEventNotify(cmd);
     auto registerMechCliffInfoCmd = std::make_shared<RegisterMechCliffInfoCmd>();
     g_motionManager->MechCliffInfoNotify(registerMechCliffInfoCmd);

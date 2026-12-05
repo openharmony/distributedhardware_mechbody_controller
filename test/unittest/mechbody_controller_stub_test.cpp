@@ -106,7 +106,7 @@ public:
     {
         return ERR_OK;
     }
-    int32_t SetTrackingEnabled(bool &isEnabled, bool isCapsuleSet) override
+    int32_t SetTrackingEnabled(bool &isEnabled, bool isCapsuleSet = false) override
     {
         return ERR_OK;
     }
@@ -218,6 +218,16 @@ int32_t TurnBySpeed(const int32_t &mechId, std::string &cmdId,
     {
         return ERR_OK;
     }
+    int32_t ConnectDevice(std::string &cmdId,
+        const std::shared_ptr<AddressInfo> &addrInfo,
+        const std::shared_ptr<ConnectParam> &params) override
+    {
+        return ERR_OK;
+    }
+    int32_t DisconnectDevice(std::string &cmdId, int32_t mechId) override
+    {
+        return ERR_OK;
+    }
     int32_t GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state) override
     {
         return ERR_OK;
@@ -227,16 +237,6 @@ int32_t TurnBySpeed(const int32_t &mechId, std::string &cmdId,
         return ERR_OK;
     }
     int32_t UnRegisterBatteryLevelCallback() override
-    {
-        return ERR_OK;
-    }
-    int32_t ConnectDevice(std::string &cmdId,
-                          const std::shared_ptr<AddressInfo> &addrInfo,
-                          const std::shared_ptr<ConnectParam> &params) override
-    {
-        return ERR_OK;
-    }
-    int32_t DisconnectDevice(std::string &cmdId, int32_t mechId) override
     {
         return ERR_OK;
     }
@@ -1428,6 +1428,108 @@ HWTEST_F(MechBodyControllerStubTest, OnRemoteRequest_IncompleteParameters_Return
     EXPECT_EQ(result, ERR_OK);
 
     DTEST_LOG << "MechBodyControllerStubTest OnRemoteRequest_IncompleteParameters_ReturnsSuccess end" << std::endl;
+}
+
+/**
+ * @tc.name  : OnRemoteRequest_ConnectDevice_ReturnsSuccess
+ * @tc.desc  : Test OnRemoteRequest for CONNECT_DEVICE IPC code
+ *            - Verify that ConnectDeviceInner is dispatched correctly
+ *            - Verify that valid parameters return ERR_OK
+ * @tc.type  : PERF
+ * @tc.level  : Level 2
+ */
+HWTEST_F(MechBodyControllerStubTest, OnRemoteRequest_ConnectDevice_ReturnsSuccess, TestSize.Level2)
+{
+    DTEST_LOG << "MechBodyControllerStubTest OnRemoteRequest_ConnectDevice_ReturnsSuccess begin" << std::endl;
+
+    // Given: Create a MechBodyControllerStub instance and prepare ConnectDevice data
+    auto stub = std::make_shared<TestMechBodyControllerStub>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::CONNECT_DEVICE);
+    data.WriteInterfaceToken(MECH_SERVICE_IPC_TOKEN);
+    data.WriteString("test_cmd_id");
+    AddressInfo addrInfo;
+    addrInfo.address = "00:11:22:33:44:55";
+    addrInfo.addressType = AddressType::BLE_ADDR;
+    data.WriteParcelable(&addrInfo);
+    ConnectParam connectParam;
+    connectParam.deviceName = "test_device";
+    connectParam.identifier = 1;
+    connectParam.custdata = "test_custdata";
+    data.WriteParcelable(&connectParam);
+
+    // When: Call OnRemoteRequest with valid parameters
+    int32_t result = stub->OnRemoteRequest(code, data, reply, option);
+
+    // Then: Verify that the function returns success
+    EXPECT_EQ(result, ERR_OK);
+
+    DTEST_LOG << "MechBodyControllerStubTest OnRemoteRequest_ConnectDevice_ReturnsSuccess end" << std::endl;
+}
+
+/**
+ * @tc.name  : OnRemoteRequest_ConnectDevice_NullParcelable_ReturnsError
+ * @tc.desc  : Test OnRemoteRequest for CONNECT_DEVICE with null parcelable
+ *            - Verify that null AddressInfo or ConnectParam returns INVALID_PARAMETERS_ERR
+ * @tc.type  : PERF
+ * @tc.level  : Level 2
+ */
+HWTEST_F(MechBodyControllerStubTest, OnRemoteRequest_ConnectDevice_NullParcelable_ReturnsError, TestSize.Level2)
+{
+    DTEST_LOG << "MechBodyControllerStubTest OnRemoteRequest_ConnectDevice_NullParcelable_ReturnsError begin"
+              << std::endl;
+
+    // Given: Create a MechBodyControllerStub instance with missing parcelable data
+    auto stub = std::make_shared<TestMechBodyControllerStub>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::CONNECT_DEVICE);
+    data.WriteInterfaceToken(MECH_SERVICE_IPC_TOKEN);
+    data.WriteString("test_cmd_id");
+    // 不写入 AddressInfo 和 ConnectParam
+
+    // When: Call OnRemoteRequest with incomplete parameters
+    int32_t result = stub->OnRemoteRequest(code, data, reply, option);
+
+    // Then: Verify that the function returns INVALID_PARAMETERS_ERR
+    EXPECT_EQ(result, INVALID_PARAMETERS_ERR);
+
+    DTEST_LOG << "MechBodyControllerStubTest OnRemoteRequest_ConnectDevice_NullParcelable_ReturnsError end"
+              << std::endl;
+}
+
+/**
+ * @tc.name  : OnRemoteRequest_DisconnectDevice_ReturnsSuccess
+ * @tc.desc  : Test OnRemoteRequest for DISCONNECT_DEVICE IPC code
+ *            - Verify that DisconnectDeviceInner is dispatched correctly
+ *            - Verify that valid parameters return ERR_OK
+ * @tc.type  : PERF
+ * @tc.level  : Level 2
+ */
+HWTEST_F(MechBodyControllerStubTest, OnRemoteRequest_DisconnectDevice_ReturnsSuccess, TestSize.Level2)
+{
+    DTEST_LOG << "MechBodyControllerStubTest OnRemoteRequest_DisconnectDevice_ReturnsSuccess begin" << std::endl;
+
+    // Given: Create a MechBodyControllerStub instance and prepare DisconnectDevice data
+    auto stub = std::make_shared<TestMechBodyControllerStub>();
+    MessageParcel data;
+    MessageParcel reply;
+    MessageOption option;
+    uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::DISCONNECT_DEVICE);
+    data.WriteInterfaceToken(MECH_SERVICE_IPC_TOKEN);
+    data.WriteString("test_cmd_id");
+    data.WriteInt32(MECHID);
+
+    // When: Call OnRemoteRequest with valid parameters
+    int32_t result = stub->OnRemoteRequest(code, data, reply, option);
+
+    // Then: Verify that the function returns success
+    EXPECT_EQ(result, ERR_OK);
+
+    DTEST_LOG << "MechBodyControllerStubTest OnRemoteRequest_DisconnectDevice_ReturnsSuccess end" << std::endl;
 }
 
 } // namespace MechBodyController

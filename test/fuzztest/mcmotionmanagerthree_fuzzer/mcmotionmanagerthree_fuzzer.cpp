@@ -125,7 +125,7 @@ void FuzzMechGenericEventNotifyWithLowPower(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<NormalRegisterMechGenericEventCmd>();
     auto data = std::make_shared<MechDataBuffer>(5);
     if (data != nullptr) {
@@ -143,7 +143,7 @@ void FuzzMechCliffInfoNotify(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechCliffInfoCmd>();
     auto data = std::make_shared<MechDataBuffer>(1);
     if (data != nullptr) {
@@ -157,7 +157,7 @@ void FuzzMechObstacleInfoNotify(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechObstacleInfoCmd>();
     auto data = std::make_shared<MechDataBuffer>(1);
     if (data != nullptr) {

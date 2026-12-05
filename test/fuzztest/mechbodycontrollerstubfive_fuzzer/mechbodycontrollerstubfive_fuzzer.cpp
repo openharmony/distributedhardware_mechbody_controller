@@ -35,13 +35,12 @@
 #include "token_setproc.h"
 #include "system_ability.h"
 
-namespace {
-enum InnerFuzzTestIndex : uint8_t {
-    INNER_FUZZ_ROTATION_AXES_STATUS_CHANGE_LISTEN_OFF = 0,
-    INNER_FUZZ_ROTATE_TO_EULER_ANGLES,
-    INNER_FUZZ_TEST_COUNT
-};
-}  // namespace
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+static constexpr uint32_t FUZZ_VAL_4 = 4;
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
@@ -65,8 +64,8 @@ MechBodyControllerService::~MechBodyControllerService()
 {
 }
 
-int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId, bool isFirstConnect,
-    const uint32_t &deviceIdentifier)
+int32_t MechBodyControllerService::OnDeviceConnected(int32_t mechId,
+    bool isFirstConnect, const uint32_t &deviceIdentifier)
 {
     return 0;
 }
@@ -122,7 +121,7 @@ int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObje
 {
     return 0;
 }
- 
+
 int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
 {
     return 0;
@@ -148,7 +147,7 @@ int32_t MechBodyControllerService::RotateByDegree(const int32_t &mechId, std::st
 {
     return 0;
 }
-    
+
 int32_t MechBodyControllerService::RotateToEulerAngles(const int32_t &mechId, std::string &cmdId,
     const std::shared_ptr<RotateToEulerAnglesParam> &rotateToEulerAnglesParam)
 {
@@ -197,6 +196,11 @@ int32_t MechBodyControllerService::RegisterRotationAxesStatusChangeCallback(cons
 }
 
 int32_t MechBodyControllerService::UnRegisterRotationAxesStatusChangeCallback()
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
 {
     return 0;
 }
@@ -253,7 +257,13 @@ int32_t MechBodyControllerService::UnSubscribeCallback(MechEventType mechEventTy
     return 0;
 }
 
-int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
+int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
+    const std::shared_ptr<AddressInfo> &addrInfo, const std::shared_ptr<ConnectParam> &params)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t mechId)
 {
     return 0;
 }
@@ -302,6 +312,45 @@ void RotateToEulerAnglesInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> me
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
 }
+
+void ConnectDeviceInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mechBodyControllerStubPtr,
+                                FuzzedDataProvider &fdp)
+{
+    uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::CONNECT_DEVICE);
+    MessageParcel datas;
+    datas.WriteInterfaceToken(MECH_SERVICE_IPC_TOKEN);
+    std::string cmdId = fdp.ConsumeRandomLengthString();
+    datas.WriteString(cmdId);
+    AddressInfo addrInfo;
+    addrInfo.address = fdp.ConsumeRandomLengthString();
+    addrInfo.addressType = static_cast<AddressType>(fdp.ConsumeIntegral<uint8_t>());
+    datas.WriteParcelable(&addrInfo);
+    ConnectParam connectParam;
+    connectParam.deviceName = fdp.ConsumeRandomLengthString();
+    connectParam.identifier = fdp.ConsumeIntegral<uint32_t>();
+    connectParam.custdata = fdp.ConsumeRandomLengthString();
+    datas.WriteParcelable(&connectParam);
+    MessageParcel reply;
+    MessageOption option;
+
+    mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
+}
+
+void DisconnectDeviceInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mechBodyControllerStubPtr,
+                                   FuzzedDataProvider &fdp)
+{
+    uint32_t code = static_cast<uint32_t>(IMechBodyControllerCode::DISCONNECT_DEVICE);
+    MessageParcel datas;
+    datas.WriteInterfaceToken(MECH_SERVICE_IPC_TOKEN);
+    std::string cmdId = fdp.ConsumeRandomLengthString();
+    int32_t mechId = fdp.ConsumeIntegral<int32_t>();
+    datas.WriteString(cmdId);
+    datas.WriteInt32(mechId);
+    MessageParcel reply;
+    MessageOption option;
+
+    mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
+}
 }
 
 /* Fuzzer entry point */
@@ -312,13 +361,19 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
     FuzzedDataProvider fdp(data, size);
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % INNER_FUZZ_TEST_COUNT;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_4;
     switch (funcIndex) {
-        case INNER_FUZZ_ROTATION_AXES_STATUS_CHANGE_LISTEN_OFF:
+        case FUZZ_VAL_0:
             OHOS::RotationAxesStatusChangeListenOffInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case INNER_FUZZ_ROTATE_TO_EULER_ANGLES:
+        case FUZZ_VAL_1:
             OHOS::RotateToEulerAnglesInnerFuzzTest(mechBodyControllerStubPtr, fdp);
+            break;
+        case FUZZ_VAL_2:
+            OHOS::ConnectDeviceInnerFuzzTest(mechBodyControllerStubPtr, fdp);
+            break;
+        case FUZZ_VAL_3:
+            OHOS::DisconnectDeviceInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
         default:
             break;

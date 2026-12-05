@@ -109,14 +109,14 @@ std::vector<ExtraDetail> RegisterMechCliffInfoCmd::GetCliffDetails(
 {
     std::vector<ExtraDetail> details;
     HILOGD("start.");
-    
+
     size_t endOffset = offset + detailLen;
-    
+
     do {
         ExtraDetail detail;
         CHECK_ERR_RETURN_VALUE(data->ReadUint8(offset, detail.detailType), details, "read cliff extra info type");
         offset++;
-        
+
         CHECK_ERR_RETURN_VALUE(data->ReadUint8(offset, detail.dataLen), details, "read cliff extra info data len");
         offset++;
         offset += detail.dataLen;

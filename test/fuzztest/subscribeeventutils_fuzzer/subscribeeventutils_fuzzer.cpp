@@ -15,129 +15,19 @@
 
 #include <fuzzer/FuzzedDataProvider.h>
 #include "subscribe_event_utils.h"
+#include "mc_camera_tracking_controller.h"
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 namespace {
 
-class MockBaseService : public BaseService {
-public:
-    MockBaseService() = default;
-    virtual ~MockBaseService() = default;
-
-    void OnReceiveEvent(std::string action, const EventFwk::CommonEventData &data) override
-    {
-        (void)action;
-        (void)data;
-    }
-};
-
-enum class TestFunctionId {
-    FUZZ_GET_INSTANCE = 0,
-    FUZZ_INIT = 1,
-    FUZZ_UNINIT = 2,
-    FUZZ_ADD_EVENT_SERVICE = 3,
-    FUZZ_ON_RECEIVE_EVENT = 4,
-    FUZZ_INIT_UNINIT_SEQUENCE = 5,
-    FUZZ_ADD_MULTIPLE_SERVICES = 6,
-    FUZZ_SUBSCRIBER_ON_RECEIVE_EVENT = 7,
-    FUZZ_ALL_FUNCTIONS = 8,
-};
-
-void FuzzGetInstance(FuzzedDataProvider &provider)
-{
-    if (provider.ConsumeBool()) {
-        SubscribeEventUtils::GetInstance();
-    }
-}
-
-void FuzzInit(FuzzedDataProvider &provider)
-{
-    if (provider.ConsumeBool()) {
-        SubscribeEventUtils::GetInstance().Init();
-    }
-}
-
-void FuzzUnInit(FuzzedDataProvider &provider)
-{
-    if (provider.ConsumeBool()) {
-        SubscribeEventUtils::GetInstance().UnInit();
-    }
-}
-
-void FuzzAddEventService(FuzzedDataProvider &provider)
-{
-    static MockBaseService service;
-    if (provider.ConsumeBool()) {
-        SubscribeEventUtils::GetInstance().AddEventService(&service);
-    }
-}
-
-void FuzzOnReceiveEvent(FuzzedDataProvider &provider)
-{
-    std::string action = provider.ConsumeRandomLengthString();
-
-    EventFwk::Want want;
-    want.SetAction(action);
-    EventFwk::CommonEventData data(want);
-
-    SubscribeEventUtils::GetInstance().OnReceiveEvent(action, data);
-}
-
-void FuzzInitUnInitSequence(FuzzedDataProvider &provider)
-{
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
-
-    for (int32_t i = 0; i < iterations; i++) {
-        SubscribeEventUtils::GetInstance().Init();
-        SubscribeEventUtils::GetInstance().UnInit();
-    }
-}
-
-void FuzzAddMultipleServices(FuzzedDataProvider &provider)
-{
-    int32_t serviceCount = provider.ConsumeIntegralInRange<int32_t>(1, 3);
-
-    static MockBaseService services[3];
-
-    for (int32_t i = 0; i < serviceCount; i++) {
-        SubscribeEventUtils::GetInstance().AddEventService(&services[i]);
-    }
-}
-
-void FuzzSubscriberOnReceiveEvent(FuzzedDataProvider &provider)
-{
-    std::string action = provider.ConsumeRandomLengthString();
-
-    EventFwk::Want want;
-    want.SetAction(action);
-    EventFwk::CommonEventData data(want);
-
-    EventFwk::MatchingSkills matchingSkills;
-    EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
-    ExtCommonEventSubscriber subscriber(subscribeInfo);
-
-    subscriber.OnReceiveEvent(data);
-}
-
 void FuzzAllFunctions(FuzzedDataProvider &provider)
 {
     SubscribeEventUtils::GetInstance().Init();
 
-    static MockBaseService service;
-    static bool serviceAdded = false;
-    if (!serviceAdded) {
-        SubscribeEventUtils::GetInstance().AddEventService(&service);
-        serviceAdded = true;
-    }
-
-    std::string action = provider.ConsumeRandomLengthString();
-    EventFwk::Want want;
-    want.SetAction(action);
-    EventFwk::CommonEventData data(want);
-
-    SubscribeEventUtils::GetInstance().OnReceiveEvent(action, data);
+    bool isCameraDisabled = provider.ConsumeBool();
+    McCameraTrackingController::GetInstance().HandleCameraDisabledChangeCallback(isCameraDisabled);
 
     SubscribeEventUtils::GetInstance().UnInit();
 }
@@ -147,40 +37,6 @@ void FuzzAllFunctions(FuzzedDataProvider &provider)
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 8);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_GET_INSTANCE:
-            FuzzGetInstance(provider);
-            break;
-        case TestFunctionId::FUZZ_INIT:
-            FuzzInit(provider);
-            break;
-        case TestFunctionId::FUZZ_UNINIT:
-            FuzzUnInit(provider);
-            break;
-        case TestFunctionId::FUZZ_ADD_EVENT_SERVICE:
-            FuzzAddEventService(provider);
-            break;
-        case TestFunctionId::FUZZ_ON_RECEIVE_EVENT:
-            FuzzOnReceiveEvent(provider);
-            break;
-        case TestFunctionId::FUZZ_INIT_UNINIT_SEQUENCE:
-            FuzzInitUnInitSequence(provider);
-            break;
-        case TestFunctionId::FUZZ_ADD_MULTIPLE_SERVICES:
-            FuzzAddMultipleServices(provider);
-            break;
-        case TestFunctionId::FUZZ_SUBSCRIBER_ON_RECEIVE_EVENT:
-            FuzzSubscriberOnReceiveEvent(provider);
-            break;
-        case TestFunctionId::FUZZ_ALL_FUNCTIONS:
-            FuzzAllFunctions(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzAllFunctions(provider);
     return 0;
 }

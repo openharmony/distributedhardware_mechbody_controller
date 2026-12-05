@@ -23,6 +23,17 @@ ohos_fuzztest("McCameraTrackingControllerFourFuzzTest") {
   fuzz_config_file = "${mechbody_path}/test/fuzztest/mccameratrackingcontrollerfour_fuzzer"
   include_dirs = [
     "${mechbody_path}/interface/napi/mech_manager",
+    "${mechbody_path}/services/include",
+    "${mechbody_path}/services/include/dotReport",
+    "${mechbody_path}/services/include/connect",
+    "${mechbody_path}/services/include/controller",
+    "${mechbody_path}/services/include/motion",
+    "${mechbody_path}/services/include/transport",
+    "${mechbody_path}/services/include/transport/command",
+    "${mechbody_path}/services/include/transport/command/0x01",
+    "${mechbody_path}/services/include/transport/command/0x02",
+    "${mechbody_path}/services/include/transport/command/0x03",
+    "${mechbody_path}/services/include/utils",
   ]
   cflags = [
     "-g",
@@ -44,6 +55,7 @@ ohos_fuzztest("McCameraTrackingControllerFourFuzzTest") {
     "access_token:libnativetoken",
     "access_token:libtokenid_sdk",
     "access_token:libtoken_setproc",
+    "access_token:libprivacy_sdk",
     "bluetooth:btframework",
     "bluetooth:btcommon",
     "camera_framework:camera_framework",

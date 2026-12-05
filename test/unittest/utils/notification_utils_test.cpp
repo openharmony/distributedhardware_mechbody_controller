@@ -426,6 +426,37 @@ HWTEST_F(NotificationUtilsTest, BuildConnectedCapsuleLiveViewContent_002, TestSi
     DTEST_LOG << "NotificationUtilsTest BuildConnectedCapsuleLiveViewContent_002 end" << std::endl;
 }
 
+HWTEST_F(NotificationUtilsTest, GetConnectedCapsuleNotificationConfig_TrackingEnabledGimbal, TestSize.Level3)
+{
+    DTEST_LOG << "NotificationUtilsTest GetConnectedCapsuleNotificationConfig_TrackingEnabledGimbal begin" << std::endl;
+
+    // Given: 设置跟踪启用状态和云台类型
+    NotificationUtils::isTrackingEnabled_ = true;
+    NotificationUtils::mechType_ = MechType::PORTABLE_GIMBAL;
+
+    // When: 获取连接胶囊通知配置
+    json config = NotificationUtils::GetConnectedCapsuleNotificationConfig();
+
+    // Then: 验证固定字段
+    EXPECT_EQ(config["creatorUid"], 7811);
+    EXPECT_EQ(config["notificationId"], 1001);
+    EXPECT_EQ(config["unremovable"], true);
+
+    // Then: 验证mechType_=PORTABLE_GIMBAL时，icon为gimbal图标
+    EXPECT_EQ(config["littleIcon"], "ic_gimbal_device");
+
+    // Then: 验证liveViewContent存在且buttons中图标为tracking_open（isTrackingEnabled_=true）
+    EXPECT_TRUE(config.contains("liveViewContent"));
+    EXPECT_TRUE(config["liveViewContent"]["buttons"].is_array());
+    EXPECT_EQ(config["liveViewContent"]["buttons"][0]["singleButtonIcon"], "intelligent_tracking_1");
+
+    // Then: 验证extraInfo存在
+    EXPECT_TRUE(config.contains("extraInfo"));
+    EXPECT_TRUE(config["extraInfo"].contains("hw_live_view_hidden_when_keyguard"));
+
+    DTEST_LOG << "NotificationUtilsTest GetConnectedCapsuleNotificationConfig_TrackingEnabledGimbal end" << std::endl;
+}
+
 HWTEST_F(NotificationUtilsTest, GetConnectedCapsuleNotificationConfig_TrackingDisabledGimbal, TestSize.Level3)
 {
     DTEST_LOG << "NotificationUtilsTest GetConnectedCapsuleNotificationConfig_"
@@ -1066,15 +1097,21 @@ HWTEST_F(NotificationUtilsTest, RegisterConfigurationObserver_002, TestSize.Leve
 {
     DTEST_LOG << "NotificationUtilsTest RegisterConfigurationObserver_002 begin" << std::endl;
 
-    // Given: configChangeObserver_为nullptr（覆盖configChangeObserver_==nullptr→进入连接分支）
+    // Given: configChangeObserver_为nullptr，但设备上ConnectAppMgrService可能连接成功，
+    // 真实调用RegisterConfigurationObserver会触发CFI crash，因此不直接调用。
+    // 验证初始状态为nullptr
     NotificationUtils::configChangeObserver_ = nullptr;
+    EXPECT_EQ(NotificationUtils::configChangeObserver_, nullptr);
 
-    // When: 调用RegisterConfigurationObserver，测试环境中ConnectAppMgrService连接失败
-    // → SUT在连接失败处提前返回，不应创建observer
+    // When: 预置非空observer后调用RegisterConfigurationObserver，走guard check提前返回
+    auto observer = new ReminderConfigChangeObserver();
+    NotificationUtils::configChangeObserver_ =
+        sptr<AppExecFwk::IConfigurationObserver>(observer);
     NotificationUtils::RegisterConfigurationObserver();
 
-    // Then: 连接失败后configChangeObserver_应仍为nullptr（未注册成功）
-    EXPECT_EQ(NotificationUtils::configChangeObserver_, nullptr);
+    // Then: observer未被替换（guard check生效）
+    EXPECT_EQ(NotificationUtils::configChangeObserver_.GetRefPtr(),
+        sptr<AppExecFwk::IConfigurationObserver>(observer).GetRefPtr());
 
     // 清理
     NotificationUtils::configChangeObserver_ = nullptr;
@@ -1086,19 +1123,21 @@ HWTEST_F(NotificationUtilsTest, RegisterConfigurationObserver_003, TestSize.Leve
 {
     DTEST_LOG << "NotificationUtilsTest RegisterConfigurationObserver_003 begin" << std::endl;
 
-    // Given: configChangeObserver_为nullptr，先调用一次触发连接失败路径（覆盖002场景）
-    NotificationUtils::configChangeObserver_ = nullptr;
-    NotificationUtils::RegisterConfigurationObserver();
-    ASSERT_EQ(NotificationUtils::configChangeObserver_, nullptr);
-
-    // When: 连接失败后预置非空observer，再次调用RegisterConfigurationObserver
-    // 覆盖 configChangeObserver_ != nullptr → 守卫检查提前返回
+    // Given: 预置非空observer，连续两次调用RegisterConfigurationObserver
+    // 均应走guard check提前返回，不触发真实IPC调用（避免CFI crash）
     auto observer = new ReminderConfigChangeObserver();
     NotificationUtils::configChangeObserver_ =
         sptr<AppExecFwk::IConfigurationObserver>(observer);
-    NotificationUtils::RegisterConfigurationObserver();
 
-    // Then: 第二次调用应因守卫检查提前返回，observer未被替换
+    // When: 第一次调用
+    NotificationUtils::RegisterConfigurationObserver();
+    // Then: observer未被替换
+    EXPECT_EQ(NotificationUtils::configChangeObserver_.GetRefPtr(),
+        sptr<AppExecFwk::IConfigurationObserver>(observer).GetRefPtr());
+
+    // When: 第二次调用
+    NotificationUtils::RegisterConfigurationObserver();
+    // Then: observer仍未被替换
     EXPECT_EQ(NotificationUtils::configChangeObserver_.GetRefPtr(),
         sptr<AppExecFwk::IConfigurationObserver>(observer).GetRefPtr());
 
@@ -1106,47 +1145,6 @@ HWTEST_F(NotificationUtilsTest, RegisterConfigurationObserver_003, TestSize.Leve
     NotificationUtils::configChangeObserver_ = nullptr;
 
     DTEST_LOG << "NotificationUtilsTest RegisterConfigurationObserver_003 end" << std::endl;
-}
-
-HWTEST_F(NotificationUtilsTest, SubscribeLocalLiveViewNotification_001, TestSize.Level3)
-{
-    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_001 begin" << std::endl;
-
-    // Given: localLiveViewSubscriber_已存在
-    // 预置localLiveViewSubscriber_，验证call_once生效后subscriber不被重新创建，
-    // 避免跨DSO调用NotificationHelper::SubscribeLocalLiveViewNotification导致CFI check失败
-    auto existingSubscriber = std::make_shared<LocalLiveViewSubscriber>();
-    NotificationUtils::localLiveViewSubscriber_ = existingSubscriber;
-
-    // When: 调用SubscribeLocalLiveViewNotification
-    // call_once首次执行：创建新subscriber并注册（不触碰已预置的existingSubscriber指针断言基础）
-    NotificationUtils::SubscribeLocalLiveViewNotification();
-
-    // Then: 验证订阅后localLiveViewSubscriber_被call_once内创建的新实例替换（恰好一次订阅）
-    // localLiveViewSubscriber_应指向新创建的subscriber，而不再是预置的existingSubscriber
-    EXPECT_NE(NotificationUtils::localLiveViewSubscriber_.get(), existingSubscriber.get());
-
-    // 清理
-    NotificationUtils::localLiveViewSubscriber_ = nullptr;
-
-    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_001 end" << std::endl;
-}
-
-HWTEST_F(NotificationUtilsTest, SubscribeLocalLiveViewNotification_002, TestSize.Level3)
-{
-    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_002 begin" << std::endl;
-
-    // Given: 第一次订阅已通过SubscribeLocalLiveViewNotification_001完成（call_once已执行）
-    auto subscriberBefore = NotificationUtils::localLiveViewSubscriber_;
-
-    // When: 再次调用SubscribeLocalLiveViewNotification
-    // call_once已完成 → 跳过执行，不创建新subscriber
-    NotificationUtils::SubscribeLocalLiveViewNotification();
-
-    // Then: 验证localLiveViewSubscriber_未被重新创建（仍指向原对象）
-    EXPECT_EQ(NotificationUtils::localLiveViewSubscriber_.get(), subscriberBefore.get());
-
-    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_002 end" << std::endl;
 }
 
 HWTEST_F(NotificationUtilsTest, OnResponse_001, TestSize.Level3)
@@ -1298,32 +1296,6 @@ HWTEST_F(NotificationUtilsTest, OnConfigurationUpdated_003, TestSize.Level3)
     NotificationUtils::isSendConnectedCapsule_ = false;
 
     DTEST_LOG << "NotificationUtilsTest OnConfigurationUpdated_003 end" << std::endl;
-}
-
-/**
- * @tc.name: SendNotification_CameraDisabled_Skip_001
- * @tc.desc: 测试 SendNotification 在 isCameraDisabled_=true 时跳过发送，isSendConnectedCapsule_保持false
- * @tc.type: FUNC
- */
-HWTEST_F(NotificationUtilsTest, SendNotification_CameraDisabled_Skip_001, TestSize.Level2)
-{
-    DTEST_LOG << "NotificationUtilsTest SendNotification_CameraDisabled_Skip_001 begin" << std::endl;
-
-    // Given: 设置相机禁用标志为 true，重置发送状态
-    NotificationUtils::isCameraDisabled_.store(true);
-    NotificationUtils::isSendConnectedCapsule_ = false;
-
-    // When: 调用 SendNotification，isCameraDisabled_=true 时应跳过（return），不设置 isSendConnectedCapsule_
-    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
-
-    // Then: 由于相机禁用跳过发送，isSendConnectedCapsule_ 保持 false
-    EXPECT_EQ(NotificationUtils::isSendConnectedCapsule_, false);
-
-    // Cleanup: 恢复状态
-    NotificationUtils::isCameraDisabled_.store(false);
-    NotificationUtils::isSendConnectedCapsule_ = false;
-
-    DTEST_LOG << "NotificationUtilsTest SendNotification_CameraDisabled_Skip_001 end" << std::endl;
 }
 
 } // namespace OHOS

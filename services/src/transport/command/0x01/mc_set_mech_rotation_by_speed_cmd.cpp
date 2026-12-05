@@ -73,7 +73,7 @@ void SetMechRotationBySpeedCmd::TriggerResponse(std::shared_ptr<MechDataBuffer> 
     uint8_t limitInfo = 0;
     CHECK_ERR_RETURN(data->ReadUint8(BIT_OFFSET_3, limitInfo), "read limit info");
     HILOGI("limitInfo : %{public}u", limitInfo);
- 
+
     uint8_t yawLimit = (limitInfo >> BIT_OFFSET_6) & BIT_3;
     uint8_t rollLimit = (limitInfo >> BIT_OFFSET_4) & BIT_3;
     uint8_t pitchLimit = (limitInfo >> BIT_OFFSET_2) & BIT_3;

@@ -102,6 +102,7 @@ public:
 
     int32_t BatteryLevelChangeCallbackInvoke(const int32_t &mechId, const int32_t &batteryLevel,
         const bool &isCharging);
+
     int32_t ConnectCallback(const std::string &cmdId, const AttachmentState &state,
         const std::shared_ptr<MechInfo> &mechInfo);
 
@@ -123,10 +124,10 @@ public:
     std::map<std::string, std::shared_ptr<RotatePrimiseFulfillmentParam>> searchTargetCallback_;
     std::mutex subscribeCallbackMutex_;
     std::map<MechEventType, std::set<CallbackFunctionInfo>> subscribeCallback_;
-    std::mutex batteryLevelCallbackMutex_;
-    std::map<int32_t, std::set<CallbackFunctionInfo>> batteryLevelCallback_;
     std::mutex connectCallbackMutex_;
     std::map<std::string, std::shared_ptr<RotatePrimiseFulfillmentParam>> connectCallback_;
+    std::mutex batteryLevelCallbackMutex_;
+    std::map<int32_t, std::set<CallbackFunctionInfo>> batteryLevelCallback_;
 };
 } // namespace MechManager
 } // namespace OHOS

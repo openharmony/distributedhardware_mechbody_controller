@@ -66,8 +66,7 @@ void FuzzHandleCameraDisabledChangeCallback(FuzzedDataProvider &provider)
 {
     InitCameraTrackingController();
     bool isCameraDisabled = provider.ConsumeBool();
-    // HandleCameraDisabledChangeCallback is not available on this branch
-    (void)isCameraDisabled;
+    g_cameraTrackingController->HandleCameraDisabledChangeCallback(isCameraDisabled);
 }
 
 void FuzzUpdateActionControl(FuzzedDataProvider &provider)

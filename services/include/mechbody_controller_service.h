@@ -92,21 +92,25 @@ public:
     int32_t DoAction(const int32_t &mechId, std::string &cmdId, ActionType actionType) override;
     int32_t SubscribeCallback(sptr <IRemoteObject> &callback, MechEventType mechEventType) override;
     int32_t UnSubscribeCallback(MechEventType mechEventType) override;
-    int32_t GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state) override;
- 
-    int32_t RegisterBatteryLevelCallback(sptr<IRemoteObject> callback, int32_t mechId) override;
-    int32_t UnRegisterBatteryLevelCallback() override;
-    int32_t NotifyBatteryLevelChange(int32_t mechId, int32_t batteryLevel, bool isCharging);
     int32_t ConnectDevice(std::string &cmdId,
         const std::shared_ptr<AddressInfo> &addrInfo,
         const std::shared_ptr<ConnectParam> &params) override;
     int32_t DisconnectDevice(std::string &cmdId, int32_t mechId) override;
+    int32_t GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state) override;
+
+    int32_t RegisterBatteryLevelCallback(sptr<IRemoteObject> callback, int32_t mechId) override;
+    int32_t UnRegisterBatteryLevelCallback() override;
+    int32_t NotifyBatteryLevelChange(int32_t mechId, int32_t batteryLevel, bool isCharging);
 
 private:
     void NotifyBatteryLevelChangeToToken(uint32_t tokenId, const sptr<IRemoteObject> &callback,
         int32_t mechId, int32_t batteryLevel, bool isCharging);
     void NotifyBatteryUnavailableOnDisconnect(int32_t mechId);
     bool IsSystemApp();
+    int32_t NotifyAttachStateChangeToClients(const AttachmentState &attachmentState, const MechInfo &mechInfo);
+    bool SendAttachStateChangeToClient(uint32_t tokenId, const sptr<IRemoteObject> &callback,
+        const AttachmentState &attachmentState, const MechInfo &mechInfo);
+    void NotifyConnectRequestResult(int32_t mechId);
 
 protected:
     void OnStart(const SystemAbilityOnDemandReason &startReason) override;
@@ -125,12 +129,12 @@ public:
     std::mutex subscribeChannelMutex_;
     std::map<std::pair<uint32_t, MechEventType>, sptr<IRemoteObject>> subscribeChannels_;
     std::shared_ptr<TransportSendAdapter> sendAdapter_;
-    std::mutex batteryLevelCallbackMutex_;
-    std::map<uint32_t, sptr<IRemoteObject>> batteryLevelCallback_;
     std::mutex disconnectRequestMutex_;
     std::map<int32_t, std::pair<uint32_t, std::string>> disconnectRequests_;
     std::mutex connectRequestMutex_;
     std::map<std::string, std::pair<uint32_t, std::string>> connectRequests_;
+    std::mutex batteryLevelCallbackMutex_;
+    std::map<uint32_t, sptr<IRemoteObject>> batteryLevelCallback_;
 };
 } // namespace MechBodyController
 } // namespace OHOS

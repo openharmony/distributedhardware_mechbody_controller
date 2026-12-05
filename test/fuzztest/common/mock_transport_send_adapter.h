@@ -35,14 +35,14 @@ class MockTransportSendAdapter : public TransportSendAdapter {
 public:
     MockTransportSendAdapter() = default;
     ~MockTransportSendAdapter() override = default;
-    
+
     int32_t SendCommand(const std::shared_ptr<CommandBase> &command, int32_t delay = 0) override
     {
         HILOGI("MockTransportSendAdapter SendCommand start");
         if (command == nullptr) {
             return -1;
         }
-        
+
         if (delay > 0) {
             std::this_thread::sleep_for(std::chrono::milliseconds(delay));
         }
@@ -50,30 +50,30 @@ public:
 
         return 0;
     }
-    
+
 private:
     static constexpr uint16_t CMD_TYPE_GET_PROTOCOL_VER = 0x202;
     static constexpr uint16_t CMD_TYPE_GET_BASE_INFO = 0x101;
     static constexpr uint16_t CMD_TYPE_GET_CAPABILITY = 0x302;
     static constexpr uint16_t CMD_TYPE_GET_LIMIT_INFO = 0x305;
     static constexpr uint16_t CMD_TYPE_SET_PROTOCOL_VER = 0x102;
-    
+
     static constexpr int32_t BUFFER_SIZE_PROTOCOL_VER = 5;
     static constexpr int32_t BUFFER_SIZE_BASE_INFO = 35;
     static constexpr int32_t BUFFER_SIZE_CAPABILITY = 3;
     static constexpr int32_t BUFFER_SIZE_LIMIT_INFO = 26;
     static constexpr int32_t BUFFER_SIZE_SET_PROTOCOL = 3;
     static constexpr int32_t BASE_INFO_NAME_LENGTH = 32;
-    
+
     static constexpr uint8_t STATUS_SUCCESS = 0x01;
     static constexpr uint8_t STATUS_BUSY = 0x02;
-    
+
     void SimulateResponse(const std::shared_ptr<CommandBase> &command)
     {
         HILOGI("SimulateResponse start");
         auto cmdType = command->GetCmdType();
         HILOGI("SimulateResponse cmdType: 0x%{public}x", cmdType);
-        
+
         switch (cmdType) {
             case CMD_TYPE_GET_PROTOCOL_VER:
                 HandleGetProtocolVerCommand(command);
@@ -94,7 +94,7 @@ private:
                 break;
         }
     }
-    
+
     void HandleGetProtocolVerCommand(const std::shared_ptr<CommandBase> &command)
     {
         auto protocolVerCmd = std::static_pointer_cast<GetMechProtocolVerCmd>(command);
@@ -108,7 +108,7 @@ private:
             protocolVerCmd->TriggerResponse(responseData);
         }
     }
-    
+
     void HandleGetBaseInfoCommand(const std::shared_ptr<CommandBase> &command)
     {
         auto baseInfoCmd = std::static_pointer_cast<NormalGetMechBaseInfoCmd>(command);
@@ -123,7 +123,7 @@ private:
             baseInfoCmd->TriggerResponse(responseData);
         }
     }
-    
+
     void HandleGetCapabilityCommand(const std::shared_ptr<CommandBase> &command)
     {
         auto capabilityCmd = std::static_pointer_cast<NormalGetMechCapabilityInfoCmd>(command);
@@ -135,7 +135,7 @@ private:
             capabilityCmd->TriggerResponse(responseData);
         }
     }
-    
+
     void HandleGetLimitInfoCommand(const std::shared_ptr<CommandBase> &command)
     {
         auto limitCmd = std::static_pointer_cast<GetMechLimitInfoCmd>(command);
@@ -150,7 +150,7 @@ private:
             limitCmd->TriggerResponse(responseData);
         }
     }
-    
+
     void HandleSetProtocolVerCommand(const std::shared_ptr<CommandBase> &command)
     {
         auto setProtocolCmd = std::static_pointer_cast<NormalSetMechProtocolVerCmd>(command);

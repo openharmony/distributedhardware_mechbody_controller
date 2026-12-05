@@ -87,16 +87,18 @@ public:
     static napi_value UnSubscribe(napi_env env, napi_callback_info info);
 
     static napi_value OnBatteryLevelChange(napi_env env, napi_callback_info info);
- 
+
     static napi_value OffBatteryLevelChange(napi_env env, napi_callback_info info);
 
-    static napi_value GetDeviceAdsorbState(napi_env env, napi_callback_info info);
     static napi_value ConnectDevice(napi_env env, napi_callback_info info);
 
     static napi_value DisconnectDevice(napi_env env, napi_callback_info info);
 
+    static napi_value GetDeviceAdsorbState(napi_env env, napi_callback_info info);
+
 private:
     static int32_t CheckControlL1(napi_env env);
+    static int32_t CheckControlIsControllerL1(napi_env env);
     static int32_t CheckDeviceL1(napi_env env);
     static int32_t CheckEmulator(napi_env env);
     static int32_t ExecuteOn(std::string &eventType, CallbackFunctionInfo &callbackFunctionInfo);
@@ -224,11 +226,12 @@ private:
     public:
         void OnRemoteDied(const wptr<IRemoteObject> &object) override;
     };
-    
+
     class BaseChannelDeathListener : public IRemoteObject::DeathRecipient {
     public:
         void OnRemoteDied(const wptr<IRemoteObject> &object) override;
     };
+
     class BatteryLevelStubDeathListener : public IRemoteObject::DeathRecipient {
     public:
         void OnRemoteDied(const wptr<IRemoteObject> &object) override;

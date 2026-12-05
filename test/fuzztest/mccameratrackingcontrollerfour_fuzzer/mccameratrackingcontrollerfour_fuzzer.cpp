@@ -26,16 +26,17 @@
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 namespace {
 
 McCameraTrackingController* g_cameraTrackingController = nullptr;
 
 constexpr uint32_t MIN_GET_COUNT = 1;
 constexpr uint32_t MAX_GET_COUNT = 5;
-constexpr uint8_t MIN_CAMERA_TYPE = static_cast<uint8_t>(CameraType::FRONT);
-constexpr uint8_t MAX_CAMERA_TYPE = static_cast<uint8_t>(CameraType::OTHER);
-constexpr uint8_t MIN_CONFIDENCE_LEVEL = static_cast<uint8_t>(ConfidenceLevel::LOST);
-constexpr uint8_t MAX_CONFIDENCE_LEVEL = static_cast<uint8_t>(ConfidenceLevel::LOW);
 
 void InitCameraTrackingController()
 {
@@ -53,7 +54,7 @@ void FuzzSearchTargetStop(const uint8_t *data, size_t size)
     if (cameraInfo != nullptr) {
         cameraInfo->searchingTarget = true;
         cameraInfo->tokenId = provider.ConsumeIntegral<uint32_t>();
-        cameraInfo->trackingTargetNum = provider.ConsumeIntegral<int32_t>();
+        cameraInfo->trackingTargetNum = provider.ConsumeIntegral<uint64_t>();
     }
     g_cameraTrackingController->SearchTargetStop();
 
@@ -89,10 +90,8 @@ void FuzzHandleTrackingFrame(const uint8_t *data, size_t size)
     TrackingFrameParams params;
     params.targetId = provider.ConsumeIntegral<uint16_t>();
     params.timeStamp = provider.ConsumeIntegral<uint64_t>();
-    params.cameraType = static_cast<CameraType>(
-        provider.ConsumeIntegralInRange<uint8_t>(MIN_CAMERA_TYPE, MAX_CAMERA_TYPE));
-    params.confidence = static_cast<ConfidenceLevel>(
-        provider.ConsumeIntegralInRange<uint8_t>(MIN_CONFIDENCE_LEVEL, MAX_CONFIDENCE_LEVEL));
+    params.cameraType = static_cast<CameraType>(provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_1, FUZZ_VAL_3));
+    params.confidence = static_cast<ConfidenceLevel>(provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_3));
     params.objectType = provider.ConsumeIntegral<uint8_t>();
     params.roi.x = provider.ConsumeFloatingPoint<float>();
     params.roi.y = provider.ConsumeFloatingPoint<float>();
@@ -114,10 +113,8 @@ void FuzzCalcRoiRotate(const uint8_t *data, size_t size)
     auto params = std::make_shared<TrackingFrameParams>();
     params->targetId = provider.ConsumeIntegral<uint16_t>();
     params->timeStamp = provider.ConsumeIntegral<uint64_t>();
-    params->cameraType = static_cast<CameraType>(
-        provider.ConsumeIntegralInRange<uint8_t>(MIN_CAMERA_TYPE, MAX_CAMERA_TYPE));
-    params->confidence = static_cast<ConfidenceLevel>(
-        provider.ConsumeIntegralInRange<uint8_t>(MIN_CONFIDENCE_LEVEL, MAX_CONFIDENCE_LEVEL));
+    params->cameraType = static_cast<CameraType>(provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_1, FUZZ_VAL_3));
+    params->confidence = static_cast<ConfidenceLevel>(provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_3));
     params->objectType = provider.ConsumeIntegral<uint8_t>();
     params->roi.x = provider.ConsumeFloatingPoint<float>();
     params->roi.y = provider.ConsumeFloatingPoint<float>();
@@ -134,7 +131,7 @@ void FuzzCalcRoiRotate(const uint8_t *data, size_t size)
     g_cameraTrackingController->CalcRoiRotate(params, rot);
 }
 
-void FuzzBodyRoiOffset(const uint8_t *data, size_t size)
+void FuzzTargetRoiOffset(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
     InitCameraTrackingController();
@@ -142,10 +139,8 @@ void FuzzBodyRoiOffset(const uint8_t *data, size_t size)
     auto params = std::make_shared<TrackingFrameParams>();
     params->targetId = provider.ConsumeIntegral<uint16_t>();
     params->timeStamp = provider.ConsumeIntegral<uint64_t>();
-    params->cameraType = static_cast<CameraType>(
-        provider.ConsumeIntegralInRange<uint8_t>(MIN_CAMERA_TYPE, MAX_CAMERA_TYPE));
-    params->confidence = static_cast<ConfidenceLevel>(
-        provider.ConsumeIntegralInRange<uint8_t>(MIN_CONFIDENCE_LEVEL, MAX_CONFIDENCE_LEVEL));
+    params->cameraType = static_cast<CameraType>(provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_1, FUZZ_VAL_3));
+    params->confidence = static_cast<ConfidenceLevel>(provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_3));
     params->objectType = provider.ConsumeIntegral<uint8_t>();
     params->roi.x = provider.ConsumeFloatingPoint<float>();
     params->roi.y = provider.ConsumeFloatingPoint<float>();
@@ -159,9 +154,7 @@ void FuzzBodyRoiOffset(const uint8_t *data, size_t size)
     MobileRotation rot = static_cast<MobileRotation>(
         provider.ConsumeIntegralInRange<int32_t>(-1, 270));
 
-    // BodyRoiOffset is not available on this branch; keep consuming fuzz data
-    (void)params;
-    (void)rot;
+    g_cameraTrackingController->TargetRoiOffset(params, rot);
 }
 
 void FuzzUpdateScreenInfo(const uint8_t *data, size_t size)
@@ -183,7 +176,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FuzzGetTokenIdOfCurrentCameraInfo(data, size);
     FuzzHandleTrackingFrame(data, size);
     FuzzCalcRoiRotate(data, size);
-    FuzzBodyRoiOffset(data, size);
+    FuzzTargetRoiOffset(data, size);
     FuzzUpdateScreenInfo(data, size);
     return 0;
 }

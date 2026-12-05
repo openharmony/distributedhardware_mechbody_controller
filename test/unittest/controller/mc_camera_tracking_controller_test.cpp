@@ -58,8 +58,6 @@ void McCameraTrackingControllerTest::SetUp()
 // 返回原始值用于调用结束后恢复。
 struct InitGuardSnapshot {
     std::shared_ptr<ExtCommonEventSubscriber> commonEventMonitor;
-    std::shared_ptr<CameraDisablePolicyCallback> cameraDisableCallback;
-    std::shared_ptr<MechCameraMuteListener> cameraMuteListener;
     RecordSensorCallback sensorCallback;
 };
 
@@ -68,19 +66,11 @@ static InitGuardSnapshot PreSetInitGuards()
     InitGuardSnapshot snapshot;
     auto &subscribeUtils = SubscribeEventUtils::GetInstance();
     snapshot.commonEventMonitor = subscribeUtils.commonEventMonitor_;
-    snapshot.cameraDisableCallback = subscribeUtils.cameraDisablePolicyCallback_;
-    snapshot.cameraMuteListener = subscribeUtils.cameraMuteListener_;
     if (subscribeUtils.commonEventMonitor_ == nullptr) {
         EventFwk::MatchingSkills matchingSkills;
         matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
         EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
         subscribeUtils.commonEventMonitor_ = std::make_shared<ExtCommonEventSubscriber>(subscribeInfo);
-    }
-    if (subscribeUtils.cameraDisablePolicyCallback_ == nullptr) {
-        subscribeUtils.cameraDisablePolicyCallback_ = std::make_shared<CameraDisablePolicyCallback>();
-    }
-    if (subscribeUtils.cameraMuteListener_ == nullptr) {
-        subscribeUtils.cameraMuteListener_ = std::make_shared<MechCameraMuteListener>();
     }
     auto &cameraController = McCameraTrackingController::GetInstance();
     snapshot.sensorCallback = cameraController.user.callback;
@@ -94,8 +84,6 @@ static void RestoreInitGuards(const InitGuardSnapshot &snapshot)
 {
     auto &subscribeUtils = SubscribeEventUtils::GetInstance();
     subscribeUtils.commonEventMonitor_ = snapshot.commonEventMonitor;
-    subscribeUtils.cameraDisablePolicyCallback_ = snapshot.cameraDisableCallback;
-    subscribeUtils.cameraMuteListener_ = snapshot.cameraMuteListener;
     McCameraTrackingController::GetInstance().user.callback = snapshot.sensorCallback;
 }
 
@@ -103,8 +91,6 @@ static void RestoreInitGuards(const InitGuardSnapshot &snapshot)
 static void ClearInitGuards()
 {
     auto &subscribeUtils = SubscribeEventUtils::GetInstance();
-    subscribeUtils.cameraDisablePolicyCallback_ = nullptr;
-    subscribeUtils.cameraMuteListener_ = nullptr;
     subscribeUtils.commonEventMonitor_ = nullptr;
 }
 
@@ -129,7 +115,7 @@ HWTEST_F(McCameraTrackingControllerTest, UpdateMotionManagers_001, TestSize.Leve
     MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
     ret = mcCameraTrackingController.UpdateMotionManagers();
     EXPECT_EQ(ret, DEVICE_NOT_PLACED_ON_MECH);
-    
+
     DTEST_LOG << "McCameraTrackingControllerTest UpdateMotionManagers_001 end" << std::endl;
 }
 
@@ -435,7 +421,7 @@ HWTEST_F(McCameraTrackingControllerTest, BuildTrackingParams_005, TestSize.Level
 
     CameraStandard::FocusTrackingMetaInfo info;
     info.SetTrackingMode(CameraStandard::FocusTrackingMode::FOCUS_TRACKING_MODE_LOCKED);
-    
+
     CameraStandard::Rect trackingRegion;
     trackingRegion.topLeftX = 0.5f;
     trackingRegion.topLeftY = 0.5f;
@@ -655,8 +641,8 @@ HWTEST_F(McCameraTrackingControllerTest, ProcessTargetByType_001, TestSize.Level
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::HUMAN_HEAD, timestamp, headRect, 100, 0);
 
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
-    
+
+
     CameraStandard::Rect rect;
     rect.topLeftX = 0.3f;
     rect.topLeftY = 0.3f;
@@ -666,7 +652,7 @@ HWTEST_F(McCameraTrackingControllerTest, ProcessTargetByType_001, TestSize.Level
     sptr<CameraStandard::MetadataObject> mockObject =
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::FACE, timestamp, rect, 100, 0);
     detectedObjects.push_back(mockObject);
-    
+
     CameraStandard::Rect faceRect;
     faceRect.topLeftX = 0.32f;
     faceRect.topLeftY = 0.32f;
@@ -711,7 +697,7 @@ HWTEST_F(McCameraTrackingControllerTest, ProcessTargetByType_002, TestSize.Level
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::HUMAN_BODY, timestamp, bodyRect, 100, 0);
 
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
+
     CameraStandard::Rect faceRect;
     faceRect.topLeftX = 0.35f;
     faceRect.topLeftY = 0.35f;
@@ -846,7 +832,7 @@ HWTEST_F(McCameraTrackingControllerTest, FindBestFaceOrHeadForBody_001, TestSize
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::HUMAN_BODY, timestamp, bodyRect, 100, 0);
 
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
+
     CameraStandard::Rect faceRect;
     faceRect.topLeftX = 0.35f;
     faceRect.topLeftY = 0.35f;
@@ -997,7 +983,7 @@ HWTEST_F(McCameraTrackingControllerTest, GetTrackingTargetFallback_001, TestSize
 
     CameraStandard::Rect trackingRegion;
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-    
+
     CameraStandard::Rect objectRect;
     objectRect.topLeftX = 0.3f;
     objectRect.topLeftY = 0.3f;
@@ -2881,7 +2867,7 @@ HWTEST_F(McCameraTrackingControllerTest, CinematicVideoModeTrackingTargetFilter_
 
     DTEST_LOG << "McCameraTrackingControllerTest CinematicVideoModeTrackingTargetFilter_006 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : SensorCallback_003
  * @tc.number: SensorCallback_003
@@ -2943,7 +2929,7 @@ HWTEST_F(McCameraTrackingControllerTest, SensorCallback_005, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest SensorCallback_005 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_001
  * @tc.number: IsVertical_001
@@ -2952,16 +2938,16 @@ HWTEST_F(McCameraTrackingControllerTest, SensorCallback_005, TestSize.Level1)
 HWTEST_F(McCameraTrackingControllerTest, IsVertical_001, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_001 begin" << std::endl;
- 
+
     McCameraTrackingController& mcCameraTrackingController = McCameraTrackingController::GetInstance();
- 
+
     mcCameraTrackingController.sensorRotation_ = MobileRotation::UP;
     bool result = mcCameraTrackingController.IsVertical(MobileRotation::UP);
     EXPECT_TRUE(result);
- 
+
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_001 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_002
  * @tc.number: IsVertical_002
@@ -2970,16 +2956,16 @@ HWTEST_F(McCameraTrackingControllerTest, IsVertical_001, TestSize.Level1)
 HWTEST_F(McCameraTrackingControllerTest, IsVertical_002, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_002 begin" << std::endl;
- 
+
     McCameraTrackingController& mcCameraTrackingController = McCameraTrackingController::GetInstance();
- 
+
     mcCameraTrackingController.sensorRotation_ = MobileRotation::DOWN;
     bool result = mcCameraTrackingController.IsVertical(MobileRotation::DOWN);
     EXPECT_TRUE(result);
- 
+
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_002 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_003
  * @tc.number: IsVertical_003
@@ -2997,7 +2983,7 @@ HWTEST_F(McCameraTrackingControllerTest, IsVertical_003, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_003 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : IsVertical_004
  * @tc.number: IsVertical_004
@@ -3006,16 +2992,16 @@ HWTEST_F(McCameraTrackingControllerTest, IsVertical_003, TestSize.Level1)
 HWTEST_F(McCameraTrackingControllerTest, IsVertical_004, TestSize.Level1)
 {
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_004 begin" << std::endl;
- 
+
     McCameraTrackingController& mcCameraTrackingController = McCameraTrackingController::GetInstance();
- 
+
     mcCameraTrackingController.sensorRotation_ = MobileRotation::RIGHT;
     bool result = mcCameraTrackingController.IsVertical(MobileRotation::RIGHT);
     EXPECT_FALSE(result);
- 
+
     DTEST_LOG << "McCameraTrackingControllerTest IsVertical_004 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : Init_001
  * @tc.number: Init_001
@@ -3050,7 +3036,7 @@ HWTEST_F(McCameraTrackingControllerTest, Init_001, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest Init_001 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : Init_002
  * @tc.number: Init_002
@@ -3091,7 +3077,7 @@ HWTEST_F(McCameraTrackingControllerTest, Init_002, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest Init_002 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : Init_003
  * @tc.number: Init_003
@@ -3131,7 +3117,7 @@ HWTEST_F(McCameraTrackingControllerTest, Init_003, TestSize.Level1)
 
     DTEST_LOG << "McCameraTrackingControllerTest Init_003 end" << std::endl;
 }
- 
+
 /**
  * @tc.name  : UnInit_001
  * @tc.number: UnInit_001
@@ -3173,21 +3159,18 @@ HWTEST_F(McCameraTrackingControllerTest, HandleCameraDisabledChangeCallback_True
 {
     DTEST_LOG << "McCameraTrackingControllerTest HandleCameraDisabledChangeCallback_True_001 begin" << std::endl;
 
-    // Given: 重置控制器和通知的相机禁用标志
+    // Given: 重置控制器的相机禁用标志
     McCameraTrackingController &controller = McCameraTrackingController::GetInstance();
     controller.isCameraDisabled_.store(false);
-    NotificationUtils::isCameraDisabled_.store(false);
 
-    // When: 调用 HandleCameraDisabledChangeCallback(true)，应更新两个禁用标志并取消通知
+    // When: 调用 HandleCameraDisabledChangeCallback(true)，应更新禁用标志并取消通知
     controller.HandleCameraDisabledChangeCallback(true);
 
-    // Then: 控制器isCameraDisabled_和NotificationUtils::isCameraDisabled_均更新为true
+    // Then: 控制器isCameraDisabled_更新为true
     EXPECT_EQ(controller.isCameraDisabled_.load(), true);
-    EXPECT_EQ(NotificationUtils::isCameraDisabled_.load(), true);
 
     // Cleanup: 恢复状态
     controller.isCameraDisabled_.store(false);
-    NotificationUtils::isCameraDisabled_.store(false);
 
     DTEST_LOG << "McCameraTrackingControllerTest HandleCameraDisabledChangeCallback_True_001 end" << std::endl;
 }
@@ -3204,14 +3187,12 @@ HWTEST_F(McCameraTrackingControllerTest, HandleCameraDisabledChangeCallback_Fals
     // Given: 先设置禁用状态为 true，模拟相机被禁用
     McCameraTrackingController &controller = McCameraTrackingController::GetInstance();
     controller.isCameraDisabled_.store(true);
-    NotificationUtils::isCameraDisabled_.store(true);
 
     // When: 调用 HandleCameraDisabledChangeCallback(false)，仅更新状态标志，不取消通知
     controller.HandleCameraDisabledChangeCallback(false);
 
-    // Then: 两个禁用标志均更新为 false
+    // Then: 禁用标志更新为 false
     EXPECT_EQ(controller.isCameraDisabled_.load(), false);
-    EXPECT_EQ(NotificationUtils::isCameraDisabled_.load(), false);
 
     DTEST_LOG << "McCameraTrackingControllerTest HandleCameraDisabledChangeCallback_False_001 end" << std::endl;
 }

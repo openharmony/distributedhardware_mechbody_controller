@@ -205,7 +205,19 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechRotationTraceCmd_Marshal_001, TestSiz
     // Then: 验证序列化结果
     ASSERT_NE(executionCmd, nullptr);
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 23); // 2(header) + 2(taskId) + 4(control+reserve+pointNum+enable) + 14(1 point: 2+4+4+4)
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalSetMechRotationTraceCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalSetMechRotationTraceCmd::CMD_ID);
+    uint16_t taskId = 0;
+    EXPECT_EQ(buffer->ReadUint16(2, taskId), 0);
+    EXPECT_EQ(taskId, g_taskId);
+    uint8_t pointNum = 0;
+    EXPECT_EQ(buffer->ReadUint8(7, pointNum), 0);
+    EXPECT_EQ(pointNum, 1);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechRotationToLocationCmd_Marshal_001, TestSize.Level1)
@@ -230,7 +242,19 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechRotationToLocationCmd_Marshal_001, Te
     // Then: 验证序列化结果
     ASSERT_NE(executionCmd, nullptr);
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 19); // 2(header) + 2(taskId) + 1(rotateMap) + 2(rotateTime) + 4*3(radians)
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalSetMechRotationToLocationCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalSetMechRotationToLocationCmd::CMD_ID);
+    uint8_t rotateMap = 0;
+    EXPECT_EQ(buffer->ReadUint8(4, rotateMap), 0);
+    EXPECT_EQ(rotateMap, 8);
+    float yawRadian = 0;
+    EXPECT_EQ(buffer->ReadFloat(7, yawRadian), 0);
+    EXPECT_FLOAT_EQ(yawRadian, 1.1);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechRotationToLocationCmd_TriggerResponse_001, TestSize.Level1)
@@ -343,7 +367,16 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechRotationBySpeedCmd_Marshal_001, TestS
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 19); // 2(header) + 2(taskId) + 1(predictive) + 2(duration) + 4*3(speeds)
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalSetMechRotationBySpeedCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalSetMechRotationBySpeedCmd::CMD_ID);
+    float yawSpeed = 0;
+    EXPECT_EQ(buffer->ReadFloat(7, yawSpeed), 0);
+    EXPECT_FLOAT_EQ(yawSpeed, 1.1);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechRotationBySpeedCmd_TriggerResponse_001, TestSize.Level1)
@@ -450,7 +483,16 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechProtocolVerCmd_Marshal_001, TestSize.
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 3); // 2(header) + 1(protocolVer)
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalSetMechProtocolVerCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalSetMechProtocolVerCmd::CMD_ID);
+    uint8_t protocolVer = 0;
+    EXPECT_EQ(buffer->ReadUint8(2, protocolVer), 0);
+    EXPECT_EQ(protocolVer, 10);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechProtocolVerCmd_TriggerResponse_001, TestSize.Level1)
@@ -468,9 +510,13 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechProtocolVerCmd_TriggerResponse_001, T
     executionCmd->SetResponseCallback(ResponseCb);
     executionCmd->TriggerResponse(nullptr);
 
-    // Then: 验证命令属性
-    EXPECT_EQ(executionCmd->GetCmdSet(), NormalSetMechProtocolVerCmd::CMD_SET);
-    EXPECT_EQ(executionCmd->GetCmdId(), NormalSetMechProtocolVerCmd::CMD_ID);
+    // Then: 验证TriggerResponse不破坏Marshal输出（Pattern D仅调用回调，不修改命令状态）
+    auto buffer = executionCmd->Marshal();
+    ASSERT_NE(buffer, nullptr);
+    EXPECT_EQ(buffer->Size(), 3);
+    uint8_t protocolVer = 0;
+    EXPECT_EQ(buffer->ReadUint8(2, protocolVer), 0);
+    EXPECT_EQ(protocolVer, 10);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechMotionControlCmd_Marshal_001, TestSize.Level1)
@@ -638,7 +684,19 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechCameraTrackingFrameCmd_Marshal_001, T
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 40); // 2(header) + 8(uint64) + 1+1+1+2 + 4*4(roi) + 2+2 + 1 + 4
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalSetMechCameraTrackingFrameCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalSetMechCameraTrackingFrameCmd::CMD_ID);
+    uint8_t cameraType = 0;
+    EXPECT_EQ(buffer->ReadUint8(10, cameraType), 0);
+    EXPECT_EQ(cameraType, 0); // CameraType::BACK != BACK is false → 0
+    uint16_t targetId = 0;
+    EXPECT_EQ(buffer->ReadUint16(13, targetId), 0);
+    EXPECT_EQ(targetId, 21);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechCameraTrackingFrameCmd_TriggerResponse_001, TestSize.Level1)
@@ -672,9 +730,9 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechCameraTrackingFrameCmd_TriggerRespons
     executionCmd->SetResponseCallback(ResponseCb);
     executionCmd->TriggerResponse(nullptr);
 
-    // Then: 验证命令属性
-    EXPECT_EQ(executionCmd->GetCmdSet(), NormalSetMechCameraTrackingFrameCmd::CMD_SET);
-    EXPECT_EQ(executionCmd->GetCmdId(), NormalSetMechCameraTrackingFrameCmd::CMD_ID);
+    // Then: 验证TriggerResponse不破坏命令状态（Pattern D仅调用回调）
+    EXPECT_EQ(executionCmd->GetParams().targetId, 1);
+    EXPECT_EQ(executionCmd->GetParams().objectType, 1);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechCameraTrackingEnableCmd_Marshal_001, TestSize.Level1)
@@ -780,7 +838,19 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechCameraInfoCmd_Marshal_001, TestSize.L
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 9); // 2(header) + 1(fovV) + 1(fovH) + 4(zoomFactor) + 1(controlByte)
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalSetMechCameraInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalSetMechCameraInfoCmd::CMD_ID);
+    uint8_t fovV = 0;
+    EXPECT_EQ(buffer->ReadUint8(2, fovV), 0);
+    EXPECT_EQ(fovV, 1);
+    float zoomFactor = 0;
+    EXPECT_EQ(buffer->ReadFloat(4, zoomFactor), 0);
+    EXPECT_FLOAT_EQ(zoomFactor, 3.23);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechTrackingEnableCmd_Marshal_001, TestSize.Level1)
@@ -800,7 +870,13 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechTrackingEnableCmd_Marshal_001, T
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalRegisterMechTrackingEnableCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalRegisterMechTrackingEnableCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechTrackingEnableCmd_TriggerResponse_001, TestSize.Level1)
@@ -891,7 +967,13 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechStateInfoCmd_Marshal_001, TestSi
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalRegisterMechStateInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalRegisterMechStateInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechStateInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -905,13 +987,24 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechStateInfoCmd_TriggerResponse_001
         std::static_pointer_cast<NormalRegisterMechStateInfoCmd>(executionCmdCommon);
     ASSERT_NE(executionCmd, nullptr);
 
-    // When: 测试空指针异常处理
+    // When: 测试空指针异常处理，验证Unmarshal正常路径的副作用
+    auto buffer = std::make_shared<MechDataBuffer>(100);
+    AppendUint8BySize(buffer, 2);
+    buffer->AppendUint8(0);
+    buffer->AppendUint8(0);
+    buffer->AppendUint8(1);
+    buffer->AppendUint8(0);
+    buffer->AppendUint8(0);
+    EXPECT_EQ(executionCmd->Unmarshal(buffer), true);
+    EXPECT_EQ(executionCmd->GetInfo().isPhoneOn, true);
+
     executionCmd->TriggerResponse(nullptr);
     executionCmd->SetResponseCallback(ResponseCb);
     executionCmd->TriggerResponse(nullptr);
 
-    // Then: 验证异常情况下结果未改变
+    // Then: 验证TriggerResponse不修改result_和Unmarshal结果
     EXPECT_EQ(executionCmd->GetResult(), 0);
+    EXPECT_EQ(executionCmd->GetInfo().isPhoneOn, true);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechStateInfoCmd_Unmarshal_001, TestSize.Level1)
@@ -962,7 +1055,13 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechPositionInfoCmd_Marshal_001, Tes
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalRegisterMechPositionInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalRegisterMechPositionInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechPositionInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -1039,7 +1138,13 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechKeyEventCmd_Marshal_001, TestSiz
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalRegisterMechKeyEventCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalRegisterMechKeyEventCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechKeyEventCmd_TriggerResponse_001, TestSize.Level1)
@@ -1053,13 +1158,22 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechKeyEventCmd_TriggerResponse_001,
         std::static_pointer_cast<NormalRegisterMechKeyEventCmd>(executionCmdCommon);
     ASSERT_NE(executionCmd, nullptr);
 
-    // When: 测试空指针异常处理
+    // When: 先通过Unmarshal验证正常解析副作用，再测试TriggerResponse
+    auto buffer = std::make_shared<MechDataBuffer>(100);
+    AppendUint8BySize(buffer, 2);
+    buffer->AppendUint8(1);
+    buffer->AppendUint8(1);
+    buffer->AppendUint8(1);
+    EXPECT_EQ(executionCmd->Unmarshal(buffer), true);
+    EXPECT_EQ(executionCmd->buttonFrequency_, 1);
+
     executionCmd->TriggerResponse(nullptr);
     executionCmd->SetResponseCallback(ResponseCb);
     executionCmd->TriggerResponse(nullptr);
 
-    // Then: 验证异常情况下结果未改变
+    // Then: 验证TriggerResponse不修改result_和Unmarshal结果
     EXPECT_EQ(executionCmd->GetResult(), 0);
+    EXPECT_EQ(executionCmd->buttonFrequency_, 1);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechKeyEventCmd_Unmarshal_001, TestSize.Level1)
@@ -1194,7 +1308,13 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechGenericEventCmd_Marshal_001, Tes
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalRegisterMechGenericEventCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalRegisterMechGenericEventCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechGenericEventCmd_TriggerResponse_001, TestSize.Level1)
@@ -1211,12 +1331,11 @@ HWTEST_F(MechCommandTest0x02, NormalRegisterMechGenericEventCmd_TriggerResponse_
     executionCmd->TriggerResponse(bufferEmpty);
 
     auto buffer = std::make_shared<MechDataBuffer>(100);
-    AppendUint8BySize(buffer, 2);
-    buffer->AppendUint8(1);
+    buffer->AppendUint8(2);
     executionCmd->TriggerResponse(buffer);
 
-    // Then: 验证结果
-    EXPECT_NE(executionCmd->GetResult(), 1);
+    // Then: 验证result_被正确读取为buffer偏移0的值
+    EXPECT_EQ(executionCmd->GetResult(), 2);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalRegisterMechGenericEventCmd_UnMarshal_001, TestSize.Level1)
@@ -1342,7 +1461,13 @@ HWTEST_F(MechCommandTest0x02, NormalGetMechStateInfoCmd_Marshal_001, TestSize.Le
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalGetMechStateInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalGetMechStateInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalGetMechStateInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -1407,7 +1532,13 @@ HWTEST_F(MechCommandTest0x02, NormalGetMechPoseInfoCmd_Marshal_001, TestSize.Lev
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalGetMechPoseInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalGetMechPoseInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalGetMechPoseInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -1476,7 +1607,13 @@ HWTEST_F(MechCommandTest0x02, CommonGetMechLimitInfoCmd_Marshal_001, TestSize.Le
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalGetMechLimitInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalGetMechLimitInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, CommonGetMechLimitInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -1547,7 +1684,13 @@ HWTEST_F(MechCommandTest0x02, NormalGetMechBaseInfoCmd_Marshal_001, TestSize.Lev
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalGetMechBaseInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalGetMechBaseInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalGetMechBaseInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -1632,7 +1775,13 @@ HWTEST_F(MechCommandTest0x02, NormalGetMechCapabilityInfoCmd_Marshal_001, TestSi
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalGetMechCapabilityInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalGetMechCapabilityInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalGetMechCapabilityInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -1710,7 +1859,16 @@ HWTEST_F(MechCommandTest0x02, GetMechProtocolVerCmd_Marshal_001, TestSize.Level1
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 3); // 2(header) + 1(name len)
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, GetMechProtocolVerCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, GetMechProtocolVerCmd::CMD_ID);
+    uint8_t nameLen = 0;
+    EXPECT_EQ(buffer->ReadUint8(2, nameLen), 0);
+    EXPECT_EQ(nameLen, 0); // BIT_0 = 0
 }
 
 HWTEST_F(MechCommandTest0x02, GetMechProtocolVerCmd_TriggerResponse_001, TestSize.Level1)
@@ -1782,7 +1940,13 @@ HWTEST_F(MechCommandTest0x02, NormalGetMechCoordinateInfoCmd_Marshal_001, TestSi
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 2); // header only
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalGetMechCoordinateInfoCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalGetMechCoordinateInfoCmd::CMD_ID);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalGetMechCoordinateInfoCmd_TriggerResponse_001, TestSize.Level1)
@@ -2160,7 +2324,16 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechPhoneStatusCmd_Marshal_001, TestSize.
 
     // Then: 验证序列化结果
     ASSERT_NE(buffer, nullptr);
-    EXPECT_GT(buffer->Size(), 0);
+    EXPECT_EQ(buffer->Size(), 3); // 2(header) + 1(screenInfoByte)
+    uint8_t cmdSet = 0;
+    uint8_t cmdId = 0;
+    EXPECT_EQ(buffer->ReadUint8(0, cmdSet), 0);
+    EXPECT_EQ(cmdSet, NormalSetMechPhoneStatusCmd::CMD_SET);
+    EXPECT_EQ(buffer->ReadUint8(1, cmdId), 0);
+    EXPECT_EQ(cmdId, NormalSetMechPhoneStatusCmd::CMD_ID);
+    uint8_t screenInfoByte = 0;
+    EXPECT_EQ(buffer->ReadUint8(2, screenInfoByte), 0);
+    EXPECT_EQ(screenInfoByte, 1); // isPortrait=1, shifted by BIT_0=0
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechPhoneStatusCmd_TriggerResponse_001, TestSize.Level1)
@@ -2290,7 +2463,7 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechRotationTraceCmd_TriggerResponse_002,
     auto buffer = std::make_shared<MechDataBuffer>(100);
     buffer->AppendUint8(0x02);
     buffer->AppendUint8(0x27);
-    buffer->AppendUint8(1);
+    buffer->AppendUint16(g_taskId);
     buffer->AppendUint8(0);
     buffer->AppendUint8(0);
 
@@ -2298,8 +2471,8 @@ HWTEST_F(MechCommandTest0x02, NormalSetMechRotationTraceCmd_TriggerResponse_002,
     executionCmd->SetResponseCallback(ResponseCb);
     executionCmd->TriggerResponse(buffer);
 
-    // Then: 验证结果
-    EXPECT_NE(executionCmd->GetResult(), 1);
+    // Then: 验证result_被正确读取为buffer偏移4的值
+    EXPECT_EQ(executionCmd->GetResult(), 0);
 }
 
 HWTEST_F(MechCommandTest0x02, NormalSetMechRotationTraceCmd_TriggerResponse_003, TestSize.Level1)

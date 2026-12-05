@@ -53,7 +53,7 @@ public:
     int32_t SendSubscribeCallbackStub(sptr<AniMechManagerStub> &callback, MechEventType mechEventType);
 
     int32_t SendBatteryLevelListenOn(sptr<AniMechManagerStub> callback, int32_t mechId);
-    
+
     void RemoveSubscribeCallback(MechEventType mechEventType);
 
     void OnAddSystemAbility(int32_t systemAbilityId, const std::string& deviceId) override;
@@ -127,10 +127,10 @@ public:
     int32_t SearchTarget(const std::string &cmdId, const TargetInfo &targetInfo, const SearchParams &searchParams);
 
     int32_t Move(const int32_t &mechId, const std::string &cmdId, MoveParams &moveParams);
- 
+
     int32_t MoveBySpeed(const int32_t &mechId, const std::string &cmdId,
         SpeedParams &speedParams, int32_t duration);
- 
+
     int32_t TurnBySpeed(const int32_t &mechId, const std::string &cmdId,
         float angleSpeed, int32_t duration);
 
@@ -143,7 +143,7 @@ public:
     int32_t UnRegisterSubscribeChannel(MechEventType mechEventType);
 
     int32_t RegisterBatteryChannel(sptr<AniMechManagerStub> &stub, int32_t mechId);
- 
+
     int32_t UnRegisterBatteryChannel();
 
     int32_t CheckAnyDeviceControlSupported(bool &isSupported);
@@ -151,6 +151,12 @@ public:
     int32_t IsControlSupported(MechDeviceType mechDeviceType, bool &isSupported);
 
     int32_t ConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
+        const ConnectParam &connectParam);
+
+    int32_t StartConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
+        const ConnectParam &connectParam, const sptr<AniMechManagerStub> &cmdChannelStub);
+
+    int32_t SendConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
         const ConnectParam &connectParam);
 
     int32_t DisconnectDevice(const std::string &cmdId, int32_t mechId);
@@ -184,6 +190,25 @@ private:
     Operation operation;
     std::string mac;
     std::string param;
+};
+
+class AniMechBodyConnectDeviceLoadCallback : public SystemAbilityLoadCallbackStub {
+public:
+
+    AniMechBodyConnectDeviceLoadCallback(const std::weak_ptr<AniMechClient> &client,
+        const std::string &cmdId, const AddressInfo &addrInfo, const ConnectParam &connectParam,
+        const sptr<AniMechManagerStub> &cmdChannelStub);
+
+    void OnLoadSystemAbilitySuccess(int32_t systemAbilityId, const sptr <IRemoteObject> &remoteObject) override;
+
+    void OnLoadSystemAbilityFail(int32_t systemAbilityId) override;
+
+private:
+    std::weak_ptr<AniMechClient> client;
+    std::string cmdId;
+    AddressInfo addrInfo;
+    ConnectParam connectParam;
+    sptr<AniMechManagerStub> cmdChannelStub_;
 };
 
 } // namespace MechManager

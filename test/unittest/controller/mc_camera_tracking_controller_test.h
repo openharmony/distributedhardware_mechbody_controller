@@ -20,6 +20,7 @@
 #define private public
 #include "mc_camera_tracking_controller.h"
 #include "mc_controller_manager.h"
+#include "mc_controller_ipc_death_listener.h"
 #undef private
 
 namespace OHOS {

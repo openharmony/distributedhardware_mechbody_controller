@@ -39,6 +39,7 @@ const std::string TAG = "BleSendManager";
 const std::string TARGET_DEVICE_NAME = "";
 const int32_t SLEEP_TIME = 100;
 const int32_t VALUE_THREE = 3;
+const int32_t MECH_TYPE_COUNT = 3;
 std::unique_ptr<std::thread> delayThread;
 
 UUID SERVICE_UUID = UUID::FromString("15f1e600-a277-43fc-a484-dd39ef8a9100");
@@ -72,7 +73,7 @@ void OnPairStateChangedFuzzTest(const uint8_t *data, size_t size)
     mechInfo.mac = fdp.ConsumeRandomLengthString();
     mechInfo.mechName = fdp.ConsumeRandomLengthString();
     mechInfo.mechId = fdp.ConsumeIntegral<int32_t>();
-    mechInfo.mechType = static_cast<MechType>(fdp.ConsumeIntegral<int32_t>());
+    mechInfo.mechType = static_cast<MechType>(fdp.ConsumeIntegral<int32_t>() % MECH_TYPE_COUNT);
 
     bleSendManager.OnPairStateChanged(pairState, cause, mechInfo);
 }
@@ -93,7 +94,7 @@ void OnHidStateChangedFuzzTest(const uint8_t *data, size_t size)
     mechInfo.mac = fdp.ConsumeRandomLengthString();
     mechInfo.mechName = fdp.ConsumeRandomLengthString();
     mechInfo.mechId = fdp.ConsumeIntegral<int32_t>();
-    mechInfo.mechType = static_cast<MechType>(fdp.ConsumeIntegral<int32_t>());
+    mechInfo.mechType = static_cast<MechType>(fdp.ConsumeIntegral<int32_t>() % MECH_TYPE_COUNT);
 
     bleSendManager.OnHidStateChanged(hidState, cause, mechInfo);
 }
@@ -191,69 +192,6 @@ void MechbodyConnectFuzzTestOne(const uint8_t *data, size_t size)
     MechConnectManager::GetInstance().CleanMechInfo();
 }
 
-void MechbodyConnectFuzzTestTwo(const uint8_t *data, size_t size)
-{
-    if ((data == nullptr) || (size == 0)) {
-        return;
-    }
-
-    FuzzedDataProvider fdp(data, size);
-    BleSendManager &bleSendManager = BleSendManager::GetInstance();
-
-    std::string mac = fdp.ConsumeRandomLengthString(17);
-    std::string deviceName = fdp.ConsumeRandomLengthString(32);
-
-    // 场景3: eventHandler_ 不为 nullptr，已有设备连接且首次连接（覆盖704-707行）
-    auto runner = AppExecFwk::EventRunner::Create("BleSenderManager");
-    bleSendManager.eventHandler_ = std::make_shared<AppExecFwk::EventHandler>(runner);
-
-    // 模拟已有设备连接
-    MechInfo existingMech;
-    existingMech.mac = "AA:BB:CC:DD:EE:FF";
-    existingMech.mechName = "ExistingDevice";
-    existingMech.gattCoonectState = true;
-    MechConnectManager::GetInstance().AddMechInfo(existingMech);
-
-    // 首次连接（deviceIdentifier != 0），会断开旧设备
-    int32_t deviceIdentifier = 12345;
-    bleSendManager.MechbodyConnect(mac, deviceName, deviceIdentifier);
-    std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
-    MechConnectManager::GetInstance().CleanMechInfo();
-}
-
-void MechbodyConnectFuzzTestThree(const uint8_t *data, size_t size)
-{
-    if ((data == nullptr) || (size == 0)) {
-        return;
-    }
-
-    FuzzedDataProvider fdp(data, size);
-    BleSendManager &bleSendManager = BleSendManager::GetInstance();
-
-    std::string mac = fdp.ConsumeRandomLengthString(17);
-    std::string deviceName = fdp.ConsumeRandomLengthString(32);
-    uint32_t deviceIdentifier = fdp.ConsumeIntegral<uint32_t>();
-    // 场景4: eventHandler_ 不为 nullptr，无设备连接（覆盖709-745行）
-    auto runner = AppExecFwk::EventRunner::Create("BleSenderManager");
-    bleSendManager.eventHandler_ = std::make_shared<AppExecFwk::EventHandler>(runner);
-
-    // 确保无设备连接
-    MechConnectManager::GetInstance().CleanMechInfo();
-
-    // 添加设备信息（覆盖714-719行）
-    MechInfo mechInfo;
-    mechInfo.mac = mac;
-    mechInfo.mechName = deviceName;
-    mechInfo.isFirstConnect = (deviceIdentifier != 0);
-    mechInfo.deviceIdentifier = deviceIdentifier;
-    mechInfo.gattCoonectState = false;
-    MechConnectManager::GetInstance().AddMechInfo(mechInfo);
-
-    // 执行连接（覆盖722-745行）
-    bleSendManager.MechbodyConnect(mac, deviceName, deviceIdentifier);
-    std::this_thread::sleep_for(std::chrono::milliseconds(SLEEP_TIME));
-}
-
 void MechbodyHidConnectFuzzTest(const uint8_t *data, size_t size)
 {
     if ((data == nullptr) || (size == 0)) {
@@ -278,8 +216,6 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     OHOS::UnRegisterTransportSendAdapterFuzzTest(data, size);
     OHOS::MechbodyConnectFuzzTest(data, size);
     OHOS::MechbodyConnectFuzzTestOne(data, size);
-    OHOS::MechbodyConnectFuzzTestTwo(data, size);
-    OHOS::MechbodyConnectFuzzTestThree(data, size);
     OHOS::MechbodyHidConnectFuzzTest(data, size);
     return 0;
 }

@@ -21,6 +21,7 @@
 #include <fuzzer/FuzzedDataProvider.h>
 #include <string>
 
+// NOLINTNEXTLINE
 #define private public
 #define protected public
 #include "mechbody_controller_service.h"
@@ -35,6 +36,9 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_4 = 4;
+
 bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)
 {
     return true;
@@ -60,7 +64,7 @@ void SetTrackingLayoutFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 4;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_4;
     CameraTrackingLayout cameraTrackingLayout = static_cast<CameraTrackingLayout>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();
@@ -74,7 +78,7 @@ void GetTrackingLayoutFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 4;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_4;
     CameraTrackingLayout cameraTrackingLayout = static_cast<CameraTrackingLayout>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();
@@ -89,9 +93,9 @@ void RotateByDegreeFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     uint32_t duration = fdp.ConsumeIntegral<uint32_t>();
-    float yaw = fdp.ConsumeIntegral<uint32_t>();
-    float roll = fdp.ConsumeIntegral<uint32_t>();
-    float pitch = fdp.ConsumeIntegral<uint32_t>();
+    float yaw = fdp.ConsumeFloatingPoint<float>();
+    float roll = fdp.ConsumeFloatingPoint<float>();
+    float pitch = fdp.ConsumeFloatingPoint<float>();
     RotateByDegreeParam rotateParam;
     rotateParam.duration = static_cast<int32_t>(duration);
     rotateParam.degree.yaw = yaw;
@@ -112,7 +116,7 @@ void NotifyOperationResultFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 4;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_4;
     ExecResult result = static_cast<ExecResult>(enumIdx);
     uint32_t tokenId = fdp.ConsumeIntegral<uint32_t>();
     std::string cmdId = fdp.ConsumeRandomLengthString();

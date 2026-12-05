@@ -94,7 +94,7 @@ void FuzzHandelRotateSpeedParam(FuzzedDataProvider &provider)
     rotateBySpeedParam->speed.rollSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->speed.pitchSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->duration = provider.ConsumeIntegral<uint16_t>();
-    
+
     bool willLimitChange = false;
     g_motionManager->HandelRotateSpeedParam(rotateBySpeedParam, willLimitChange);
 }
@@ -107,7 +107,7 @@ void FuzzCheckYawSpeed(FuzzedDataProvider &provider)
     rotateBySpeedParam->speed.rollSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->speed.pitchSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->duration = provider.ConsumeIntegral<uint16_t>();
-    
+
     RotateDegreeLimit limit;
     limit.posMax.yaw = provider.ConsumeFloatingPointInRange<float>(0.0f, 3.14f);
     limit.negMax.yaw = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
@@ -115,7 +115,7 @@ void FuzzCheckYawSpeed(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float yawResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckYawSpeed(rotateBySpeedParam, limit, yawResult);
 }
@@ -128,7 +128,7 @@ void FuzzCheckRollSpeed(FuzzedDataProvider &provider)
     rotateBySpeedParam->speed.rollSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->speed.pitchSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->duration = provider.ConsumeIntegral<uint16_t>();
-    
+
     RotateDegreeLimit limit;
     limit.posMax.yaw = provider.ConsumeFloatingPointInRange<float>(0.0f, 3.14f);
     limit.negMax.yaw = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
@@ -136,7 +136,7 @@ void FuzzCheckRollSpeed(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float rollResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckRollSpeed(rotateBySpeedParam, limit, rollResult);
 }
@@ -149,7 +149,7 @@ void FuzzCheckPitchSpeed(FuzzedDataProvider &provider)
     rotateBySpeedParam->speed.rollSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->speed.pitchSpeed = provider.ConsumeFloatingPointInRange<float>(-1.0f, 1.0f);
     rotateBySpeedParam->duration = provider.ConsumeIntegral<uint16_t>();
-    
+
     RotateDegreeLimit limit;
     limit.posMax.yaw = provider.ConsumeFloatingPointInRange<float>(0.0f, 3.14f);
     limit.negMax.yaw = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
@@ -157,7 +157,7 @@ void FuzzCheckPitchSpeed(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float pitchResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckPitchSpeed(rotateBySpeedParam, limit, pitchResult);
 
@@ -176,7 +176,7 @@ void FuzzJudgingYawLimit(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     g_motionManager->JudgingYawLimit(limit);
 }
 
@@ -187,7 +187,7 @@ void FuzzAbsolutelyEulerAnglesJudgingLimitLocked(FuzzedDataProvider &provider)
     eulerAngles.yaw = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     eulerAngles.roll = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     eulerAngles.pitch = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
-    
+
     g_motionManager->AbsolutelyEulerAnglesJudgingLimitLocked(eulerAngles);
 }
 
@@ -198,12 +198,12 @@ void FuzzLimitCalculationLocked(FuzzedDataProvider &provider)
     position.yaw = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     position.roll = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     position.pitch = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
-    
+
     RotationAxesStatus status;
     status.yawLimited = static_cast<RotationAxisLimited>(provider.ConsumeIntegralInRange<int32_t>(0, TWO_VALUE));
     status.rollLimited = static_cast<RotationAxisLimited>(provider.ConsumeIntegralInRange<int32_t>(0, TWO_VALUE));
     status.pitchLimited = static_cast<RotationAxisLimited>(provider.ConsumeIntegralInRange<int32_t>(0, TWO_VALUE));
-    
+
     bool callback = provider.ConsumeBool();
     g_motionManager->LimitCalculationLocked(position, status, callback);
 }

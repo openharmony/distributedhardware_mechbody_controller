@@ -25,3 +25,17 @@ ohos_prebuilt_etc("mechbody_etc") {
   subsystem_name = "distributedhardware"
   part_name = "mechbody_controller"
 }
+
+ohos_prebuilt_etc("mechbody.para") {
+  source = "mechbody.para"
+  subsystem_name = "distributedhardware"
+  part_name = "mechbody_controller"
+  module_install_dir = "etc/param"
+}
+
+ohos_prebuilt_etc("mechbody.para.dac") {
+  source = "mechbody.para.dac"
+  subsystem_name = "distributedhardware"
+  part_name = "mechbody_controller"
+  module_install_dir = "etc/param"
+}

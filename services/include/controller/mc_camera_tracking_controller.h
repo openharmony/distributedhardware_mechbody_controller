@@ -106,15 +106,6 @@ struct CameraInfo {
     }
 };
 
-class MechBodyEventBaseService : public BaseService {
-public:
-    static MechBodyEventBaseService &GetInstance();
-    void OnReceiveEvent(std::string action, const EventFwk::CommonEventData &data) override;
-    
-private:
-    std::atomic<int32_t> curUserId_{-1};
-};
-
 class MechSessionCallbackImpl : public CameraStandard::MechSessionCallback {
 public:
     ~MechSessionCallbackImpl() override = default;
@@ -174,19 +165,23 @@ public:
     void UserIdChangeCallback();
     uint8_t GetCamereModeInfo();
     uint64_t GetPredictDfxCurTime();
-    void UpdateScreenInfo(MobileRotation sensorRotation);
+    int32_t UpdateScreenInfo(MobileRotation sensorRotation);
+    void HandleCameraDisabledChangeCallback(bool isCameraDisabled);
 
 private:
     std::shared_ptr<TrackingFrameParams> BuildDeviceTrackingParams(
         const std::shared_ptr<MotionManager> &motionManager,
         const std::shared_ptr<TrackingFrameParams> &params);
     int32_t ComputeFov();
+    void UpdateTrackingEventState(const TrackingEvent &event);
     void SensorCutForVideoMode(float &sensorWidthCut, float &sensorHighCut);
     bool IsCurrentFocus();
     bool IsVertical(MobileRotation sensorRotation);
     int32_t DoPrediction(std::shared_ptr<TrackingFrameParams> &trackingParams, int32_t &objectId);
     int32_t UpdateMotionManagers();
     std::shared_ptr<TrackingFrameParams> BuildTrackingParams(CameraStandard::FocusTrackingMetaInfo &info);
+    void HandleSearchTargetStop();
+    void HandleTrackingTargetDetected(uint64_t lastTrackingTargetNum, uint64_t currentTime);
     int32_t GetTrackingTarget(CameraStandard::Rect &trackingRegion,
         std::vector<sptr<CameraStandard::MetadataObject>> &detectedObjects, int32_t trackingObjectId,
         sptr<CameraStandard::MetadataObject> &targetObject);
@@ -210,7 +205,7 @@ private:
     sptr<CameraStandard::MetadataObject> FindBestMatchForBody(
         const CameraStandard::Rect &bodyRect, std::vector<sptr<CameraStandard::MetadataObject>> &objectsForBody);
     int32_t CinematicVideoModeTrackingTargetFilter(CameraStandard::FocusTrackingMetaInfo &info,
-       std::shared_ptr<TrackingFrameParams> &trackingParams);
+        std::shared_ptr<TrackingFrameParams> &trackingParams);
     bool IsAllowedConversion(CameraStandard::Rect &lastTrackingRect, CameraStandard::Rect &trackingRect);
     int32_t UpdateMotionsWithTrackingData(
         const std::shared_ptr<TrackingFrameParams> &params, int32_t trackingObjectId);
@@ -222,8 +217,6 @@ private:
     void UnRegisterTrackingListener();
     void RegisterSensorListener();
     void UnRegisterSensorListener();
-    float ParseLayout(CameraTrackingLayout &cameraTrackingLayout);
-    float ParseReverseLayout(CameraTrackingLayout &cameraTrackingLayout);
     void ExecSearchTaskWithLimit(std::string &napiCmdId, uint32_t &tokenId,
         const bool &startFromNeg, const RotateDegreeLimit &limit);
     void ExecSearchTask(std::string &napiCmdId, uint32_t &tokenId, const bool &startFromNeg,
@@ -231,10 +224,10 @@ private:
     void RunSearchTarget(std::string &napiCmdId, uint32_t &tokenId, const std::shared_ptr<SearchParams> &searchParams,
         const RotateDegreeLimit &limit, const std::shared_ptr<EulerAngles> &currentPosition);
     void AdjustROI(ROI &roi, CameraStandard::Rect &rect, CameraType cameraType, MobileRotation sensorRotation);
-    void AdjustOffset(std::shared_ptr<TrackingFrameParams> &trackingParams, CameraType cameraType);
     void setTrackingLimit(ROI &roi);
     void AddYOffset(ROI &roi, CameraType cameraType, float &offsetX, float &offsetY, bool &isFace, bool &isBody);
     void AddXOffset(ROI &roi, CameraType cameraType, float &offsetX, float &offsetY, bool &isFace, bool &isBody);
+    void AdjustOffset(std::shared_ptr<TrackingFrameParams> &trackingParams, CameraType cameraType);
     void SmoothOffsetValue(float &offset, const float &targetOffset);
     void UpdateStickState();
     void ApplyRoiOffset(ROI &roi, CameraType cameraType, bool isFace, bool isBody);
@@ -244,7 +237,6 @@ private:
     void MechkitForecastDfxCurTime(int32_t ignoredFrameNum);
     void PerformAutoCenter();
     void AutoCenterChecker();
-
 public:
     std::mutex trackingEventCallbackMutex_;
     std::map<uint32_t, sptr<IRemoteObject>> trackingEventCallback_;
@@ -255,7 +247,7 @@ private:
     std::map<uint32_t, std::shared_ptr<AppSetting>> appSettings;
 
     SensorUser user = { "", nullptr, nullptr };
-    MobileRotation sensorRotation_ = MobileRotation::UP;
+    MobileRotation sensorRotation_ = MobileRotation::INVALID;
     sptr<CameraStandard::MechSession> pMechSession;
     std::shared_ptr<CameraInfo> currentCameraInfo_ = std::make_shared<CameraInfo>();
 
@@ -275,10 +267,11 @@ private:
     float targetHorizontal_ = 0.0f;
     std::chrono::steady_clock::time_point lastStickTime_;
     bool isStick_ = false;
-    std::atomic<bool> isSalientDetectionLocked_{false};
-    std::atomic<bool> fovFromMetadata_{false};
     std::atomic<uint8_t> cameraMode_{0};
     uint64_t trackingTimeCur_ = 0;
+    std::atomic<bool> isSalientDetectionLocked_{false};
+    std::atomic<bool> isCameraDisabled_{false};
+    std::atomic<bool> fovFromMetadata_{false};
     std::atomic<bool> isAutoCentering_{false};
     std::atomic<bool> startAutoCenterChecker_{false};
     std::unique_ptr<std::thread> autoCenterThread_;

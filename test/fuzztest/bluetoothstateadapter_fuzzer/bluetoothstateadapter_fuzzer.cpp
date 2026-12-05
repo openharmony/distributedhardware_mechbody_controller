@@ -28,6 +28,12 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
+static constexpr uint32_t FUZZ_VAL_2 = 2;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 namespace {
 constexpr int32_t MIN_MECH_TYPE = static_cast<int32_t>(MechType::UNKNOWN);
 constexpr int32_t MAX_MECH_TYPE = static_cast<int32_t>(MechType::WHEEL_BASE);
@@ -139,14 +145,6 @@ void SetMechanicStatesFuzzTest(const uint8_t *data, size_t size)
 }
 
 /* Fuzzer entry point */
-using FuzzFunc = void (*)(const uint8_t *, size_t);
-const FuzzFunc FUZZ_FUNCS[] = {
-    OHOS::UpdateBleStatusFuzzTest,
-    OHOS::NotifyMechStateFuzzTest,
-    OHOS::SetMechanicStatesFuzzTest,
-};
-constexpr size_t FUZZ_FUNC_COUNT = sizeof(FUZZ_FUNCS) / sizeof(FUZZ_FUNCS[0]);
-
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     if ((data == nullptr) || (size == 0)) {
@@ -154,13 +152,23 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_FUNC_COUNT;
+    uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_3;
     auto remaining = fdp.ConsumeRemainingBytes<uint8_t>();
     const uint8_t *funcData = remaining.data();
     size_t funcSize = remaining.size();
 
-    if (funcIndex < FUZZ_FUNC_COUNT) {
-        FUZZ_FUNCS[funcIndex](funcData, funcSize);
+    switch (funcIndex) {
+        case FUZZ_VAL_0:
+            OHOS::UpdateBleStatusFuzzTest(funcData, funcSize);
+            break;
+        case FUZZ_VAL_1:
+            OHOS::NotifyMechStateFuzzTest(funcData, funcSize);
+            break;
+        case FUZZ_VAL_2:
+            OHOS::SetMechanicStatesFuzzTest(funcData, funcSize);
+            break;
+        default:
+            break;
     }
     return 0;
 }

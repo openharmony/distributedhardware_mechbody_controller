@@ -50,6 +50,10 @@ constexpr int TASK_COMPLETED = 2;
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
+static constexpr uint32_t FUZZ_VAL_255 = 255;
+
 namespace {
 const std::string TAG = "MotionManagerFourteenFuzz";
 
@@ -103,31 +107,31 @@ void FuzzIsLimitedWithParams(FuzzedDataProvider &provider)
 void FuzzMechExecutionResultNotify(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    
-    uint8_t taskId = provider.ConsumeIntegralInRange<uint8_t>(1, 255);
+
+    uint8_t taskId = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_1, FUZZ_VAL_255);
     uint32_t tokenId = provider.ConsumeIntegral<uint32_t>();
     std::string napiCmdId = "test_cmd_" + std::to_string(taskId);
-    
+
     MechNapiCommandCallbackInfo callbackInfo(tokenId, napiCmdId);
     callbackInfo.willLimitChange = provider.ConsumeBool();
     callbackInfo.needRestoreTracking = provider.ConsumeBool();
-    
+
     g_motionManager->AddCallbackForTest(taskId, callbackInfo);
-    
+
     auto cmd = std::make_shared<RegisterMechControlResultCmd>();
-    
+
     auto buffer = std::make_shared<MechDataBuffer>(BIT_OFFSET_3 + 10);
     if (buffer == nullptr) {
         return;
     }
-    
+
     buffer->AppendUint8(RegisterMechControlResultCmd::CMD_SET);
     buffer->AppendUint8(RegisterMechControlResultCmd::CMD_ID);
     buffer->AppendUint8(TASK_COMPLETED);
     buffer->AppendUint8(taskId);
-    
+
     cmd->Unmarshal(buffer);
-    
+
     g_motionManager->MechExecutionResultNotify(cmd);
     auto registerMechWheelDataCmd = std::make_shared<RegisterMechWheelDataCmd>();
     g_motionManager->MechWheelZoomNotify(registerMechWheelDataCmd);

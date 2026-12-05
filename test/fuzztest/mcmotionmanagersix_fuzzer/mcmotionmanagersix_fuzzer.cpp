@@ -84,7 +84,7 @@ void FuzzCheckRollDegreeWithNull(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float rollResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckRollDegree(rotateParam, limit, rollResult);
 }
@@ -100,7 +100,7 @@ void FuzzCheckPitchDegreeWithNull(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float pitchResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckPitchDegree(rotateParam, limit, pitchResult);
 }
@@ -116,7 +116,7 @@ void FuzzCheckYawSpeedWithNull(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float yawResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckYawSpeed(rotateBySpeedParam, limit, yawResult);
 }
@@ -132,7 +132,7 @@ void FuzzCheckRollSpeedWithNull(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float rollResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckRollSpeed(rotateBySpeedParam, limit, rollResult);
 }
@@ -148,7 +148,7 @@ void FuzzCheckPitchSpeedWithNull(FuzzedDataProvider &provider)
     limit.negMax.roll = provider.ConsumeFloatingPointInRange<float>(-3.14f, 0.0f);
     limit.posMax.pitch = provider.ConsumeFloatingPointInRange<float>(0.0f, 1.57f);
     limit.negMax.pitch = provider.ConsumeFloatingPointInRange<float>(-1.57f, 0.0f);
-    
+
     float pitchResult = provider.ConsumeFloatingPointInRange<float>(-6.28f, 6.28f);
     g_motionManager->CheckPitchSpeed(rotateBySpeedParam, limit, pitchResult);
 }

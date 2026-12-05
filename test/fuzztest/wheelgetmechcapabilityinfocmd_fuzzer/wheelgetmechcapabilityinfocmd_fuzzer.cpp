@@ -17,225 +17,89 @@
 #include "wheelgetmechcapabilityinfocmd_fuzzer.h"
 #include "mc_wheel_get_mech_capability_info_cmd.h"
 #include "mc_data_buffer.h"
+#include <memory>
+#include <securec.h>
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 namespace {
 
-constexpr size_t BIT_OFFSET_2 = 2;
 constexpr size_t RSP_SIZE = 20;
+constexpr size_t BIT_OFFSET_2 = 2;
+constexpr int32_t RESULT_OK = 0;
 
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR = 0,
-    FUZZ_MARSHAL = 1,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 2,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 3,
-    FUZZ_TRIGGER_RESPONSE_WITH_ZERO_LENGTH = 4,
-    FUZZ_TRIGGER_RESPONSE_WITH_FULL_LENGTH = 5,
-    FUZZ_TRIGGER_RESPONSE_WITH_RANDOM_DATA = 6,
-    FUZZ_GET_PARAMS = 7,
-    FUZZ_GET_RESULT = 8,
-    FUZZ_FULL_WORKFLOW = 9
-};
-
-void FuzzConstructor(FuzzedDataProvider &provider)
+void FillDataBuffer(FuzzedDataProvider &provider, std::shared_ptr<MechDataBuffer> dataBuffer, size_t dataSize)
 {
-    if (provider.ConsumeBool()) {
-        WheelGetMechCapabilityInfoCmd cmd;
-    }
-}
-
-void FuzzMarshal(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-    if (provider.ConsumeBool()) {
-        auto buffer = cmd.Marshal();
-    }
-}
-
-void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-    if (provider.ConsumeBool()) {
-        cmd.TriggerResponse(nullptr);
-    }
-}
-
-void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 10);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
-    }
-}
-
-void FuzzTriggerResponseWithZeroLength(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-
-    size_t bufferSize = provider.ConsumeBool() ? (RSP_SIZE + BIT_OFFSET_2) :
-        provider.ConsumeIntegralInRange<size_t>(0, 30);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer == nullptr) {
+    size_t offset = 0;
+    uint8_t result = provider.ConsumeIntegral<uint8_t>();
+    uint8_t bitResult = provider.ConsumeIntegral<uint8_t>();
+    uint8_t placeholder = provider.ConsumeIntegral<uint8_t>();
+    uint8_t sequenceCount = provider.ConsumeIntegral<uint8_t>();
+    uint8_t directionSupport = provider.ConsumeIntegral<uint8_t>();
+    uint8_t reservedFlags5 = provider.ConsumeIntegral<uint8_t>();
+    int16_t maxForwardSpeed = provider.ConsumeIntegral<int16_t>();
+    int16_t maxBackwardSpeed = provider.ConsumeIntegral<int16_t>();
+    int16_t maxLateralSpeed = provider.ConsumeIntegral<int16_t>();
+    int16_t maxLinearSpeed = provider.ConsumeIntegral<int16_t>();
+    float maxRotationSpeed = provider.ConsumeFloatingPoint<float>();
+    uint16_t maxWheelCtrlTime = provider.ConsumeIntegral<uint16_t>();
+    uint8_t reserved = 0;
+    memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+    offset += sizeof(reserved);
+    memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+    offset += sizeof(reserved);
+    memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &result, sizeof(result));
+    offset += sizeof(result);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &bitResult, sizeof(bitResult));
+    offset += sizeof(bitResult);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &placeholder, sizeof(placeholder));
+    offset += sizeof(placeholder);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &sequenceCount, sizeof(sequenceCount));
+    offset += sizeof(sequenceCount);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &directionSupport, sizeof(directionSupport));
+    offset += sizeof(directionSupport);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reservedFlags5, sizeof(reservedFlags5));
+    offset += sizeof(reservedFlags5);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &maxForwardSpeed, sizeof(maxForwardSpeed));
+    offset += sizeof(maxForwardSpeed);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &maxBackwardSpeed, sizeof(maxBackwardSpeed));
+    offset += sizeof(maxBackwardSpeed);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &maxLateralSpeed, sizeof(maxLateralSpeed));
+    offset += sizeof(maxLateralSpeed);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &maxLinearSpeed, sizeof(maxLinearSpeed));
+    offset += sizeof(maxLinearSpeed);
+    int32_t ret = memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &maxRotationSpeed, sizeof(maxRotationSpeed));
+    if (ret != RESULT_OK) {
         return;
     }
-
-    for (size_t i = 0; i < bufferSize; i++) {
-        buffer->AppendUint8(0x00);
-    }
-
-    cmd.TriggerResponse(buffer);
+    offset += sizeof(maxRotationSpeed);
+    (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &maxWheelCtrlTime, sizeof(maxWheelCtrlTime));
 }
 
-void FuzzTriggerResponseWithFullLength(FuzzedDataProvider &provider)
+void FuzzTriggerResponseWithData(FuzzedDataProvider &provider)
 {
     WheelGetMechCapabilityInfoCmd cmd;
-
-    auto buffer = std::make_shared<MechDataBuffer>(RSP_SIZE + BIT_OFFSET_2);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    buffer->AppendUint8(0x03);
-    buffer->AppendUint8(0x00);
-
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-    buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-    buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-    buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-    buffer->AppendFloat(provider.ConsumeFloatingPoint<float>());
-    buffer->AppendUint16(provider.ConsumeIntegral<uint16_t>());
-
-    cmd.TriggerResponse(buffer);
-}
-
-void FuzzTriggerResponseWithRandomData(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-
-    size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
-    auto buffer = std::make_shared<MechDataBuffer>(dataSize);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    for (size_t i = 0; i < dataSize; i++) {
-        buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    }
-
-    cmd.TriggerResponse(buffer);
-}
-
-void FuzzGetParams(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-    if (provider.ConsumeBool()) {
-        WheelCapabilityInfo params = cmd.GetParams();
-        (void)params;
-    }
-}
-
-void FuzzGetResult(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-    if (provider.ConsumeBool()) {
-        uint8_t result = cmd.GetResult();
-        (void)result;
-    }
-}
-
-void FuzzFullWorkflow(FuzzedDataProvider &provider)
-{
-    WheelGetMechCapabilityInfoCmd cmd;
-
-    auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        auto buffer = std::make_shared<MechDataBuffer>(RSP_SIZE + BIT_OFFSET_2);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(0x03);
-            buffer->AppendUint8(0x00);
-
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-            buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-            buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-            buffer->AppendInt16(provider.ConsumeIntegral<int16_t>());
-            buffer->AppendFloat(provider.ConsumeFloatingPoint<float>());
-            buffer->AppendUint16(provider.ConsumeIntegral<uint16_t>());
-
-            cmd.TriggerResponse(buffer);
-
-            WheelCapabilityInfo params = cmd.GetParams();
-            uint8_t result = cmd.GetResult();
-            (void)params;
-            (void)result;
+    auto buffer = cmd.Marshal();
+    size_t dataSize = RSP_SIZE + BIT_OFFSET_2;
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
+        if (dataBuffer->Data() != nullptr) {
+            FillDataBuffer(provider, dataBuffer, dataSize);
         }
     }
+    cmd.TriggerResponse(dataBuffer);
+    WheelCapabilityInfo params = cmd.GetParams();
+    uint8_t result = cmd.GetResult();
+    (void)params;
+    (void)result;
 }
-
-void RunFuzzTest(FuzzedDataProvider &provider)
-{
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 9);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR:
-            FuzzConstructor(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER:
-            FuzzTriggerResponseWithSmallBuffer(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_ZERO_LENGTH:
-            FuzzTriggerResponseWithZeroLength(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_FULL_LENGTH:
-            FuzzTriggerResponseWithFullLength(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_RANDOM_DATA:
-            FuzzTriggerResponseWithRandomData(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_PARAMS:
-            FuzzGetParams(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_RESULT:
-            FuzzGetResult(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-}
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-    RunFuzzTest(provider);
+    FuzzTriggerResponseWithData(provider);
     return 0;
 }

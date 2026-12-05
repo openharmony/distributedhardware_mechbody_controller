@@ -101,15 +101,14 @@ int32_t SubscriptionCenter::Notify(const std::shared_ptr<CommandBase> &cmd)
         if (callback == nullptr) {
             continue;
         }
-        DispatchToCallback(cmd, callback);   // 调用新方法
+        NotifyCallbackByCmdType(callback, cmd);
     }
     HILOGD("end");
     return ERR_OK;
 }
 
-
-void SubscriptionCenter::DispatchToCallback(const std::shared_ptr<CommandBase> &cmd,
-    const std::shared_ptr<IMechEventListener> &callback)
+void SubscriptionCenter::NotifyCallbackByCmdType(const std::shared_ptr<IMechEventListener> &callback,
+    const std::shared_ptr<CommandBase> &cmd)
 {
     switch (cmd->GetCmdType()) {
         case CMD_TYPE_BUTTON_EVENT_NOTIFY:

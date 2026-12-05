@@ -31,6 +31,7 @@
 #include "ipc_skeleton.h"
 #include "hisysevent_utils.h"
 #include "notification_utils.h"
+#include "parameters.h"
 
 using namespace OHOS::Security;
 using namespace OHOS::Security::AccessToken;
@@ -119,7 +120,7 @@ int32_t MechBodyControllerService::RegisterAttachStateChangeCallback(const sptr<
         HILOGE("callback is nullptr");
         return INVALID_REMOTE_OBJECT;
     }
- 
+
     {
         std::lock_guard<std::mutex> lock(deviceAttachCallbackMutex);
         sptr <MechControllerIpcDeathListener> diedListener = new MechControllerIpcDeathListener();
@@ -173,56 +174,68 @@ int32_t MechBodyControllerService::UnRegisterAttachStateChangeCallback()
 int32_t MechBodyControllerService::OnAttachStateChange(const AttachmentState &attachmentState,
                                                        const MechInfo &mechInfo)
 {
-    HILOGI("start");
-    if (attachmentState == AttachmentState::ATTACHED) {
-        NotificationUtils::isTrackingEnabled_ = true;
-        NotificationUtils::mechType_ = mechInfo.mechType;
-        NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
-    } else if (attachmentState == AttachmentState::DETACHED) {
-        NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+    HILOGI("start, ori mech info: %{public}s", mechInfo.ToString().c_str());
+
+    MechInfo updatedMechInfo;
+    if (!MechConnectManager::GetInstance().GetMechBasicInfo(mechInfo.mechId, updatedMechInfo)) {
+        HILOGE("get mechType by mechId failed, mechId: %{public}d", mechInfo.mechId);
+        updatedMechInfo = mechInfo;
+    }
+    return NotifyAttachStateChangeToClients(attachmentState, updatedMechInfo);
+}
+
+bool MechBodyControllerService::SendAttachStateChangeToClient(uint32_t tokenId, const sptr<IRemoteObject> &callback,
+                                                              const AttachmentState &attachmentState,
+                                                              const MechInfo &mechInfo)
+{
+    HILOGI("start send callback data to tokenId: %{public}s; mech info: %{public}s, attachmentState: %{public}d",
+        GetAnonymUint32(tokenId).c_str(),
+        mechInfo.ToString().c_str(), static_cast<int32_t>(attachmentState));
+    if (callback == nullptr) {
+        HILOGE("Remote object is null");
+        return false;
     }
 
-    std::lock_guard<std::mutex> lock(deviceAttachCallbackMutex);
-    for (const auto &item: deviceAttachCallback_) {
-        uint32_t tokenId = item.first;
-        HILOGI("start send callback data to tokenId: %{public}s; mech info: %{public}s, attachmentState: %{public}d",
+    MessageParcel data;
+    if (!data.WriteInterfaceToken(MECH_SERVICE_IPC_TOKEN)) {
+        HILOGE("Write interface token failed, tokenId: %{public}s, mechId: %{public}d, event: %{public}s",
             GetAnonymUint32(tokenId).c_str(),
-            mechInfo.ToString().c_str(), static_cast<int32_t>(attachmentState));
-        sptr <IRemoteObject> callback = item.second;
-        if (callback == nullptr) {
-            HILOGE("Remote object is null");
-            continue;
-        }
-        MessageParcel data;
-        if (!data.WriteInterfaceToken(MECH_SERVICE_IPC_TOKEN)) {
-            HILOGE("Write interface token failed, tokenId: %{public}s, mechId: %{public}d, event: %{public}s",
-                GetAnonymUint32(tokenId).c_str(),
-                mechInfo.mechId, mechInfo.ToString().c_str());
-            continue;
-        }
-
-        if (!data.WriteInt32(static_cast<int32_t>(attachmentState))) {
-            HILOGE("Write mechId failed, tokenId: %{public}s, mechId: %{public}d, attachmentState: %{public}d",
-                GetAnonymUint32(tokenId).c_str(),
-                mechInfo.mechId, static_cast<int32_t>(attachmentState));
-            continue;
-        }
-
-        if (!data.WriteParcelable(&mechInfo)) {
-            HILOGE("Write state failed");
-            continue;
-        }
-
-        MessageParcel reply;
-        MessageOption option;
-        int32_t error =
-            callback->SendRequest(static_cast<uint32_t>(IMechBodyControllerCode::ATTACH_STATE_CHANGE_CALLBACK),
-            data, reply, option);
-        HILOGI("Send callback data %{public}s, result code: %{public}d",
-            error == ERR_NONE ? "success" : "failed", error);
+            mechInfo.mechId, mechInfo.ToString().c_str());
+        return false;
     }
-    HILOGI("end");
-    return ERR_OK;
+    if (!data.WriteInt32(static_cast<int32_t>(attachmentState))) {
+        HILOGE("Write mechId failed, tokenId: %{public}s, mechId: %{public}d, attachmentState: %{public}d",
+            GetAnonymUint32(tokenId).c_str(),
+            mechInfo.mechId, static_cast<int32_t>(attachmentState));
+        return false;
+    }
+    if (!data.WriteParcelable(&mechInfo)) {
+        HILOGE("Write state failed");
+        return false;
+    }
+
+    MessageParcel reply;
+    MessageOption option;
+    int32_t error =
+        callback->SendRequest(static_cast<uint32_t>(IMechBodyControllerCode::ATTACH_STATE_CHANGE_CALLBACK),
+        data, reply, option);
+    HILOGI("Send callback data %{public}s, result code: %{public}d",
+        error == ERR_NONE ? "success" : "failed", error);
+    return error == ERR_NONE;
+}
+
+int32_t MechBodyControllerService::NotifyAttachStateChangeToClients(const AttachmentState &attachmentState,
+                                                                    const MechInfo &mechInfo)
+{
+    std::lock_guard<std::mutex> lock(deviceAttachCallbackMutex);
+    size_t failCount = 0;
+    for (const auto &item : deviceAttachCallback_) {
+        if (!SendAttachStateChangeToClient(item.first, item.second, attachmentState, mechInfo)) {
+            failCount++;
+        }
+    }
+    HILOGI("end, total=%{public}zu, fail=%{public}zu", deviceAttachCallback_.size(), failCount);
+    return (failCount == deviceAttachCallback_.size()) ? SEND_CALLBACK_INFO_FAILED : ERR_OK;
 }
 
 int32_t MechBodyControllerService::SetUserOperation(const std::shared_ptr<Operation> &operation,
@@ -282,19 +295,7 @@ int32_t MechBodyControllerService::OnDeviceConnected(
     int32_t mechId, bool isFirstConnect, const uint32_t &deviceIdentifier)
 {
     HILOGI("enter. mechId %{public}d", mechId);
-    {
-        MechInfo mechInfo;
-        if (MechConnectManager::GetInstance().GetMechBasicInfo(mechId, mechInfo)) {
-            std::lock_guard<std::mutex> lock(connectRequestMutex_);
-            auto reqIt = connectRequests_.find(mechInfo.mac);
-            if (reqIt != connectRequests_.end()) {
-                uint32_t tokenId = reqIt->second.first;
-                std::string cmdId = reqIt->second.second;
-                connectRequests_.erase(reqIt);
-                NotifyConnectResult(tokenId, cmdId, AttachmentState::ATTACHED, mechInfo);
-            }
-        }
-    }
+    NotifyConnectRequestResult(mechId);
     std::lock_guard<std::mutex> lock(motionManagersMutex);
     if (motionManagers_.empty() || motionManagers_.find(mechId) == motionManagers_.end()) {
         HILOGI("create new. mechId %{public}d", mechId);
@@ -320,15 +321,43 @@ int32_t MechBodyControllerService::OnDeviceConnected(
         manager->RegisterEventListener();
         manager->RegisterAbilityStateChangeListener();
         motionManagers_[mechId] = manager;
+
+        // init TrackingEnabled from last time, default false
+        std::string isTrackingEnabled = OHOS::system::GetParameter(PARAM_TRACKING_ENABLED, "0");
+        bool isEnabled = isTrackingEnabled == "1";
+        manager->SetMechCameraTrackingEnabled(isEnabled);
+        if (isEnabled) {
+            uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
+            JudgeAppEnableSwitchAndReportFocustrackingStartEvent(tokenId);
+        }
     }
+
     HILOGI("end");
     return ERR_OK;
+}
+
+void MechBodyControllerService::NotifyConnectRequestResult(int32_t mechId)
+{
+    MechInfo mechInfo;
+    if (!MechConnectManager::GetInstance().GetMechBasicInfo(mechId, mechInfo)) {
+        return;
+    }
+    std::lock_guard<std::mutex> lock(connectRequestMutex_);
+    auto reqIt = connectRequests_.find(mechInfo.mac);
+    if (reqIt != connectRequests_.end()) {
+        uint32_t tokenId = reqIt->second.first;
+        std::string cmdId = reqIt->second.second;
+        connectRequests_.erase(reqIt);
+        NotifyConnectResult(tokenId, cmdId, AttachmentState::ATTACHED, mechInfo);
+    }
 }
 
 int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
 {
     HILOGI("enter. mechId %{public}d", mechId);
-{
+    NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+    NotifyBatteryUnavailableOnDisconnect(mechId);
+    {
         std::lock_guard<std::mutex> lock(disconnectRequestMutex_);
         auto reqIt = disconnectRequests_.find(mechId);
         if (reqIt != disconnectRequests_.end()) {
@@ -338,7 +367,6 @@ int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
             NotifyOperationResult(tokenId, cmdId, ExecResult::COMPLETED);
         }
     }
-    NotifyBatteryUnavailableOnDisconnect(mechId);
     std::lock_guard<std::mutex> lock(motionManagersMutex);
     if (motionManagers_.empty()) {
         HILOGD("motionManagers_ is empty.");
@@ -398,25 +426,25 @@ int32_t MechBodyControllerService::GetAttachedDevices(std::set<MechInfo> &mechIn
 
 std::string MechBodyControllerService::GetAppNameByTokenId(uint32_t tokenId)
 {
-    int getTokenInfoRes;
-    std::string processName;
+    int getInfoRes;
+    std::string processName = "";
     AccessToken::ATokenTypeEnum tokenType = AccessTokenKit::GetTokenTypeFlag(tokenId);
     if (tokenType != ATokenTypeEnum::TOKEN_NATIVE) {
         AccessToken::HapTokenInfo callingTokenInfo;
-        getTokenInfoRes = AccessTokenKit::GetHapTokenInfo(tokenId, callingTokenInfo);
-        if (getTokenInfoRes != 0) {
-            HILOGE("GetHapTokenInfo failed, res: %{public}d",
-                getTokenInfoRes);
-            return "";
+        getInfoRes = AccessTokenKit::GetHapTokenInfo(tokenId, callingTokenInfo);
+        if (getInfoRes != 0) {
+            HILOGE("getHapInfoRes failed, res: %{public}d",
+                getInfoRes);
+            return processName;
         }
         processName = callingTokenInfo.bundleName;
     } else {
         AccessToken::NativeTokenInfo callingTokenInfo;
-        getTokenInfoRes = AccessTokenKit::GetNativeTokenInfo(tokenId, callingTokenInfo);
-        if (getTokenInfoRes != 0) {
-            HILOGE("GetNativeTokenInfo failed, res: %{public}d",
-                getTokenInfoRes);
-            return "";
+        getInfoRes = AccessTokenKit::GetNativeTokenInfo(tokenId, callingTokenInfo);
+        if (getInfoRes != 0) {
+            HILOGE("getNativeInfoRes failed, res: %{public}d",
+                getInfoRes);
+            return processName;
         }
         processName = callingTokenInfo.processName;
     }
@@ -528,7 +556,7 @@ int32_t MechBodyControllerService::NotifyMechEvent(const int32_t &mechId, const 
                 HILOGE("Write interface token failed");
                 return SEND_CALLBACK_INFO_FAILED;
             }
-    
+
             if (!data.WriteInt32(static_cast<int32_t>(mechId))) {
                 HILOGE("Write result failed");
                 return SEND_CALLBACK_INFO_FAILED;
@@ -1246,7 +1274,7 @@ int32_t MechBodyControllerService::Move(const int32_t &mechId, std::string &cmdI
     }
     HILOGI("start, tokenId: %{public}s; mechId: %{public}d; moveParams: %{public}s",
         GetAnonymUint32(tokenId).c_str(), mechId, moveParams->ToString().c_str());
-    
+
     std::lock_guard<std::mutex> lock(motionManagersMutex);
     if (motionManagers_.empty()) {
         return DEVICE_NOT_CONNECTED;
@@ -1288,7 +1316,7 @@ int32_t MechBodyControllerService::MoveBySpeed(const int32_t &mechId, std::strin
     }
     HILOGI("start, tokenId: %{public}s; mechId: %{public}d; duration: %{public}d moveParams: %{public}s",
         GetAnonymUint32(tokenId).c_str(), mechId, duration, speedParams->ToString().c_str());
-    
+
     std::lock_guard<std::mutex> lock(motionManagersMutex);
     if (motionManagers_.empty()) {
         return DEVICE_NOT_CONNECTED;
@@ -1326,7 +1354,7 @@ int32_t MechBodyControllerService::TurnBySpeed(const int32_t &mechId, std::strin
     }
     HILOGI("start, tokenId: %{public}s; mechId: %{public}d; duration: %{public}d, angleSpeed: %{public}s",
         GetAnonymUint32(tokenId).c_str(), mechId, duration, std::to_string(angleSpeed).c_str());
-    
+
     std::lock_guard<std::mutex> lock(motionManagersMutex);
     if (motionManagers_.empty()) {
         return DEVICE_NOT_CONNECTED;
@@ -1391,10 +1419,10 @@ int32_t MechBodyControllerService::DoAction(const int32_t &mechId, std::string &
         HILOGE("Invalid mech id");
         return INVALID_MECH_ID;
     }
- 
+
     HILOGI("start, tokenId: %{public}s; mechId: %{public}d; actionType: %{public}d",
         GetAnonymUint32(tokenId).c_str(), mechId, static_cast<uint32_t>(actionType));
-    
+
     std::lock_guard<std::mutex> lock(motionManagersMutex);
     if (motionManagers_.empty()) {
         return DEVICE_NOT_CONNECTED;
@@ -1427,7 +1455,7 @@ int32_t MechBodyControllerService::SubscribeCallback(sptr <IRemoteObject> &callb
     }
     HILOGI("start, tokenId: %{public}s; mechEventType: %{public}d;",
         GetAnonymUint32(tokenId).c_str(), static_cast<int32_t>(mechEventType));
-    
+
     sptr <MechControllerIpcDeathListener> diedListener = new MechControllerIpcDeathListener();
     diedListener->tokenId_ = tokenId;
     diedListener->objectType_ = RemoteObjectType::SUBSCRIBE_CALLBACK;
@@ -1464,6 +1492,77 @@ int32_t MechBodyControllerService::UnSubscribeCallback(MechEventType mechEventTy
     return ERR_OK;
 }
 
+int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
+    const std::shared_ptr<AddressInfo> &addrInfo,
+    const std::shared_ptr<ConnectParam> &params)
+{
+    uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
+    HILOGI("start, tokenId: %{public}s; address: %{public}s; addressType: %{public}d;",
+        GetAnonymUint32(tokenId).c_str(), GetAnonymStr(addrInfo->address).c_str(),
+        static_cast<int32_t>(addrInfo->addressType));
+    int32_t ret = Security::AccessToken::AccessTokenKit::VerifyAccessToken(tokenId, PERMISSION_NAME);
+    if (ret != Security::AccessToken::PermissionState::PERMISSION_GRANTED) {
+        HILOGE("%{public}s: PERMISSION_DENIED", PERMISSION_NAME.c_str());
+        return PERMISSION_DENIED;
+    }
+    if (!IsSystemApp()) {
+        HILOGE("current app is not system app.");
+        return PERMISSION_DENIED;
+    }
+    if (addrInfo->address.empty()) {
+        HILOGE("address is empty.");
+        return INVALID_PARAMETERS_ERR;
+    }
+    g_connectStartTime = static_cast<uint64_t>(std::chrono::time_point_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now()).time_since_epoch().count());
+
+    {
+        std::lock_guard<std::mutex> lock(connectRequestMutex_);
+        connectRequests_[addrInfo->address] = std::make_pair(tokenId, cmdId);
+    }
+
+    BleSendManager::GetInstance().MechbodyConnect(addrInfo->address, params->deviceName,
+        params->identifier);
+
+    HILOGI("end");
+    return ERR_OK;
+}
+
+int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t mechId)
+{
+    uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
+    HILOGI("start, tokenId: %{public}s; mechId: %{public}d;",
+        GetAnonymUint32(tokenId).c_str(), mechId);
+    int32_t ret = Security::AccessToken::AccessTokenKit::VerifyAccessToken(tokenId, PERMISSION_NAME);
+    if (ret != Security::AccessToken::PermissionState::PERMISSION_GRANTED) {
+        HILOGE("%{public}s: PERMISSION_DENIED", PERMISSION_NAME.c_str());
+        return PERMISSION_DENIED;
+    }
+    if (!IsSystemApp()) {
+        HILOGE("current app is not system app.");
+        return PERMISSION_DENIED;
+    }
+    if (mechId < 0) {
+        HILOGE("Invalid mech id");
+        return INVALID_MECH_ID;
+    }
+    MechInfo mechInfo;
+    if (!MechConnectManager::GetInstance().GetMechBasicInfo(mechId, mechInfo)) {
+        HILOGE("device not found, mechId: %{public}d", mechId);
+        return DEVICE_NOT_CONNECTED;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(disconnectRequestMutex_);
+        disconnectRequests_[mechId] = std::make_pair(tokenId, cmdId);
+    }
+
+    BleSendManager::GetInstance().MechbodyDisConnect(mechInfo);
+
+    HILOGI("end");
+    return ERR_OK;
+}
+
 int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
 {
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
@@ -1486,7 +1585,7 @@ int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, A
     HILOGI("end, state: %{public}d", static_cast<int32_t>(state));
     return ERR_OK;
 }
- 
+
 int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObject> callback, int32_t mechId)
 {
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
@@ -1530,7 +1629,7 @@ int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObje
     }
     return ERR_OK;
 }
- 
+
 int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
 {
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
@@ -1541,7 +1640,7 @@ int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
     }
     return ERR_OK;
 }
- 
+
 void MechBodyControllerService::NotifyBatteryLevelChangeToToken(uint32_t tokenId,
     const sptr<IRemoteObject> &callback, int32_t mechId, int32_t batteryLevel, bool isCharging)
 {
@@ -1573,7 +1672,7 @@ void MechBodyControllerService::NotifyBatteryLevelChangeToToken(uint32_t tokenId
     HILOGI("Send battery callback %{public}s, tokenId: %{public}s",
         error == ERR_NONE ? "success" : "failed", GetAnonymUint32(tokenId).c_str());
 }
- 
+
 int32_t MechBodyControllerService::NotifyBatteryLevelChange(int32_t mechId, int32_t batteryLevel, bool isCharging)
 {
     HILOGI("mechId: %{public}d, batteryLevel: %{public}d, isCharging: %{public}d",
@@ -1582,81 +1681,6 @@ int32_t MechBodyControllerService::NotifyBatteryLevelChange(int32_t mechId, int3
     for (const auto &it : batteryLevelCallback_) {
         NotifyBatteryLevelChangeToToken(it.first, it.second, mechId, batteryLevel, isCharging);
     }
-return ERR_OK;
-}
-
-int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
-    const std::shared_ptr<AddressInfo> &addrInfo,
-    const std::shared_ptr<ConnectParam> &params)
-{
-    uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
-    HILOGI("start, tokenId: %{public}s; cmdId: %{public}s; address: %{public}s; addressType: %{public}d;",
-        GetAnonymUint32(tokenId).c_str(), cmdId.c_str(), GetAnonymStr(addrInfo->address).c_str(),
-        static_cast<int32_t>(addrInfo->addressType));
-    int32_t ret = Security::AccessToken::AccessTokenKit::VerifyAccessToken(tokenId, PERMISSION_NAME);
-    if (ret != Security::AccessToken::PermissionState::PERMISSION_GRANTED) {
-        HILOGE("%{public}s: PERMISSION_DENIED", PERMISSION_NAME.c_str());
-        return PERMISSION_DENIED;
-    }
-    if (!IsSystemApp()) {
-        HILOGE("current app is not system app.");
-        return PERMISSION_DENIED;
-    }
-    if (addrInfo->address.empty()) {
-        HILOGE("address is empty.");
-        return INVALID_PARAMETERS_ERR;
-    }
-    if (params->custdata.empty()) {
-        HILOGE("custdata is empty.");
-        return INVALID_PARAMETERS_ERR;
-    }
-    g_connectStartTime = static_cast<uint64_t>(std::chrono::time_point_cast<std::chrono::milliseconds>(
-        std::chrono::system_clock::now()).time_since_epoch().count());
-
-    {
-        std::lock_guard<std::mutex> lock(connectRequestMutex_);
-        connectRequests_[addrInfo->address] = std::make_pair(tokenId, cmdId);
-    }
-
-    BleSendManager::GetInstance().MechbodyConnect(addrInfo->address, params->deviceName,
-        static_cast<uint32_t>(params->identifier));
-
-    HILOGI("end");
-    return ERR_OK;
-}
-
-int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t mechId)
-{
-    uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
-    HILOGI("start, tokenId: %{public}s; cmdId: %{public}s; mechId: %{public}d;",
-        GetAnonymUint32(tokenId).c_str(), cmdId.c_str(), mechId);
-    int32_t ret = Security::AccessToken::AccessTokenKit::VerifyAccessToken(tokenId, PERMISSION_NAME);
-    if (ret != Security::AccessToken::PermissionState::PERMISSION_GRANTED) {
-        HILOGE("%{public}s: PERMISSION_DENIED", PERMISSION_NAME.c_str());
-        return PERMISSION_DENIED;
-    }
-    if (!IsSystemApp()) {
-        HILOGE("current app is not system app.");
-        return PERMISSION_DENIED;
-    }
-    if (mechId < 0) {
-        HILOGE("Invalid mech id");
-        return INVALID_MECH_ID;
-    }
-    MechInfo mechInfo;
-    if (!MechConnectManager::GetInstance().GetMechBasicInfo(mechId, mechInfo)) {
-        HILOGE("device not found, mechId: %{public}d", mechId);
-        return DEVICE_NOT_CONNECTED;
-    }
-
-    {
-        std::lock_guard<std::mutex> lock(disconnectRequestMutex_);
-        disconnectRequests_[mechId] = std::make_pair(tokenId, cmdId);
-    }
-
-    BleSendManager::GetInstance().MechbodyDisConnect(mechInfo);
-
-    HILOGI("end");
     return ERR_OK;
 }
 } // namespace MechBodyController

@@ -335,15 +335,15 @@ void BleSendManager::DelayedUnloadSystemAbility()
         return;
     }
     eventHandler_->PostTask([]() {
-            auto sam = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
-            if (sam == nullptr) {
-                HILOGE("GetSystemAbilityManager return null.");
-                return;
-            }
-            int32_t ret = sam->UnloadSystemAbility(MECH_SAID);
-            if (ret != ERR_OK) {
-                HILOGE("UnLoadSystemAbility mechbody sa failed.");
-            }
+        auto sam = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+        if (sam == nullptr) {
+            HILOGE("GetSystemAbilityManager return null.");
+            return;
+        }
+        int32_t ret = sam->UnloadSystemAbility(MECH_SAID);
+        if (ret != ERR_OK) {
+            HILOGE("UnLoadSystemAbility mechbody sa failed.");
+        }
         }, g_abilityUnloadTaskName, ABILITY_UNLOAD_WAIT_TIME);
     HILOGI("end");
 }

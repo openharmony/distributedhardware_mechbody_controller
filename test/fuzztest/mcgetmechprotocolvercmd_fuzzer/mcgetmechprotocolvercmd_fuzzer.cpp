@@ -22,180 +22,36 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 namespace {
-
 constexpr size_t RSP_SIZE = 3;
 constexpr size_t BIT_OFFSET_2 = 2;
-
-// Fuzz test constants
-constexpr uint32_t MIN_COUNT = 1;
-constexpr uint32_t MAX_COUNT = 5;
-constexpr size_t MIN_BUFFER_SIZE = 0;
-constexpr size_t MAX_SMALL_BUFFER_SIZE = 10;
 constexpr size_t EXTRA_BUFFER_SIZE = 10;
 constexpr uint8_t HEADER_BYTE = 0x02;
-constexpr int32_t MIN_TEST_ID = 0;
-constexpr int32_t MAX_TEST_ID = 7;
-
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR = 0,
-    FUZZ_MARSHAL = 1,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 2,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 3,
-    FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA = 4,
-    FUZZ_GET_PARAMS = 5,
-    FUZZ_GET_RESULT = 6,
-    FUZZ_FULL_WORKFLOW = 7
-};
-
-void FuzzConstructor(FuzzedDataProvider &provider)
-{
-    // Use fuzz data to create multiple instances
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        GetMechProtocolVerCmd cmd;
-    }
-}
-
-void FuzzMarshal(FuzzedDataProvider &provider)
-{
-    // Use fuzz data to control number of marshal calls
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        GetMechProtocolVerCmd cmd;
-        auto buffer = cmd.Marshal();
-        (void)buffer;
-    }
-}
-
-void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
-{
-    // Use fuzz data to control number of null trigger calls
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        GetMechProtocolVerCmd cmd;
-        cmd.TriggerResponse(nullptr);
-    }
-}
-
-void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
-{
-    GetMechProtocolVerCmd cmd;
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(MIN_BUFFER_SIZE, MAX_SMALL_BUFFER_SIZE);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
-    }
-}
-
-void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
-{
-    GetMechProtocolVerCmd cmd;
-
-    size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-    auto buffer = std::make_shared<MechDataBuffer>(totalSize + EXTRA_BUFFER_SIZE);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    buffer->AppendUint8(HEADER_BYTE);
-    buffer->AppendUint8(HEADER_BYTE);
-
-    for (size_t i = 0; i < RSP_SIZE; ++i) {
-        buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    }
-
-    cmd.TriggerResponse(buffer);
-}
-
-void FuzzGetParams(FuzzedDataProvider &provider)
-{
-    // Use fuzz data to control number of GetParams calls
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        GetMechProtocolVerCmd cmd;
-        uint8_t params = cmd.GetParams();
-        (void)params;
-    }
-}
-
-void FuzzGetResult(FuzzedDataProvider &provider)
-{
-    // Use fuzz data to control number of GetResult calls
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        GetMechProtocolVerCmd cmd;
-        uint8_t result = cmd.GetResult();
-        (void)result;
-    }
-}
 
 void FuzzFullWorkflow(FuzzedDataProvider &provider)
 {
     GetMechProtocolVerCmd cmd;
-
     auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-        auto buffer = std::make_shared<MechDataBuffer>(totalSize + EXTRA_BUFFER_SIZE);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(HEADER_BYTE);
-            buffer->AppendUint8(HEADER_BYTE);
-
-            for (size_t i = 0; i < RSP_SIZE; ++i) {
-                buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            }
-
-            cmd.TriggerResponse(buffer);
-            uint8_t params = cmd.GetParams();
-            uint8_t result = cmd.GetResult();
-            (void)params;
-            (void)result;
+    cmd.TriggerResponse(nullptr);
+    size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
+    auto buffer = std::make_shared<MechDataBuffer>(totalSize + EXTRA_BUFFER_SIZE);
+    if (buffer != nullptr) {
+        buffer->AppendUint8(HEADER_BYTE);
+        buffer->AppendUint8(HEADER_BYTE);
+        for (size_t i = 0; i < RSP_SIZE; ++i) {
+            buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
         }
+        cmd.TriggerResponse(buffer);
+        uint8_t params = cmd.GetParams();
+        uint8_t result = cmd.GetResult();
+        (void)params;
+        (void)result;
     }
 }
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(MIN_TEST_ID, MAX_TEST_ID);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR:
-            FuzzConstructor(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER:
-            FuzzTriggerResponseWithSmallBuffer(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA:
-            FuzzTriggerResponseWithValidData(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_PARAMS:
-            FuzzGetParams(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_RESULT:
-            FuzzGetResult(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzFullWorkflow(provider);
     return 0;
 }

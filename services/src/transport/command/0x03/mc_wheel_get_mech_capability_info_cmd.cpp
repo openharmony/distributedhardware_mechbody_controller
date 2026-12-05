@@ -21,6 +21,12 @@ namespace OHOS {
 namespace MechBodyController {
 namespace {
     const std::string TAG = "WheelGetMechCapabilityInfoCmd";
+    constexpr uint8_t BIT_POS_0 = 0;
+    constexpr uint8_t BIT_POS_1 = 1;
+    constexpr uint8_t BIT_POS_2 = 2;
+    constexpr uint8_t BIT_POS_3 = 3;
+    constexpr uint8_t BIT_POS_4 = 4;
+    constexpr uint8_t BIT_MASK = 1;
 }
 
 WheelGetMechCapabilityInfoCmd::WheelGetMechCapabilityInfoCmd()
@@ -66,11 +72,11 @@ void WheelGetMechCapabilityInfoCmd::TriggerResponse(std::shared_ptr<MechDataBuff
 
     uint8_t bitResult;
     CHECK_ERR_RETURN(data->ReadUint8(offset, bitResult), "read bitResult");
-    params_.velocityControlCap = (bitResult >> BIT_OFFSET_0) & BIT_OFFSET_1;
-    params_.relativePosSupport = (bitResult >> BIT_OFFSET_1) & BIT_OFFSET_1;
-    params_.chassisCenteringCap = (bitResult >> BIT_OFFSET_2) & BIT_OFFSET_1;
-    params_.followPersonMode = (bitResult >> BIT_OFFSET_3) & BIT_OFFSET_1;
-    params_.tablePatrolMode = (bitResult >> BIT_OFFSET_4) & BIT_OFFSET_1;
+    params_.velocityControlCap = (bitResult >> BIT_POS_0) & BIT_MASK;
+    params_.relativePosSupport = (bitResult >> BIT_POS_1) & BIT_MASK;
+    params_.chassisCenteringCap = (bitResult >> BIT_POS_2) & BIT_MASK;
+    params_.followPersonMode = (bitResult >> BIT_POS_3) & BIT_MASK;
+    params_.tablePatrolMode = (bitResult >> BIT_POS_4) & BIT_MASK;
 
     offset++;
 

@@ -43,7 +43,7 @@ namespace {
     constexpr uint8_t TRIPLE_CLICK = 3;
 }
 
-NormalRegisterMechKeyEventCmd::NormalRegisterMechKeyEventCmd()
+NormalRegisterMechKeyEventCmd::NormalRegisterMechKeyEventCmd() : buttonFrequency_(0)
 {
     cmdSet_ = CMD_SET;
     cmdId_ = CMD_ID;
@@ -129,7 +129,7 @@ bool NormalRegisterMechKeyEventCmd::RegisterKeyEvent(
     offset++;
 
     CHECK_ERR_RETURN_VALUE(data->ReadUint8(offset, buttonFrequency_), false, "read buttonFrequency");
-    
+
     static const std::unordered_map<uint8_t, CameraKeyEvent> oneClickMap = {
         {SWITCH_TRACKING, CameraKeyEvent::SWITCH_TRACKING},
         {ZOOM_IN, CameraKeyEvent::ZOOM_IN},
@@ -142,11 +142,11 @@ bool NormalRegisterMechKeyEventCmd::RegisterKeyEvent(
         {DIRECTION_RIGHT, CameraKeyEvent::DIRECTION_RIGHT},
         {DIRECTION_CONFIRM, CameraKeyEvent::DIRECTION_CONFIRM}
     };
-    
+
     static const std::unordered_map<uint8_t, CameraKeyEvent> tripleClickMap = {
         {SWITCH_CAMERA, CameraKeyEvent::SWITCH_PHOTO_FILM}
     };
-    
+
     if (buttonFrequency_ == ONE_CLICK) {
         auto it = oneClickMap.find(keyType);
         if (it != oneClickMap.end()) {

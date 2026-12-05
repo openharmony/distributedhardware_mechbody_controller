@@ -37,8 +37,6 @@ private:
     SubscriptionCenter& operator= (const SubscriptionCenter&) = delete;
     SubscriptionCenter(SubscriptionCenter&&) = delete;
     SubscriptionCenter& operator= (SubscriptionCenter&&) = delete;
-    void DispatchToCallback(const std::shared_ptr<CommandBase> &cmd,
-        const std::shared_ptr<IMechEventListener> &callback);
 
 public:
     int32_t Subscribe(uint16_t type, const std::shared_ptr<IMechEventListener> &listener);
@@ -46,6 +44,8 @@ public:
     int32_t Notify(const std::shared_ptr<CommandBase> &cmd);
 
 private:
+    void NotifyCallbackByCmdType(const std::shared_ptr<IMechEventListener> &callback,
+        const std::shared_ptr<CommandBase> &cmd);
     mutable std::mutex mutex_;
     std::map<uint16_t, std::vector<std::shared_ptr<IMechEventListener>>> subscribers_;
 };

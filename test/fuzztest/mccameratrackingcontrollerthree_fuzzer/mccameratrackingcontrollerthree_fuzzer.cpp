@@ -43,12 +43,12 @@ void InitCameraTrackingController()
     if (g_cameraTrackingController == nullptr) {
         g_cameraTrackingController = &McCameraTrackingController::GetInstance();
     }
-    
+
     // 初始化 MockTransportSendAdapter 和 MotionManager
     if (g_motionManager == nullptr) {
         g_mockAdapter = std::make_shared<MockTransportSendAdapter>();
         g_motionManager = std::make_shared<MotionManager>(g_mockAdapter, TEST_MECH_ID, false, 0x00000000);
-        
+
         // 添加设备信息到 MechConnectManager
         MechInfo testMech;
         testMech.mechId = TEST_MECH_ID;
@@ -58,7 +58,7 @@ void InitCameraTrackingController()
         testMech.deviceIdentifier = 0x00000000;
         MechConnectManager::GetInstance().AddMechInfo(testMech);
         MechConnectManager::GetInstance().NotifyMechState(TEST_MECH_ID, true);
-        
+
         // 将 MotionManager 添加到 MechBodyControllerService
         std::lock_guard<std::mutex> lock(MechBodyControllerService::GetInstance().motionManagersMutex);
         MechBodyControllerService::GetInstance().motionManagers_[TEST_MECH_ID] = g_motionManager;

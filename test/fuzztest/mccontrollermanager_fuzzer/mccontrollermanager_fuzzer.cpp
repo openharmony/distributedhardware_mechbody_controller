@@ -22,6 +22,10 @@
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 namespace {
 
 enum class TestFunctionId {
@@ -73,7 +77,7 @@ void FuzzSetTrackingLayout(FuzzedDataProvider &provider)
 {
     uint32_t tokenId = provider.ConsumeIntegral<uint32_t>();
     CameraTrackingLayout layout = static_cast<CameraTrackingLayout>(
-        provider.ConsumeIntegralInRange<int32_t>(0, 3));
+        provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3));
     McControllerManager::GetInstance().SetTrackingLayout(tokenId, layout);
 }
 
@@ -109,22 +113,22 @@ void FuzzSetTrackingLayoutWithBoundaryValues(FuzzedDataProvider &provider)
 {
     uint32_t tokenId = provider.ConsumeBool() ? 0 : UINT32_MAX;
     CameraTrackingLayout layout = static_cast<CameraTrackingLayout>(
-        provider.ConsumeIntegralInRange<int32_t>(0, 3));
+        provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3));
     McControllerManager::GetInstance().SetTrackingLayout(tokenId, layout);
 }
 
 void FuzzSetTrackingLayoutWithAllEnumValues(FuzzedDataProvider &provider)
 {
     uint32_t tokenId = provider.ConsumeIntegral<uint32_t>();
-    
+
     CameraTrackingLayout layouts[] = {
         CameraTrackingLayout::DEFAULT,
         CameraTrackingLayout::LEFT,
         CameraTrackingLayout::MIDDLE,
         CameraTrackingLayout::RIGHT
     };
-    
-    CameraTrackingLayout layout = layouts[provider.ConsumeIntegralInRange<size_t>(0, 3)];
+
+    CameraTrackingLayout layout = layouts[provider.ConsumeIntegralInRange<size_t>(FUZZ_VAL_0, FUZZ_VAL_3)];
     McControllerManager::GetInstance().SetTrackingLayout(tokenId, layout);
 }
 
@@ -135,7 +139,7 @@ void FuzzMultipleOperations(FuzzedDataProvider &provider)
     McControllerManager::GetInstance().SetTrackingEnabled(tokenId, isEnabled);
 
     CameraTrackingLayout layout = static_cast<CameraTrackingLayout>(
-        provider.ConsumeIntegralInRange<int32_t>(0, 3));
+        provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3));
     McControllerManager::GetInstance().SetTrackingLayout(tokenId, layout);
 
     bool resultEnabled = false;

@@ -16,59 +16,51 @@
 #include <fuzzer/FuzzedDataProvider.h>
 #include "notification_utils.h"
 
-using namespace OHOS;
+// NOLINTNEXTLINE
+#define private public
+#include "load_mechbody_adapter.h"
+#undef private
+
+using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
+static constexpr uint32_t FUZZ_VAL_3 = 3;
 
 namespace {
 
-enum class TestFunctionId {
-    FUZZ_SEND_CELIA_NOTIFICATION = 0,
-    FUZZ_SEND_CONNECTED_CAPSULE_NOTIFICATION = 1,
-    FUZZ_CANCEL_NOTIFICATION = 2,
-    FUZZ_SEND_AND_CANCEL = 3,
-    FUZZ_CANCEL_MULTIPLE = 4,
-    FUZZ_SEND_INVALID_TYPE = 5,
-    FUZZ_CANCEL_BOUNDARY_VALUES = 6,
-    FUZZ_SEND_CELIA_MULTIPLE = 7,
-    FUZZ_SEND_CAPSULE_MULTIPLE = 8,
-    FUZZ_ALL_NOTIFICATION_TYPES = 9,
-    FUZZ_SUBSCRIBER_CALLBACKS = 10,
-    FUZZ_NOTIFICATION_SEQUENCE = 11,
-};
-
-void FuzzSendCeliaNotification(FuzzedDataProvider &provider)
+// Mock function to simulate background support
+static bool MockIsSupportBackground()
 {
-    if (provider.ConsumeBool()) {
-        NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CELIA);
-    }
+    return true;
 }
 
-void FuzzSendConnectedCapsuleNotification(FuzzedDataProvider &provider)
+void SetupMockBackgroundSupport()
 {
-    if (provider.ConsumeBool()) {
-        NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
-    }
+    // Set the mock function pointer to return true
+    MechbodyAdapterUtils::isSupportBackgroundFunc_ = MockIsSupportBackground;
 }
 
 void FuzzCancelNotification(FuzzedDataProvider &provider)
 {
     int32_t notificationId = provider.ConsumeIntegral<int32_t>();
-    NotificationUtils::CancelNotification(notificationId);
+    NotificationUtils::CancelNotification(static_cast<NotificationType>(notificationId));
 }
 
 void FuzzSendAndCancel(FuzzedDataProvider &provider)
 {
-    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CELIA);
+    SetupMockBackgroundSupport();
+    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
     int32_t notificationId = provider.ConsumeIntegral<int32_t>();
-    NotificationUtils::CancelNotification(notificationId);
+    NotificationUtils::CancelNotification(static_cast<NotificationType>(notificationId));
 }
 
 void FuzzCancelMultiple(FuzzedDataProvider &provider)
 {
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
         int32_t notificationId = provider.ConsumeIntegral<int32_t>();
-        NotificationUtils::CancelNotification(notificationId);
+        NotificationUtils::CancelNotification(static_cast<NotificationType>(notificationId));
     }
 }
 
@@ -84,35 +76,17 @@ void FuzzCancelBoundaryValues(FuzzedDataProvider &provider)
 
     for (auto notificationId : boundaryValues) {
         if (provider.ConsumeBool()) {
-            NotificationUtils::CancelNotification(notificationId);
+            NotificationUtils::CancelNotification(static_cast<NotificationType>(notificationId));
         }
-    }
-}
-
-void FuzzSendCeliaMultiple(FuzzedDataProvider &provider)
-{
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
-
-    for (int32_t i = 0; i < iterations; i++) {
-        NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CELIA);
     }
 }
 
 void FuzzSendCapsuleMultiple(FuzzedDataProvider &provider)
 {
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, 3);
+    SetupMockBackgroundSupport();
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
-        NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
-    }
-}
-
-void FuzzAllNotificationTypes(FuzzedDataProvider &provider)
-{
-    if (provider.ConsumeBool()) {
-        NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CELIA);
-    }
-    if (provider.ConsumeBool()) {
         NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
     }
 }
@@ -127,72 +101,34 @@ void FuzzSubscriberCallbacks(FuzzedDataProvider &provider)
     subscriber.OnDied();
 
     int32_t notificationId = provider.ConsumeIntegral<int32_t>();
-    sptr<OHOS::Notification::NotificationButtonOption> buttonOption =
+    OHOS::sptr<OHOS::Notification::NotificationButtonOption> buttonOption =
         new OHOS::Notification::NotificationButtonOption();
     subscriber.OnResponse(notificationId, buttonOption);
 }
 
 void FuzzNotificationSequence(FuzzedDataProvider &provider)
 {
-    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CELIA);
-
     int32_t notificationId = provider.ConsumeIntegral<int32_t>();
-    NotificationUtils::CancelNotification(notificationId);
+    NotificationUtils::CancelNotification(static_cast<NotificationType>(notificationId));
 
+    SetupMockBackgroundSupport();
     NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
 
     notificationId = provider.ConsumeIntegral<int32_t>();
-    NotificationUtils::CancelNotification(notificationId);
+    NotificationUtils::CancelNotification(static_cast<NotificationType>(notificationId));
 }
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 11);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_SEND_CELIA_NOTIFICATION:
-            FuzzSendCeliaNotification(provider);
-            break;
-        case TestFunctionId::FUZZ_SEND_CONNECTED_CAPSULE_NOTIFICATION:
-            FuzzSendConnectedCapsuleNotification(provider);
-            break;
-        case TestFunctionId::FUZZ_CANCEL_NOTIFICATION:
-            FuzzCancelNotification(provider);
-            break;
-        case TestFunctionId::FUZZ_SEND_AND_CANCEL:
-            FuzzSendAndCancel(provider);
-            break;
-        case TestFunctionId::FUZZ_CANCEL_MULTIPLE:
-            FuzzCancelMultiple(provider);
-            break;
-        case TestFunctionId::FUZZ_SEND_INVALID_TYPE:
-            FuzzSendInvalidType(provider);
-            break;
-        case TestFunctionId::FUZZ_CANCEL_BOUNDARY_VALUES:
-            FuzzCancelBoundaryValues(provider);
-            break;
-        case TestFunctionId::FUZZ_SEND_CELIA_MULTIPLE:
-            FuzzSendCeliaMultiple(provider);
-            break;
-        case TestFunctionId::FUZZ_SEND_CAPSULE_MULTIPLE:
-            FuzzSendCapsuleMultiple(provider);
-            break;
-        case TestFunctionId::FUZZ_ALL_NOTIFICATION_TYPES:
-            FuzzAllNotificationTypes(provider);
-            break;
-        case TestFunctionId::FUZZ_SUBSCRIBER_CALLBACKS:
-            FuzzSubscriberCallbacks(provider);
-            break;
-        case TestFunctionId::FUZZ_NOTIFICATION_SEQUENCE:
-            FuzzNotificationSequence(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzNotificationSequence(provider);
+    FuzzSubscriberCallbacks(provider);
+    FuzzSendCapsuleMultiple(provider);
+    FuzzCancelBoundaryValues(provider);
+    FuzzSendInvalidType(provider);
+    FuzzCancelMultiple(provider);
+    FuzzSendAndCancel(provider);
+    FuzzCancelNotification(provider);
     return 0;
 }

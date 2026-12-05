@@ -2712,28 +2712,33 @@ HWTEST_F(MotionManagerTwoTest, Init_004, TestSize.Level1)
  */
 HWTEST_F(MotionManagerTwoTest, DoAction_003, TestSize.Level1)
 {
-    auto motionMgr = CreateInitializedMotionManager();
- 
+    int32_t mechId = 100;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    motionMgr->RegisterEventListener();
+
+    g_mockMechState = AttachmentStateMap::ATTACHED;
+
     uint32_t tokenId = 100;
     std::string napiCmdId = "napiCmdId";
     ActionType actionType = ActionType::GREET_MODE;
- 
+
     // Set needSendTrackingData_ to true before DoAction
     motionMgr->needSendTrackingData_ = true;
- 
+
     // Set g_capabilityInfo bit 2 for GREET_MODE (type=2)
     memset_s(g_capabilityInfo, MAX_CAPABILITY_BIT_NUM * sizeof(uint32_t), 0, sizeof(g_capabilityInfo));
     g_capabilityInfo[0] |= (1 << 2);
- 
+
     // Verify isNeedSendTrackingData returns true for GREET_MODE
     EXPECT_TRUE(motionMgr->isNeedSendTrackingData(actionType));
- 
+
     EXPECT_EQ(motionMgr->DoAction(tokenId, napiCmdId, actionType), ERR_OK);
- 
+
     // For GREET_MODE, needSendTrackingData_ should remain true (not modified by DoAction)
     // This is expected behavior because GREET_MODE requires tracking data
     EXPECT_TRUE(motionMgr->needSendTrackingData_);
- 
+
     // Verify activeDoActionTaskId_ was set
     EXPECT_GT(motionMgr->activeDoActionTaskId_, 0);
 }

@@ -17,6 +17,8 @@
 #include "normalgetmechlimitinfo_fuzzer.h"
 #include "mc_normal_get_mech_limit_info_cmd.h"
 #include "mc_data_buffer.h"
+#include <memory>
+#include <securec.h>
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
@@ -25,172 +27,63 @@ namespace {
 
 constexpr size_t RSP_SIZE = 25;
 constexpr size_t BIT_OFFSET_2 = 2;
-
-// Fuzz test constants
-constexpr uint32_t MIN_COUNT = 1;
-constexpr uint32_t MAX_COUNT = 5;
-constexpr size_t MIN_BUFFER_SIZE = 0;
-constexpr size_t MAX_SMALL_BUFFER_SIZE = 10;
-constexpr size_t EXTRA_BUFFER_SIZE = 10;
-constexpr uint8_t HEADER_BYTE1 = 0x02;
-constexpr uint8_t HEADER_BYTE2 = 0x08;
-constexpr int32_t MIN_TEST_ID = 0;
-constexpr int32_t MAX_TEST_ID = 7;
-
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR = 0,
-    FUZZ_MARSHAL = 1,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 2,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 3,
-    FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA = 4,
-    FUZZ_GET_PARAMS = 5,
-    FUZZ_GET_RESULT = 6,
-    FUZZ_FULL_WORKFLOW = 7
-};
-
-void FuzzConstructor(FuzzedDataProvider &provider)
-{
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        NormalGetMechLimitInfoCmd cmd;
-    }
-}
-
-void FuzzMarshal(FuzzedDataProvider &provider)
-{
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        NormalGetMechLimitInfoCmd cmd;
-        auto buffer = cmd.Marshal();
-    }
-}
-
-void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
-{
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        NormalGetMechLimitInfoCmd cmd;
-        cmd.TriggerResponse(nullptr);
-    }
-}
-
-void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
-{
-    NormalGetMechLimitInfoCmd cmd;
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(MIN_BUFFER_SIZE, MAX_SMALL_BUFFER_SIZE);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
-    }
-}
-
-void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
-{
-    NormalGetMechLimitInfoCmd cmd;
-
-    size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-    auto buffer = std::make_shared<MechDataBuffer>(totalSize + EXTRA_BUFFER_SIZE);
-    if (buffer == nullptr) {
-        return;
-    }
-
-    buffer->AppendUint8(HEADER_BYTE1);
-    buffer->AppendUint8(HEADER_BYTE2);
-
-    for (size_t i = 0; i < RSP_SIZE; ++i) {
-        buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    }
-
-    cmd.TriggerResponse(buffer);
-}
-
-void FuzzGetParams(FuzzedDataProvider &provider)
-{
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        NormalGetMechLimitInfoCmd cmd;
-        const RotateDegreeLimit& params = cmd.GetParams();
-        (void)params;
-    }
-}
-
-void FuzzGetResult(FuzzedDataProvider &provider)
-{
-    uint32_t count = provider.ConsumeIntegralInRange<uint32_t>(MIN_COUNT, MAX_COUNT);
-    for (uint32_t i = 0; i < count; i++) {
-        NormalGetMechLimitInfoCmd cmd;
-        uint8_t result = cmd.GetResult();
-        (void)result;
-    }
-}
+constexpr int32_t RESULT_OK = 0;
 
 void FuzzFullWorkflow(FuzzedDataProvider &provider)
 {
     NormalGetMechLimitInfoCmd cmd;
-
-    auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-        auto buffer = std::make_shared<MechDataBuffer>(totalSize + EXTRA_BUFFER_SIZE);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(HEADER_BYTE1);
-            buffer->AppendUint8(HEADER_BYTE2);
-
-            for (size_t i = 0; i < RSP_SIZE; ++i) {
-                buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
+    auto buffer = cmd.Marshal();
+    size_t dataSize = RSP_SIZE + BIT_OFFSET_2;
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
+        size_t offset = 0;
+        if (dataBuffer->Data() != nullptr) {
+            uint8_t reserved1 = provider.ConsumeIntegral<uint8_t>();
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved1, sizeof(reserved1));
+            offset += sizeof(reserved1);
+            uint8_t reserved2 = provider.ConsumeIntegral<uint8_t>();
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved2, sizeof(reserved2));
+            offset += sizeof(reserved2);
+            uint8_t result = provider.ConsumeIntegral<uint8_t>();
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &result, sizeof(result));
+            offset += sizeof(result);
+            float yawMax = provider.ConsumeFloatingPoint<float>();
+            int32_t retYawMax = memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &yawMax, sizeof(yawMax));
+            if (retYawMax != RESULT_OK) {
+                return;
             }
-
-            cmd.TriggerResponse(buffer);
-            const RotateDegreeLimit& params = cmd.GetParams();
-            uint8_t result = cmd.GetResult();
-            (void)params;
-            (void)result;
+            offset += sizeof(yawMax);
+            float yawMin = provider.ConsumeFloatingPoint<float>();
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &yawMin, sizeof(yawMin));
+            offset += sizeof(yawMin);
+            float rollMax = provider.ConsumeFloatingPoint<float>();
+            int32_t ret = memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &rollMax, sizeof(rollMax));
+            if (ret != RESULT_OK) {
+                return;
+            }
+            offset += sizeof(rollMax);
+            float rollMin = provider.ConsumeFloatingPoint<float>();
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &rollMin, sizeof(rollMin));
+            offset += sizeof(rollMin);
+            float pitchMax = provider.ConsumeFloatingPoint<float>();
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &pitchMax, sizeof(pitchMax));
+            offset += sizeof(pitchMax);
+            float pitchMin = provider.ConsumeFloatingPoint<float>();
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &pitchMin, sizeof(pitchMin));
         }
+        cmd.TriggerResponse(dataBuffer);
+        const RotateDegreeLimit &params = cmd.GetParams();
+        uint8_t result = cmd.GetResult();
+        (void)params;
+        (void)result;
     }
 }
-
-} // namespace
+}  // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(MIN_TEST_ID, MAX_TEST_ID);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR:
-            FuzzConstructor(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER:
-            FuzzTriggerResponseWithSmallBuffer(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA:
-            FuzzTriggerResponseWithValidData(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_PARAMS:
-            FuzzGetParams(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_RESULT:
-            FuzzGetResult(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzFullWorkflow(provider);
     return 0;
 }

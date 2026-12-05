@@ -42,7 +42,7 @@ public:
 
 private:
     EulerAngles position_;
-    uint8_t limitStatus_;
+    uint8_t limitStatus_ = 0;
     uint8_t result_ = 0;
 };
 

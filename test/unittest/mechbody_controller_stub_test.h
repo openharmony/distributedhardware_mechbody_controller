@@ -118,7 +118,7 @@ int32_t MechBodyControllerService::RotateByDegree(const int32_t &mechId, std::st
 {
     return 0;
 }
-    
+
 int32_t MechBodyControllerService::RotateToEulerAngles(const int32_t &mechId, std::string &cmdId,
     const std::shared_ptr<RotateToEulerAnglesParam> &rotateToEulerAnglesParam)
 {
@@ -220,21 +220,6 @@ int32_t MechBodyControllerService::OnDeviceDisconnected(int32_t mechId)
     return 0;
 }
 
-int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
-{
-    return 0;
-}
-
-int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObject> callback, int32_t mechId)
-{
-    return 0;
-}
- 
-int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
-{
-    return 0;
-}
-
 int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
     const std::shared_ptr<AddressInfo> &addrInfo,
     const std::shared_ptr<ConnectParam> &params)
@@ -243,6 +228,27 @@ int32_t MechBodyControllerService::ConnectDevice(std::string &cmdId,
 }
 
 int32_t MechBodyControllerService::DisconnectDevice(std::string &cmdId, int32_t mechId)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::GetDeviceAdsorbState(const int32_t &mechId, AttachmentState &state)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::NotifyConnectResult(const uint32_t &tokenId, const std::string &cmdId,
+    const AttachmentState &state, const MechInfo &mechInfo)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::RegisterBatteryLevelCallback(sptr<IRemoteObject> callback, int32_t mechId)
+{
+    return 0;
+}
+
+int32_t MechBodyControllerService::UnRegisterBatteryLevelCallback()
 {
     return 0;
 }

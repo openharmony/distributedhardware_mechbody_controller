@@ -341,7 +341,7 @@ struct MoveParams : public OHOS::Parcelable {
     float angle = 0.0;
     SpeedGear speedGear = SpeedGear::LOW_SPEED;
     MarchingMode mode = MarchingMode::TURN_THEN_MOVE;
- 
+
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
         return parcel.WriteInt32(distance) &&
@@ -349,7 +349,7 @@ struct MoveParams : public OHOS::Parcelable {
             parcel.WriteInt32(static_cast<int32_t>(speedGear)) &&
             parcel.WriteInt32(static_cast<int32_t>(mode));
     }
- 
+
     static MoveParams *Unmarshalling(OHOS::Parcel &parcel)
     {
         auto obj = new MoveParams();
@@ -359,21 +359,21 @@ struct MoveParams : public OHOS::Parcelable {
             return nullptr;
         }
         obj->distance = distance;
- 
+
         float angle;
         if (!parcel.ReadFloat(angle)) {
             delete obj;
             return nullptr;
         }
         obj->angle = angle;
- 
+
         int32_t speedGear;
         if (!parcel.ReadInt32(speedGear)) {
             delete obj;
             return nullptr;
         }
         obj->speedGear = static_cast<SpeedGear>(speedGear);
-        
+
         int32_t mode;
         if (!parcel.ReadInt32(mode)) {
             delete obj;
@@ -382,7 +382,7 @@ struct MoveParams : public OHOS::Parcelable {
         obj->mode = static_cast<MarchingMode>(mode);
         return obj;
     }
- 
+
     std::string ToString() const
     {
         std::string str;
@@ -402,7 +402,7 @@ struct RotateToBaseParam : public OHOS::Parcelable {
     uint16_t rotateTime = 0;
     int16_t forwardSpeed = 0;
     float turningSpeed = 0;
- 
+
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
         return parcel.WriteUint16(taskId) &&
@@ -411,10 +411,10 @@ struct RotateToBaseParam : public OHOS::Parcelable {
             parcel.WriteInt16(forwardSpeed) &&
             parcel.WriteFloat(turningSpeed);
     }
- 
+
     RotateToBaseParam(uint16_t id, uint16_t dur, int16_t forwardSpeed, float turningSpeed)
         : taskId(id), rotateTime(dur), forwardSpeed(forwardSpeed), turningSpeed(turningSpeed) {}
- 
+
     std::string ToString() const
     {
         std::string str;
@@ -695,13 +695,13 @@ struct TrackingFrameParams {
     uint16_t targetId = 0;
     uint64_t timeStamp = 0;
     CameraType cameraType = CameraType::OTHER;
-    ConfidenceLevel confidence;
-    uint8_t objectType;
+    ConfidenceLevel confidence = ConfidenceLevel::LOST;
+    uint8_t objectType = 0;
     ROI roi;
-    float fovV;
-    float fovH;
-    bool isRecording;
-    uint32_t timeDelay;
+    float fovV = 0.0f;
+    float fovH = 0.0f;
+    bool isRecording = false;
+    uint32_t timeDelay = 0;
 
     std::string ToString() const
     {
@@ -785,7 +785,7 @@ struct SpeedParams : public OHOS::Parcelable {
     MarchingMode mode;
 
     SpeedParams(int16_t speed = 0, float angle = 0.0, MarchingMode mode = MarchingMode::TURN_THEN_MOVE)
-        :speed(speed), angle(angle), mode(mode) {}
+        : speed(speed), angle(angle), mode(mode) {}
 
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
@@ -810,7 +810,7 @@ struct SpeedParams : public OHOS::Parcelable {
             return nullptr;
         }
         obj->angle = angle;
-        
+
         int32_t mode;
         if (!parcel.ReadInt32(mode)) {
             delete obj;
@@ -978,8 +978,11 @@ struct AddressInfo : public OHOS::Parcelable {
 
 struct ConnectParam : public OHOS::Parcelable {
     std::string deviceName;
-    int32_t identifier = 0;
+    uint32_t identifier = 0;
     std::string custdata;
+
+    ConnectParam(std::string deviceName = "", uint32_t identifier = 0, std::string custdata = "")
+        : deviceName(deviceName), identifier(identifier), custdata(custdata) {}
 
     bool Marshalling(OHOS::Parcel &parcel) const override
     {
@@ -995,10 +998,12 @@ struct ConnectParam : public OHOS::Parcelable {
             delete obj;
             return nullptr;
         }
-        if (!parcel.ReadInt32(obj->identifier)) {
+        uint32_t identifier;
+        if (!parcel.ReadUint32(identifier)) {
             delete obj;
             return nullptr;
         }
+        obj->identifier = identifier;
         if (!parcel.ReadString(obj->custdata)) {
             delete obj;
             return nullptr;

@@ -71,7 +71,12 @@ void OnGattReadyFuzzTest(const uint8_t *data, size_t size)
     FuzzedDataProvider fdp(data, size);
     std::string macHash = fdp.ConsumeRandomLengthString();
     std::string mechName = fdp.ConsumeRandomLengthString();
+    std::string address = fdp.ConsumeRandomLengthString();
     mechInfo.mechName = mechName;
+    mechInfo.mac = address;
+    // Initialize gattClient_ to avoid nullptr when calling OnGattReady
+    BluetoothRemoteDevice device(address, 1);
+    bleSendManager.gattClient_ = std::make_shared<GattClient>(device);
     bleSendManager.OnGattReady(mechInfo);
 }
 

@@ -24,8 +24,25 @@
 #include "mc_motion_manager.h"
 #undef private
 
+#include "mc_send_adapter.h"
+#include "mc_command_base.h"
+
 namespace OHOS {
 namespace MechBodyController {
+
+// Mock TransportSendAdapter to avoid creating EventRunner threads in tests
+class MockTransportSendAdapter : public TransportSendAdapter {
+public:
+    MockTransportSendAdapter() : TransportSendAdapter(true), sendCommandCallCount(0) {}
+    int32_t SendCommand(const std::shared_ptr<CommandBase> &cmd, int32_t delayMs = 0) override
+    {
+        sendCommandCallCount++;
+        return ERR_OK;
+    }
+    int sendCommandCallCount;
+    void ResetCount() { sendCommandCallCount = 0; }
+};
+
 class MockIRemoteObject : public IRemoteObject {
 public:
     MockIRemoteObject() : IRemoteObject(u"mock_i_remote_object") {}

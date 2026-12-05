@@ -39,7 +39,7 @@ public:
     void SetCmdChannel(const sptr<JsMechManagerStub> &cmdChannel);
 
     void SetRotationAxesStatusCallback(const sptr<JsMechManagerStub> &rotationAxesStatusCallback);
-    
+
     void SetSubscribeCallback(const sptr<JsMechManagerStub> &stub, MechEventType mechEventType);
 
     int32_t SendAttachStateChangeListenOn(sptr<JsMechManagerStub> callback);
@@ -53,7 +53,7 @@ public:
     int32_t SendSubscribeCallbackStub(sptr<JsMechManagerStub> &callback, MechEventType mechEventType);
 
     int32_t SendBatteryLevelListenOn(sptr<JsMechManagerStub> callback, int32_t mechId);
-    
+
     void RemoveSubscribeCallback(MechEventType mechEventType);
 
     void OnAddSystemAbility(int32_t systemAbilityId, const std::string& deviceId) override;
@@ -132,7 +132,7 @@ public:
 
     int32_t MoveBySpeed(const int32_t &mechId, const std::string &cmdId,
         const SpeedParams &speedParams, uint16_t duration);
-        
+
     int32_t TurnBySpeed(const int32_t &mechId, const std::string &cmdId,
         const float &angleSpeed, uint16_t duration);
 
@@ -140,21 +140,28 @@ public:
 
     int32_t DoAction(const int32_t &mechId, const std::string &cmdId,
         ActionType actionType);
- 
+
     int32_t RegisterSubscribeChannel(sptr<JsMechManagerStub> &stub,
         MechEventType mechEventType);
 
     int32_t UnRegisterSubscribeChannel(MechEventType mechEventType);
 
     int32_t RegisterBatteryChannel(sptr<JsMechManagerStub> &stub, int32_t mechId);
- 
+
     int32_t UnRegisterBatteryChannel();
 
-    int32_t GetDeviceAdsorbState(int32_t mechId, AttachmentState &state);
     int32_t ConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
         const ConnectParam &connectParam);
 
+    int32_t StartConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
+        const ConnectParam &connectParam, const sptr<JsMechManagerStub> &cmdChannelStub);
+
+    int32_t SendConnectDevice(const std::string &cmdId, const AddressInfo &addrInfo,
+        const ConnectParam &connectParam);
+
     int32_t DisconnectDevice(const std::string &cmdId, int32_t mechId);
+
+    int32_t GetDeviceAdsorbState(int32_t mechId, AttachmentState &state);
 private:
     sptr <IRemoteObject> GetDmsProxy();
 
@@ -184,6 +191,25 @@ private:
     Operation operation;
     std::string mac;
     std::string param;
+};
+
+class MechBodyConnectDeviceLoadCallback : public SystemAbilityLoadCallbackStub {
+public:
+
+    MechBodyConnectDeviceLoadCallback(const std::weak_ptr<MechClient> &client,
+        const std::string &cmdId, const AddressInfo &addrInfo, const ConnectParam &connectParam,
+        const sptr<JsMechManagerStub> &cmdChannelStub);
+
+    void OnLoadSystemAbilitySuccess(int32_t systemAbilityId, const sptr <IRemoteObject> &remoteObject) override;
+
+    void OnLoadSystemAbilityFail(int32_t systemAbilityId) override;
+
+private:
+    std::weak_ptr<MechClient> client;
+    std::string cmdId;
+    AddressInfo addrInfo;
+    ConnectParam connectParam;
+    sptr<JsMechManagerStub> cmdChannelStub_;
 };
 
 } // namespace MechManager

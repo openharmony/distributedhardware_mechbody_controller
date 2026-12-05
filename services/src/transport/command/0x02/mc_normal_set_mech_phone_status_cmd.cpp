@@ -12,17 +12,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #include "mc_normal_set_mech_phone_status_cmd.h"
- 
+
 #include "mechbody_controller_log.h"
- 
+
 namespace OHOS {
 namespace MechBodyController {
 namespace {
     const std::string TAG = "NormalSetMechPhoneStatusCmd";
 }
- 
+
 NormalSetMechPhoneStatusCmd::NormalSetMechPhoneStatusCmd(const ScreenInfoParams& screenInfo)
     : screenInfo_(screenInfo)
 {
@@ -34,7 +34,7 @@ NormalSetMechPhoneStatusCmd::NormalSetMechPhoneStatusCmd(const ScreenInfoParams&
     timeoutMs_ = MECHBODY_MSG_TIMEOUT;
     retryTimes_ = CMD_PRIORITY_HIGH;
 }
- 
+
 std::shared_ptr<MechDataBuffer> NormalSetMechPhoneStatusCmd::Marshal() const
 {
     HILOGI("start.");
@@ -43,37 +43,37 @@ std::shared_ptr<MechDataBuffer> NormalSetMechPhoneStatusCmd::Marshal() const
         HILOGE("Failed to allocate memory for Marshal buffer");
         return nullptr;
     }
- 
+
     CHECK_ERR_RETURN_VALUE(buffer->AppendUint8(cmdSet_), nullptr, "append cmdSet_");
     CHECK_ERR_RETURN_VALUE(buffer->AppendUint8(cmdId_), nullptr, "append cmdId_");
 
     uint8_t screenInfoByte = 0;
     screenInfoByte |= screenInfo_.isPortrait << BIT_0;
     CHECK_ERR_RETURN_VALUE(buffer->AppendUint8(screenInfoByte), nullptr, "append controlByte");
- 
+
     HILOGI("end.");
     return buffer;
 }
- 
+
 void NormalSetMechPhoneStatusCmd::TriggerResponse(std::shared_ptr<MechDataBuffer> data)
 {
     if (data == nullptr || data->Size() < RSP_SIZE + BIT_OFFSET_2) {
         HILOGE("Invalid input data for response");
         return;
     }
- 
+
     if (data->ReadUint8(BIT_OFFSET_2, result_) != ERR_OK) {
         HILOGE("read result failed");
         return;
     }
     HILOGI("response code: %{public}u", result_);
- 
+
     if (responseCb_) {
         HILOGI("trigger response callback.");
         responseCb_();
     }
 }
- 
+
 uint8_t NormalSetMechPhoneStatusCmd::GetResult() const
 {
     return result_;

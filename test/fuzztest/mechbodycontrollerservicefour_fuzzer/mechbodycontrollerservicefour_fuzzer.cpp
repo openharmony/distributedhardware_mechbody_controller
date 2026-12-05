@@ -21,6 +21,7 @@
 #include <fuzzer/FuzzedDataProvider.h>
 #include <string>
 
+// NOLINTNEXTLINE
 #define private public
 #define protected public
 #include "mechbody_controller_service.h"
@@ -35,6 +36,9 @@
 
 namespace OHOS {
 using namespace OHOS::MechBodyController;
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_10 = 10;
+
 bool Security::AccessToken::TokenIdKit::IsSystemAppByFullTokenID(uint64_t tokenId)
 {
     return true;
@@ -149,7 +153,7 @@ void UnSubscribeCallbackFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % 10;
+    uint32_t enumIdx = fdp.ConsumeIntegral<uint32_t>() % FUZZ_VAL_10;
     MechEventType mechEventType = static_cast<MechEventType>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();

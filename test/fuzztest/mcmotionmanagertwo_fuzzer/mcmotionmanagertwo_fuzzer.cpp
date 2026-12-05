@@ -95,7 +95,7 @@ void FuzzMechExecutionResultNotifyWithCompleted(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechControlResultCmd>();
     auto data = std::make_shared<MechDataBuffer>(3);
     if (data != nullptr) {
@@ -114,7 +114,7 @@ void FuzzMechWheelZoomNotify(FuzzedDataProvider &provider)
     std::shared_ptr<RegisterMechWheelDataCmd> cmdNull = nullptr;
     listener->MechWheelZoomNotify(cmdNull);
     auto cmd = std::make_shared<RegisterMechWheelDataCmd>();
-    auto data = std::make_shared<MechDataBuffer>(5);
+    auto data = std::make_shared<MechDataBuffer>(7);
     if (data != nullptr) {
         int32_t degree = provider.ConsumeIntegral<int32_t>();
         int16_t speed = provider.ConsumeIntegral<int16_t>();
@@ -131,9 +131,9 @@ void FuzzMechWheelZoomNotifyWithZeroDegree(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechWheelDataCmd>();
-    auto data = std::make_shared<MechDataBuffer>(5);
+    auto data = std::make_shared<MechDataBuffer>(7);
     if (data != nullptr) {
         data->AppendUint32(provider.ConsumeIntegral<uint32_t>());
         data->AppendInt16(provider.ConsumeIntegral<int16_t>());
@@ -164,7 +164,7 @@ void FuzzMechTrackingStatusNotifyWithEnabled(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     auto listener = std::make_shared<MechEventListenerImpl>(g_motionManager);
-    
+
     auto cmd = std::make_shared<RegisterMechTrackingEnableCmd>();
     auto data = std::make_shared<MechDataBuffer>(2);
     if (data != nullptr) {

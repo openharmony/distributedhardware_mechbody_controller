@@ -26,6 +26,7 @@
 #include "mechbody_controller_utils.h"
 #include "hisysevent_utils.h"
 #include "notification_utils.h"
+#include "parameters.h"
 
 namespace OHOS {
 namespace MechBodyController {
@@ -56,7 +57,7 @@ namespace {
     constexpr int32_t DEGREE_CONSTANT_90 = 90;
     constexpr int32_t DEGREE_CONSTANT_180 = 180;
     constexpr int32_t DEGREE_CONSTANT_360 = 360;
-    
+
     constexpr int32_t TRACKING_STATE_TIME = 500;    // ms
 
     constexpr float TRACKING_LOST_CHECK = 0.0001f;
@@ -81,6 +82,7 @@ namespace {
         static_cast<int32_t>(CameraStandard::SceneMode::CAPTURE),   // 1
         static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
         static_cast<int32_t>(CameraStandard::SceneMode::PORTRAIT),  // 3
+        static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
     };
 
     const std::string SEND_CAMERA_INFO_TASK_NAME = "sendCameraInfoTaskName";
@@ -90,6 +92,7 @@ namespace {
     constexpr float OHOS_CAMERA_VIDEO_STABILIZATION_AUTO_CUT = 0.8f;
     static const std::set<int32_t> VIDEO_STABILIZATION_WHITELIST = {
         static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
+        static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
     };
 
     static constexpr const char* SEARCH_TARGET_TASK_NAME = "searchTargetTaskName";
@@ -138,11 +141,15 @@ void McCameraTrackingController::Init()
 {
     HILOGI("start");
     std::lock_guard<std::mutex> lock(cameraTrackingControllerInitMutex_);
+    if (autoCenterThread_ != nullptr && autoCenterThread_->joinable()) {
+        HILOGW("Init: autoCenterThread_ still joinable, join first to avoid terminate.");
+        startAutoCenterChecker_.store(false);
+        autoCenterThread_->join();
+        autoCenterThread_ = nullptr;
+    }
     SubscribeEventUtils::GetInstance().Init();
-    SubscribeEventUtils::GetInstance().AddEventService(&MechBodyEventBaseService::GetInstance());
     RegisterTrackingListener();
     RegisterSensorListener();
-    UpdateScreenInfo(sensorRotation_);
     #ifdef MECHBODY_CONTROLLER_EXTENDED
         if (!MechbodyAdapterUtils::IsSupportBackground()) {
             HILOGI("Do not support background tracking event!");
@@ -150,7 +157,7 @@ void McCameraTrackingController::Init()
         }
         int8_t deviceType = -1;
         {
-            std::lock_guard<std::mutex> mgrlock(MechBodyControllerService::GetInstance().motionManagersMutex);
+            std::lock_guard<std::mutex> mgrLock(MechBodyControllerService::GetInstance().motionManagersMutex);
             for (const auto &item : MechBodyControllerService::GetInstance().motionManagers_) {
                 int32_t mechId = item.first;
                 auto motionManager = item.second;
@@ -162,7 +169,7 @@ void McCameraTrackingController::Init()
                 deviceType = motionManager->GetDeviceType();
             }
         }
-        HILOGE("MotionManager deviceType: %{public}d", deviceType);
+        HILOGI("MotionManager deviceType: %{public}d", deviceType);
         MechbodyAdapterUtils::RegisterBackgroundTracking(
             [this](TrackingFrameParams trackingFrameParams) mutable {
                 HandleTrackingFrame(std::move(trackingFrameParams));
@@ -180,7 +187,11 @@ void McCameraTrackingController::HandleTrackingFrame(TrackingFrameParams trackin
     TargetRoiOffset(params, sensorRotation_);
     params->objectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_OTHER);
     if (currentCameraInfo_ == nullptr) {
-        HILOGW("currentCameraInfo_ is nullptr in HandleTrackingFrame");
+        HILOGW("currentCameraInfo_ is nullptr in HandleTrackingFrame.");
+        return;
+    }
+    if (isCameraDisabled_.load()) {
+        HILOGW("camera is disabled, skip tracking frame");
         return;
     }
 
@@ -207,14 +218,15 @@ void McCameraTrackingController::DispatchTrackingFrameToManagers(
     std::shared_ptr<TrackingFrameParams> &params)
 {
     CameraInfoParams camInfo{currentCameraInfo_->fovHBasic, currentCameraInfo_->fovVBasic,
-        currentCameraInfo_->zoomFactor, currentCameraInfo_->isRecording, CameraType::FRONT};
+        currentCameraInfo_->zoomFactor, currentCameraInfo_->isRecording.load(std::memory_order_relaxed),
+        CameraType::FRONT};
     ScreenInfoParams screenInfo{.isPortrait = IsVertical(sensorRotation_)};
     std::map<int32_t, std::shared_ptr<MotionManager>> mgrMap;
     {
         std::lock_guard<std::mutex> lock(MechBodyControllerService::GetInstance().motionManagersMutex);
         mgrMap = MechBodyControllerService::GetInstance().motionManagers_;
     }
- 
+
     for (const auto& item : mgrMap) {
         int32_t mechId = item.first;
         auto motionManager = item.second;
@@ -316,6 +328,7 @@ void McCameraTrackingController::UnInit()
     }
     horizontal_ = 0.0f;
     vertical_ = 0.0f;
+    sensorRotation_ = MobileRotation::INVALID;
     HILOGI("end");
 }
 
@@ -324,6 +337,16 @@ void McCameraTrackingController::UserIdChangeCallback()
     HILOGI("start");
     UnRegisterTrackingListener();
     RegisterTrackingListener();
+    HILOGI("end");
+}
+
+void McCameraTrackingController::HandleCameraDisabledChangeCallback(bool isCameraDisabled)
+{
+    HILOGI("start, isCameraDisabled=%{public}d", isCameraDisabled);
+    isCameraDisabled_.store(isCameraDisabled);
+    if (isCameraDisabled) {
+        NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+    }
     HILOGI("end");
 }
 
@@ -363,18 +386,18 @@ void McCameraTrackingController::UpdateCurrentCameraInfoByCaptureSessionInfo(
         vertical_ = 0.0f;
         targetVertical_ = 0.0f;
         targetHorizontal_ = 0.0f;
-    } else {
-        RefreshAutoCenterTimer();
     }
     currentCameraInfo_->sessionMode = captureSessionInfo.sessionMode;
     currentCameraInfo_->isRecording.store(
-        captureSessionInfo.sessionMode == static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),
+        captureSessionInfo.sessionMode == static_cast<int32_t>(CameraStandard::SceneMode::VIDEO) ||
+        captureSessionInfo.sessionMode == static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),
         std::memory_order_relaxed);
     currentCameraInfo_->cameraType =
         captureSessionInfo.position == REAR_MOUNTED_LENS ? CameraType::BACK : CameraType::FRONT;
     currentCameraInfo_->zoomFactor = captureSessionInfo.zoomInfo.zoomValue;
     currentCameraInfo_->equivalentFocus = captureSessionInfo.zoomInfo.equivalentFocus;
     currentCameraInfo_->videoStabilizationMode = captureSessionInfo.zoomInfo.videoStabilizationMode;
+    currentCameraInfo_->isCameraOn.store(captureSessionInfo.sessionStatus, std::memory_order_relaxed);
     cameraMode_.store(static_cast<uint8_t>(currentCameraInfo_->sessionMode), std::memory_order_relaxed);
 }
 
@@ -423,7 +446,7 @@ int32_t McCameraTrackingController::OnCaptureSessionConfiged(
                 HILOGI("The application settings trackingEnable is not empty.");
                 isTrackingEnabledFlag = appSettings[currentTokenId]->isTrackingEnabled;
             } else {
-            isTrackingEnabledFlag = true;
+                isTrackingEnabledFlag = true;
             }
         }
         SetTrackingEnabled(currentTokenId, isTrackingEnabledFlag);
@@ -544,6 +567,8 @@ int32_t McCameraTrackingController::OnSessionStatusChange(int32_t sessionid, boo
 #ifdef MECHBODY_CONTROLLER_EXTENDED
         MechbodyAdapterUtils::ResetTrackingCore();
 #endif
+    } else {
+        RefreshAutoCenterTimer();
     }
     UpdateActionControl();
     HILOGI("end");
@@ -552,7 +577,7 @@ int32_t McCameraTrackingController::OnSessionStatusChange(int32_t sessionid, boo
 
 bool McCameraTrackingController::IsCurrentFocus()
 {
-    HILOGI("Current focus is : %{public}d.", currentCameraInfo_->focusMode);
+    HILOGD("Current focus is : %{public}d.", currentCameraInfo_->focusMode);
     return FOCUS_MODE_WHITELIST.find(currentCameraInfo_->focusMode) == FOCUS_MODE_WHITELIST.end();
 }
 
@@ -562,13 +587,14 @@ int32_t McCameraTrackingController::UpdateMotionManagers()
     if (eventHandler_ != nullptr) {
         eventHandler_->RemoveTask(SEND_CAMERA_INFO_TASK_NAME);
         eventHandler_->PostTask([]() {
-                McCameraTrackingController::GetInstance().UpdateMotionManagers();
+            McCameraTrackingController::GetInstance().UpdateMotionManagers();
             }, SEND_CAMERA_INFO_TASK_NAME, SEND_CAMERA_INFO_TASK_DELAY);
     }
     if (currentCameraInfo_ == nullptr) {
         HILOGE("currentCameraInfo_ is nullptr.");
         return ERR_INVALID_VALUE;
     }
+    HILOGI("current camera info: %{public}s.", currentCameraInfo_->ToString().c_str());
     CameraInfoParams cameraInfoParams;
     cameraInfoParams.fovH = currentCameraInfo_->fovHBasic;
     cameraInfoParams.fovV = currentCameraInfo_->fovVBasic;
@@ -607,26 +633,18 @@ void McCameraTrackingController::MechkitForecastDfxCurTime(int32_t ignoredFrameN
             std::chrono::system_clock::now()).time_since_epoch().count());
         HILOGI("MechkitForecastDfxCurTime isTracking: %{public}lu", trackingTimeCur_);
     }
- 
+
 #endif
 }
- 
+
 uint64_t McCameraTrackingController::GetPredictDfxCurTime()
 {
     return trackingTimeCur_;
 }
 
-void PrintOnFocusTrackingLog(CameraStandard::FocusTrackingMetaInfo &info)
+void McCameraTrackingController::LogDetectedObjects(CameraStandard::FocusTrackingMetaInfo &info)
 {
     std::ostringstream oss;
-    oss << "Tracking mode:" << info.GetTrackingMode() <<
-        "; Tracking region: [x: " << info.GetTrackingRegion().topLeftX <<
-        ", y: " << info.GetTrackingRegion().topLeftY <<
-        ", width:" << info.GetTrackingRegion().width <<
-        " ,height: " << info.GetTrackingRegion().height <<
-        "];  Tracking object ID:" << info.GetTrackingObjectId();
-    oss << "====";
-
     for (const auto& obj : info.GetDetectedObjects()) {
         oss << "Detected object ID: " << obj->GetObjectId() << ", Type: " << static_cast<int>(obj->GetType())
             << ", BBox: [" << obj->GetBoundingBox().topLeftX << ", " << obj->GetBoundingBox().topLeftY << ", "
@@ -638,7 +656,13 @@ void PrintOnFocusTrackingLog(CameraStandard::FocusTrackingMetaInfo &info)
 
 int32_t McCameraTrackingController::OnFocusTracking(CameraStandard::FocusTrackingMetaInfo &info)
 {
-    PrintOnFocusTrackingLog(info);
+    HILOGI("Tracking mode: %{public}d; Tracking region: [x: %{public}f, y: %{public}f, width: %{public}f,"
+           " height: %{public}f];  Tracking object ID: %{public}d",
+           info.GetTrackingMode(), info.GetTrackingRegion().topLeftX, info.GetTrackingRegion().topLeftY,
+           info.GetTrackingRegion().width, info.GetTrackingRegion().height, info.GetTrackingObjectId());
+
+    LogDetectedObjects(info);
+
     std::shared_ptr<TrackingFrameParams> trackingParams = BuildTrackingParams(info);
     if (!trackingParams) {
         HILOGE("Failed to build tracking params");
@@ -650,7 +674,7 @@ int32_t McCameraTrackingController::OnFocusTracking(CameraStandard::FocusTrackin
     int32_t objectId = info.GetTrackingObjectId();
     if (trackingParams->roi.x > 0 || trackingParams->roi.y > 0) {
         g_predictionIgnoredFrame = 0;
-        HILOGI("DoPrediction now with invalid data.");
+        HILOGD("DoPrediction now with invalid data.");
         return DoPrediction(trackingParams, objectId);
     } else {
         if (eventHandler_ != nullptr) {
@@ -687,10 +711,10 @@ int32_t McCameraTrackingController::DoPrediction(std::shared_ptr<TrackingFramePa
         [this, trackingParams, objectId](float resultX, float resultY) mutable {
             trackingParams->roi.x = resultX;
             trackingParams->roi.y = resultY;
-            HILOGI("tracking param after: %{public}s", trackingParams->ToString().c_str());
+            HILOGD("tracking param after: %{public}s", trackingParams->ToString().c_str());
             if (trackingParams->roi.width > TRACKING_LOST_CHECK || trackingParams->roi.height > TRACKING_LOST_CHECK) {
                 AdjustOffset(trackingParams, this->currentCameraInfo_->cameraType);
-                HILOGI("tracking param offset: %{public}s", trackingParams->ToString().c_str());
+                HILOGD("tracking param offset: %{public}s", trackingParams->ToString().c_str());
             }
             UpdateMotionsWithTrackingData(trackingParams, objectId);
         });
@@ -705,7 +729,7 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
 {
     CameraStandard::Rect trackingRegion = info.GetTrackingRegion();
     uint64_t currentTime = static_cast<uint64_t>(std::chrono::time_point_cast<std::chrono::milliseconds>(
-             std::chrono::system_clock::now()).time_since_epoch().count());
+        std::chrono::system_clock::now()).time_since_epoch().count());
     std::shared_ptr<TrackingFrameParams> trackingFrameParams = std::make_shared<TrackingFrameParams>();
     trackingFrameParams->confidence = ConfidenceLevel::HIGH;
     trackingFrameParams->targetId = info.GetTrackingObjectId();
@@ -719,7 +743,6 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects = info.GetDetectedObjects();
     if (GetTrackingTarget(trackingRegion, detectedObjects, info.GetTrackingObjectId(), targetObject) ==
         ERR_OK && targetObject != nullptr) {
-        trackingFrameParams->timeStamp = static_cast<uint64_t>(targetObject->GetTimestamp());
         trackingFrameParams->targetId = targetObject->GetObjectId();
         CameraStandard::MetadataObjectType objectType = targetObject->GetType();
         ConvertObjectType(objectType, trackingFrameParams->objectType);
@@ -730,20 +753,8 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
     HILOGI("trackingFrameParams param: %{public}s", trackingFrameParams->ToString().c_str());
     uint64_t lastTrackingTargetNum = currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed);
     currentCameraInfo_->trackingTargetNum.store(detectedObjects.size(), std::memory_order_relaxed);
-    if (currentCameraInfo_->searchingTarget.load(std::memory_order_relaxed) &&
-        currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) {
-        HILOGE("Stop searching, camera info: %{public}s", currentCameraInfo_->ToString().c_str());
-        SearchTargetRotateFinish(SEARCH_TARGET_TASK_NAME);
-        eventHandler_->PostTask([this]() {
-                SearchTargetStop();
-            }, SEARCH_TARGET_TASK_NAME);
-    }
-    auto lastFrame = std::atomic_load(&lastTrackingFrame_);
-    if ((lastTrackingTargetNum == 0 && currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) ||
-        (currentTime - lastFrame->timeStamp >= TRACKING_PARAM_LOST_DELAY &&
-         currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0)) {
-        UpdateActionControl();
-    }
+    HandleSearchTargetStop();
+    HandleTrackingTargetDetected(lastTrackingTargetNum, currentTime);
     if (CinematicVideoModeTrackingTargetFilter(info, trackingFrameParams) != ERR_OK) {
         HILOGE("CinematicVideoMode check failed, ignore frame");
         return nullptr;
@@ -752,6 +763,30 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
     std::atomic_store(&lastTrackingFrame_, trackingFrameParams);
     lastTrackingRect_ = trackingRect_;
     return trackingFrameParams;
+}
+
+void McCameraTrackingController::HandleSearchTargetStop()
+{
+    if (currentCameraInfo_->searchingTarget.load(std::memory_order_relaxed) &&
+        currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) {
+        HILOGE("Stop searching, camera info: %{public}s", currentCameraInfo_->ToString().c_str());
+        SearchTargetRotateFinish(SEARCH_TARGET_TASK_NAME);
+        eventHandler_->PostTask([this]() {
+            SearchTargetStop();
+            }, SEARCH_TARGET_TASK_NAME);
+    }
+}
+
+void McCameraTrackingController::HandleTrackingTargetDetected(uint64_t lastTrackingTargetNum, uint64_t currentTime)
+{
+    auto lastFrame = std::atomic_load(&lastTrackingFrame_);
+    if ((lastTrackingTargetNum == 0 && currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0) ||
+        (lastFrame != nullptr && lastFrame->timeStamp <= currentTime &&
+         currentTime - lastFrame->timeStamp >= TRACKING_PARAM_LOST_DELAY &&
+         currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0)) {
+        HILOGE("Tracking target detected, joystick disabled.");
+        UpdateActionControl();
+    }
 }
 
 int32_t McCameraTrackingController::CinematicVideoModeTrackingTargetFilter(
@@ -810,7 +845,7 @@ int32_t McCameraTrackingController::CinematicVideoModeTrackingTargetFilter(
 void McCameraTrackingController::UpdateROI(std::shared_ptr<TrackingFrameParams> &trackingFrameParams,
     CameraStandard::Rect &rect)
 {
-    HILOGI("rect info, topx: %{public}f; topy: %{public}f;width: %{public}f; height: %{public}f", rect.topLeftX,
+    HILOGD("rect info, topx: %{public}f; topy: %{public}f;width: %{public}f; height: %{public}f", rect.topLeftX,
         rect.topLeftY, rect.width, rect.height);
     if (trackingFrameParams == nullptr) {
         HILOGW("trackingFrameParams is nullptr.");
@@ -824,14 +859,14 @@ void McCameraTrackingController::UpdateROI(std::shared_ptr<TrackingFrameParams> 
     trackingFrameParams->roi.width = rect.width - rect.topLeftX;
     trackingFrameParams->roi.height = rect.height - rect.topLeftY;
     if (trackingFrameParams->roi.width < 0 || trackingFrameParams->roi.height < 0) {
-        HILOGW("Invalid roi size, width: %{public}f, height: %{public}f",
+        HILOGE("Invalid roi size, width: %{public}f, height: %{public}f",
             trackingFrameParams->roi.width, trackingFrameParams->roi.height);
         trackingFrameParams->roi = {0.0f, 0.0f, 0.0f, 0.0f};
         return;
     }
 
     AdjustROI(trackingFrameParams->roi, rect, currentCameraInfo_->cameraType, sensorRotation_);
-    HILOGI("roi info, roi.x: %{public}f; roi.y: %{public}f", trackingFrameParams->roi.x, trackingFrameParams->roi.y);
+    HILOGD("roi info, roi.x: %{public}f; roi.y: %{public}f", trackingFrameParams->roi.x, trackingFrameParams->roi.y);
 }
 
 int32_t McCameraTrackingController::UpdateMotionsWithTrackingData(
@@ -842,12 +877,12 @@ int32_t McCameraTrackingController::UpdateMotionsWithTrackingData(
         return ERR_OK;
     }
     if (currentCameraInfo_ == nullptr) {
-        HILOGW("currentCameraInfo_ is nullptr.");
+        HILOGE("currentCameraInfo_ is nullptr.");
         return CAMERA_INFO_IS_EMPTY;
     }
     bool isEnableTrackingMode =
             SESSION_MODE_WHITELIST.find(currentCameraInfo_->sessionMode) != SESSION_MODE_WHITELIST.end();
-    if (!currentCameraInfo_->currentTrackingEnable.load(std::memory_order_relaxed) || IsCurrentFocus() ||
+    if (!currentCameraInfo_->currentTrackingEnable.load(std::memory_order_acquire) || IsCurrentFocus() ||
         !isEnableTrackingMode) {
         HILOGW("current tracking is not enabled");
         return ERR_OK;
@@ -876,7 +911,7 @@ int32_t McCameraTrackingController::UpdateMotionsWithTrackingData(
         }
         int32_t setResult = motionManager->SetMechCameraTrackingFrame(
             BuildDeviceTrackingParams(motionManager, params));
-        HILOGI("Set tracking info for mech id: %{public}d; result: %{public}s; code: %{public}d",
+        HILOGD("Set tracking info for mech id: %{public}d; result: %{public}s; code: %{public}d",
                mechId, setResult == ERR_OK ? "success" : "failed", setResult);
     }
     return ERR_OK;
@@ -894,7 +929,7 @@ int32_t McCameraTrackingController::SetTrackingEnabled(const uint32_t &tokenId, 
     if (isEnabled) {
         RefreshAutoCenterTimer();
     }
-    currentCameraInfo_->currentTrackingEnable.store(isEnabled, std::memory_order_relaxed);
+    currentCameraInfo_->currentTrackingEnable.store(isEnabled, std::memory_order_release);
     if (!isEnabled) {
         isAutoCentering_.store(false);
         std::lock_guard<std::mutex> lock(MechBodyControllerService::GetInstance().motionManagersMutex);
@@ -947,18 +982,26 @@ int32_t McCameraTrackingController::UnRegisterTrackingEventCallback(const uint32
     return ERR_OK;
 }
 
+void McCameraTrackingController::UpdateTrackingEventState(const TrackingEvent &event)
+{
+    if (event == TrackingEvent::CAMERA_TRACKING_USER_ENABLED) {
+        NotificationUtils::isTrackingEnabled_ = true;
+        bool retSet = OHOS::system::SetParameter(PARAM_TRACKING_ENABLED, "1");
+        HILOGI("set tacking enabled flag ret: %{public}d", retSet);
+        isAutoCentering_.store(false);
+    } else if (event == TrackingEvent::CAMERA_TRACKING_USER_DISABLED) {
+        NotificationUtils::isTrackingEnabled_ = false;
+        bool retSet = OHOS::system::SetParameter(PARAM_TRACKING_ENABLED, "0");
+        HILOGI("set tacking enabled flag ret: %{public}d", retSet);
+    }
+    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+}
+
 int32_t McCameraTrackingController::OnTrackingEvent(const int32_t &mechId, const TrackingEvent &event)
 {
     HILOGI("start notify tracking event, mechId: %{public}d; event: %{public}d", mechId,
            static_cast<int32_t>(event));
-    if (event == TrackingEvent::CAMERA_TRACKING_USER_ENABLED) {
-        NotificationUtils::isTrackingEnabled_ = true;
-        isAutoCentering_.store(false);
-    } else if (event == TrackingEvent::CAMERA_TRACKING_USER_DISABLED) {
-        NotificationUtils::isTrackingEnabled_ = false;
-    }
-    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
-
+    UpdateTrackingEventState(event);
     std::map<uint32_t, bool> appTrackingEnabledSnapshot;
     {
         std::lock_guard<std::mutex> appLock(appSettingsMutex_);
@@ -1002,7 +1045,7 @@ bool McCameraTrackingController::IsCurrentTrackingEnabled()
     {
         std::lock_guard<std::mutex> lock(MechBodyControllerService::GetInstance().motionManagersMutex);
         if (MechBodyControllerService::GetInstance().motionManagers_.empty()) {
-            return currentCameraInfo_->currentTrackingEnable.load(std::memory_order_relaxed);
+            return currentCameraInfo_->currentTrackingEnable.load(std::memory_order_acquire);
         }
         for (auto it : MechBodyControllerService::GetInstance().motionManagers_) {
             int32_t mechId = it.first;
@@ -1017,7 +1060,7 @@ bool McCameraTrackingController::IsCurrentTrackingEnabled()
             deviceIsEnable |= isEnabledTmp;
         }
     }
-    return currentCameraInfo_->currentTrackingEnable.load(std::memory_order_relaxed) && deviceIsEnable;
+    return currentCameraInfo_->currentTrackingEnable.load(std::memory_order_acquire) && deviceIsEnable;
 }
 
 int32_t McCameraTrackingController::UpdateActionControl()
@@ -1044,7 +1087,8 @@ int32_t McCameraTrackingController::UpdateActionControl()
     if (lastFrame != nullptr) {
         lastTrackingTimeStamp = lastFrame->timeStamp;
     }
-    if (currentCameraInfo_ != nullptr && currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0 &&
+    if (currentCameraInfo_ != nullptr &&
+        currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0 &&
         lastFrame != nullptr && lastTrackingTimeStamp <= currentTime &&
         currentTime - lastTrackingTimeStamp < TRACKING_PARAM_LOST_DELAY &&
         IsCurrentTrackingEnabled()) {
@@ -1122,7 +1166,7 @@ int32_t McCameraTrackingController::SetTrackingLayout(CameraTrackingLayout &came
     }
     if (hasSuccess) {
         if (currentCameraInfo_ == nullptr) {
-            HILOGW("currentCameraInfo_ is nullptr.");
+            HILOGE("currentCameraInfo_ is nullptr.");
             return CAMERA_INFO_IS_EMPTY;
         }
         currentCameraInfo_->currentCameraTrackingLayout = cameraTrackingLayout;
@@ -1135,7 +1179,7 @@ int32_t McCameraTrackingController::SetTrackingLayout(const uint32_t &tokenId,
 {
     HILOGI("tokenId: %{public}s;", GetAnonymUint32(tokenId).c_str());
     if (currentCameraInfo_ == nullptr) {
-        HILOGW("currentCameraInfo_ is nullptr.");
+        HILOGE("currentCameraInfo_ is nullptr.");
         return CAMERA_INFO_IS_EMPTY;
     }
     currentCameraInfo_->currentCameraTrackingLayout = cameraTrackingLayout;
@@ -1154,7 +1198,7 @@ int32_t McCameraTrackingController::GetTrackingLayout(CameraTrackingLayout &came
     cameraTrackingLayout = horizontal_ + MIDDLE_VALUE_HORIZONTAL > MIDDLE_MAX ? CameraTrackingLayout::RIGHT
         : (horizontal_ + MIDDLE_VALUE_HORIZONTAL < MIDDLE_MIN ? CameraTrackingLayout::LEFT
         : CameraTrackingLayout::MIDDLE);
-    
+
     currentCameraInfo_->currentCameraTrackingLayout = cameraTrackingLayout;
     return ERR_OK;
 }
@@ -1196,7 +1240,7 @@ int32_t McCameraTrackingController::SearchTarget(std::string &napiCmdId, uint32_
             tokenId, napiCmdId, currentTrackingTargetNum);
         return ERR_OK;
     }
-    currentCameraInfo_->currentTrackingEnable.store(false, std::memory_order_relaxed);
+    currentCameraInfo_->currentTrackingEnable.store(false, std::memory_order_release);
     RotateDegreeLimit limit;
     if (motionManager->GetRotationLimit(limit) != ERR_OK) {
         HILOGE("SEARCH_TARGET get device limited info failed.");
@@ -1222,7 +1266,7 @@ void McCameraTrackingController::RunSearchTarget(std::string &napiCmdId, uint32_
     float toRight = std::min(std::abs(limit.posMax.yaw - (currentPosition->yaw + PI + PI)),
         std::abs(limit.posMax.yaw - currentPosition->yaw));
     bool startFromNeg = (searchParams->direction == SearchDirection::DEFAULT && toLeft < toRight) ||
-        searchParams->direction == SearchDirection::RIGHTWARD;
+                        searchParams->direction == SearchDirection::RIGHTWARD;
     HILOGI("SEARCH_TARGET current position: %{public}s; limit: %{public}s; start search from: %{public}s",
         currentPosition->ToString().c_str(), limit.ToString().c_str(), startFromNeg ? "NEG" : "POS");
     if (limit.negMax.yaw > ROTATE_LIMITED_MIN || limit.posMax.yaw < ROTATE_LIMITED_MAX) {
@@ -1293,12 +1337,13 @@ std::shared_ptr<CameraInfo> McCameraTrackingController::GetCurrentCameraInfo() c
 
 bool McCameraTrackingController::IsVertical(MobileRotation sensorRotation)
 {
-    return sensorRotation_ == MobileRotation::UP || sensorRotation_ == MobileRotation::DOWN;
+    return sensorRotation == MobileRotation::UP || sensorRotation == MobileRotation::DOWN;
 }
 
 void McCameraTrackingController::SensorCallback(SensorEvent* event)
 {
     if (event == nullptr) {
+        HILOGE("event is nullptr;");
         return;
     }
     if (event->sensorTypeId != SENSOR_TYPE_ID_GRAVITY) {
@@ -1339,6 +1384,7 @@ MobileRotation McCameraTrackingController::CalculateSensorRotation(GravityData* 
     float z = gravityData->z;
 
     if ((x * x + y * y) * VALID_INCLINATION_ANGLE_THRESHOLD_COEFFICIENT < z * z) {
+        HILOGI("Calculate SensorRotation is INVALID!");
         return MobileRotation::INVALID;
     }
 
@@ -1360,13 +1406,18 @@ MobileRotation McCameraTrackingController::CalculateSensorRotation(GravityData* 
     }
 }
 
-void McCameraTrackingController::UpdateScreenInfo(MobileRotation sensorRotation)
+int32_t McCameraTrackingController::UpdateScreenInfo(MobileRotation sensorRotation)
 {
     ScreenInfoParams screenInfoParam;
     screenInfoParam.isPortrait = IsVertical(sensorRotation);
     HILOGI("screenInfoParam isPortrait: %{public}d.", screenInfoParam.isPortrait);
     std::lock_guard<std::mutex> lock(MechBodyControllerService::GetInstance().motionManagersMutex);
     const auto& motionManagers = MechBodyControllerService::GetInstance().motionManagers_;
+    if (motionManagers.empty()) {
+        HILOGW("No motion managers available");
+        return NO_DEVICE_CONNECTED;
+    }
+    bool hasSuccess = false;
     for (const auto &item : motionManagers) {
         int32_t mechId = item.first;
         std::shared_ptr<MotionManager> motionManager = item.second;
@@ -1376,7 +1427,9 @@ void McCameraTrackingController::UpdateScreenInfo(MobileRotation sensorRotation)
         }
         int32_t screenInfoResult = motionManager->SetMechScreenInfo(screenInfoParam);
         HILOGI("mech id: %{public}d screenInfoResult: %{public}d", mechId, screenInfoResult);
+        hasSuccess = hasSuccess || (screenInfoResult == ERR_OK);
     }
+    return hasSuccess ? ERR_OK : OPERATION_FAILED;
 }
 
 void McCameraTrackingController::ConvertObjectType(CameraStandard::MetadataObjectType &cameraObjectType,
@@ -1391,6 +1444,9 @@ void McCameraTrackingController::ConvertObjectType(CameraStandard::MetadataObjec
             break;
         case CameraStandard::MetadataObjectType::HUMAN_BODY :
             mechObjectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_BODY);
+            break;
+        case CameraStandard::MetadataObjectType::HUMAN_HEAD :
+            mechObjectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_HEAD);
             break;
         default:
             mechObjectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_OTHER);
@@ -1505,6 +1561,7 @@ void McCameraTrackingController::AdjustROI(ROI &roi, CameraStandard::Rect &rect,
             roi.y = NUM_1 - rect.topLeftY - roi.height / NUM_2;
         }
     }
+    HILOGD("Before the offset, roi.x: %{public}f; roi.y: %{public}f", roi.x, roi.y);
 }
 
 void McCameraTrackingController::SmoothOffsetValue(float &offset, const float &targetOffset)
@@ -1557,6 +1614,7 @@ void McCameraTrackingController::ApplyRoiOffset(ROI &roi, CameraType cameraType,
 void McCameraTrackingController::AdjustOffset(std::shared_ptr<TrackingFrameParams> &trackingParams,
     CameraType cameraType)
 {
+    HILOGD("AdjustOffset begin.");
     if (trackingParams == nullptr) {
         HILOGW("trackingParams is nullptr.");
         return;
@@ -1578,7 +1636,7 @@ void McCameraTrackingController::setTrackingLimit(ROI &roi)
 void McCameraTrackingController::AddYOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
-    HILOGD("start offset before ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetY;
     float xOffset = -offsetX;
 
@@ -1596,13 +1654,13 @@ void McCameraTrackingController::AddYOffset(ROI &roi, CameraType cameraType,
     }
     xOffset = xOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (xOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : xOffset);
     roi.x = roi.x + xOffset;
-    HILOGD("start offset after ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
 
 void McCameraTrackingController::AddXOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
-    HILOGD("start offset before ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetX;
     float xOffset = -offsetY;
 
@@ -1627,13 +1685,13 @@ void McCameraTrackingController::AddXOffset(ROI &roi, CameraType cameraType,
 
     xOffset = xOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (xOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : xOffset);
     roi.x = roi.x + xOffset;
-    HILOGD("start offset after ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
 
 void McCameraTrackingController::AdjustYOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
-    HILOGD("start offset before ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetY;
     float xOffset = -offsetX;
 
@@ -1650,7 +1708,6 @@ void McCameraTrackingController::AdjustYOffset(ROI &roi, CameraType cameraType,
     }
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = MIDDLE_VALUE_HORIZONTAL + yOffset;
-
     if (isFace) {
         xOffset += FACE_OFFSET;
     }
@@ -1659,13 +1716,13 @@ void McCameraTrackingController::AdjustYOffset(ROI &roi, CameraType cameraType,
     }
     xOffset = xOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (xOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : xOffset);
     roi.x = roi.x + xOffset;
-    HILOGD("start offset after ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
 
 void McCameraTrackingController::AdjustXOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
-    HILOGD("start offset before ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetX;
     float xOffset = -offsetY;
 
@@ -1685,7 +1742,7 @@ void McCameraTrackingController::AdjustXOffset(ROI &roi, CameraType cameraType,
     }
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = roi.y + yOffset;
-    
+
     float virtualCenterX = MIDDLE_VALUE_HORIZONTAL + xOffset;
     if (roi.x > virtualCenterX) {
         xOffset = (roi.x - virtualCenterX) / (UP_LIMIT - virtualCenterX) * (1 - MIDDLE_VALUE_HORIZONTAL);
@@ -1694,7 +1751,7 @@ void McCameraTrackingController::AdjustXOffset(ROI &roi, CameraType cameraType,
     }
     xOffset = xOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (xOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : xOffset);
     roi.x = MIDDLE_VALUE_HORIZONTAL + xOffset;
-    HILOGD("start offset after ROI: %{public}s", roi.ToString().c_str());
+    HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
 
 void McCameraTrackingController::OnConnectChange()
@@ -1825,27 +1882,6 @@ void MechSessionCallbackImpl::OnSessionStatusChange(int32_t sessionid, bool stat
 void MechSessionCallbackImpl::OnMetadataInfo(const std::shared_ptr<OHOS::Camera::CameraMetadata>& result)
 {
     McCameraTrackingController::GetInstance().OnMetadataInfo(result);
-}
-
-MechBodyEventBaseService &MechBodyEventBaseService::GetInstance()
-{
-    static MechBodyEventBaseService instance;
-    return instance;
-}
- 
-void MechBodyEventBaseService::OnReceiveEvent(std::string action, const EventFwk::CommonEventData &data)
-{
-    HILOGI("enter.");
-    if (action == EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED) {
-        auto userId = data.GetCode();
-        HILOGI("COMMON_EVENT_USER_SWITCHED. curUserId_: %{public}s, userId: %{public}s",
-            GetAnonymUint32(static_cast<uint32_t>(curUserId_.load(std::memory_order_relaxed))).c_str(),
-            GetAnonymUint32(static_cast<uint32_t>(userId)).c_str());
-        if (curUserId_.load(std::memory_order_relaxed) == -1 || curUserId_.load(std::memory_order_relaxed) != userId) {
-            McCameraTrackingController::GetInstance().UserIdChangeCallback();
-        }
-        curUserId_.store(userId, std::memory_order_relaxed);
-    }
 }
 } // namespace MechBodyController
 } // namespace OHOS

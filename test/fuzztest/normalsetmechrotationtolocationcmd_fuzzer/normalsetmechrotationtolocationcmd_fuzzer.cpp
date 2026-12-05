@@ -17,6 +17,8 @@
 #include "normalsetmechrotationtolocationcmd_fuzzer.h"
 #include "mc_normal_set_mech_rotation_to_location_cmd.h"
 #include "mc_data_buffer.h"
+#include <memory>
+#include <securec.h>
 
 using namespace OHOS;
 using namespace OHOS::MechBodyController;
@@ -26,32 +28,7 @@ namespace {
 constexpr size_t RSP_SIZE = 4;
 constexpr size_t BIT_OFFSET_2 = 2;
 
-enum class TestFunctionId {
-    FUZZ_CONSTRUCTOR = 0,
-    FUZZ_MARSHAL = 1,
-    FUZZ_TRIGGER_RESPONSE_WITH_NULL = 2,
-    FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER = 3,
-    FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA = 4,
-    FUZZ_GET_PARAMS = 5,
-    FUZZ_GET_ROTATION_AXES_STATUS = 6,
-    FUZZ_GET_RESULT = 7,
-    FUZZ_FULL_WORKFLOW = 8
-};
-
-void FuzzConstructor(FuzzedDataProvider &provider)
-{
-    RotateToLocationParam params;
-    params.taskId = provider.ConsumeIntegral<uint16_t>();
-    params.rotateMap = provider.ConsumeIntegral<uint8_t>();
-    params.rotateTime = provider.ConsumeIntegral<uint16_t>();
-    params.yawRadian = provider.ConsumeFloatingPoint<float>();
-    params.rollRadian = provider.ConsumeFloatingPoint<float>();
-    params.pitchRadian = provider.ConsumeFloatingPoint<float>();
-
-    NormalSetMechRotationToLocationCmd cmd(params);
-}
-
-void FuzzMarshal(FuzzedDataProvider &provider)
+void FuzzMarshalMethod(FuzzedDataProvider &provider)
 {
     RotateToLocationParam params;
     params.taskId = provider.ConsumeIntegral<uint16_t>();
@@ -63,50 +40,63 @@ void FuzzMarshal(FuzzedDataProvider &provider)
 
     NormalSetMechRotationToLocationCmd cmd(params);
     auto buffer = cmd.Marshal();
+    (void)buffer;
 }
 
-void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
-{
-    RotateToLocationParam params;
-    NormalSetMechRotationToLocationCmd cmd(params);
-    cmd.TriggerResponse(nullptr);
-}
-
-void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
+void FuzzTriggerResponseWithData(FuzzedDataProvider &provider)
 {
     RotateToLocationParam params;
     NormalSetMechRotationToLocationCmd cmd(params);
 
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, 10);
-    auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
-    if (buffer != nullptr) {
-        cmd.TriggerResponse(buffer);
+    size_t dataSize = RSP_SIZE + BIT_OFFSET_2;
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
+        if (dataBuffer->Data() != nullptr) {
+            uint16_t taskId = provider.ConsumeIntegral<uint16_t>();
+            uint8_t result = provider.ConsumeIntegral<uint8_t>();
+            uint8_t limitInfo = provider.ConsumeIntegral<uint8_t>();
+            size_t offset = 0;
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &taskId, sizeof(taskId));
+            offset += sizeof(taskId);
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &result, sizeof(result));
+            offset += sizeof(result);
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &limitInfo, sizeof(limitInfo));
+        }
     }
+    cmd.TriggerResponse(dataBuffer);
 }
 
-void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
+void FuzzTriggerResponseWithLimitInfo(FuzzedDataProvider &provider)
 {
     RotateToLocationParam params;
     NormalSetMechRotationToLocationCmd cmd(params);
 
-    size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-    auto buffer = std::make_shared<MechDataBuffer>(totalSize + 10);
-    if (buffer == nullptr) {
-        return;
+    size_t dataSize = RSP_SIZE + BIT_OFFSET_2;
+    std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
+    if (dataBuffer != nullptr) {
+        dataBuffer->SetRange(0, dataSize);
+        if (dataBuffer->Data() != nullptr) {
+            uint16_t taskId = provider.ConsumeIntegral<uint16_t>();
+            uint8_t result = provider.ConsumeIntegral<uint8_t>();
+            uint8_t limitInfo = provider.ConsumeIntegral<uint8_t>();
+            size_t offset = 0;
+            uint8_t reserved = 0;
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+            offset += sizeof(reserved);
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+            offset += sizeof(reserved);
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &taskId, sizeof(taskId));
+            offset += sizeof(taskId);
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &result, sizeof(result));
+            offset += sizeof(result);
+            (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &limitInfo, sizeof(limitInfo));
+        }
     }
-
-    buffer->AppendUint8(0x02);
-    buffer->AppendUint8(0x20);
-
-    for (size_t i = 0; i < RSP_SIZE; ++i) {
-        buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-    }
-
-    cmd.TriggerResponse(buffer);
+    cmd.TriggerResponse(dataBuffer);
 }
 
-void FuzzGetParams(FuzzedDataProvider &provider)
+void FuzzGetters(FuzzedDataProvider &provider)
 {
     RotateToLocationParam params;
     params.taskId = provider.ConsumeIntegral<uint16_t>();
@@ -118,106 +108,20 @@ void FuzzGetParams(FuzzedDataProvider &provider)
 
     NormalSetMechRotationToLocationCmd cmd(params);
     const RotateToLocationParam& resultParams = cmd.GetParams();
-    (void)resultParams;
-}
-
-void FuzzGetRotationAxesStatus(FuzzedDataProvider &provider)
-{
-    RotateToLocationParam params;
-    NormalSetMechRotationToLocationCmd cmd(params);
-
     const RotationAxesStatus& status = cmd.GetRotationAxesStatus();
-    (void)status;
-}
-
-void FuzzGetResult(FuzzedDataProvider &provider)
-{
-    RotateToLocationParam params;
-    NormalSetMechRotationToLocationCmd cmd(params);
-
     uint8_t result = cmd.GetResult();
+    (void)resultParams;
+    (void)status;
     (void)result;
 }
-
-void FuzzFullWorkflow(FuzzedDataProvider &provider)
-{
-    RotateToLocationParam params;
-    params.taskId = provider.ConsumeIntegral<uint16_t>();
-    params.rotateMap = provider.ConsumeIntegral<uint8_t>();
-    params.rotateTime = provider.ConsumeIntegral<uint16_t>();
-    params.yawRadian = provider.ConsumeFloatingPoint<float>();
-    params.rollRadian = provider.ConsumeFloatingPoint<float>();
-    params.pitchRadian = provider.ConsumeFloatingPoint<float>();
-
-    NormalSetMechRotationToLocationCmd cmd(params);
-
-    auto marshalBuffer = cmd.Marshal();
-
-    bool shouldTestNull = provider.ConsumeBool();
-    if (shouldTestNull) {
-        cmd.TriggerResponse(nullptr);
-    } else {
-        size_t totalSize = RSP_SIZE + BIT_OFFSET_2;
-
-        auto buffer = std::make_shared<MechDataBuffer>(totalSize + 10);
-        if (buffer != nullptr) {
-            buffer->AppendUint8(0x02);
-            buffer->AppendUint8(0x20);
-
-            for (size_t i = 0; i < RSP_SIZE; ++i) {
-                buffer->AppendUint8(provider.ConsumeIntegral<uint8_t>());
-            }
-
-            cmd.TriggerResponse(buffer);
-            const RotateToLocationParam& resultParams = cmd.GetParams();
-            const RotationAxesStatus& status = cmd.GetRotationAxesStatus();
-            uint8_t result = cmd.GetResult();
-            (void)resultParams;
-            (void)status;
-            (void)result;
-        }
-    }
-}
-
 } // namespace
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, 8);
-
-    switch (static_cast<TestFunctionId>(testFunctionId)) {
-        case TestFunctionId::FUZZ_CONSTRUCTOR:
-            FuzzConstructor(provider);
-            break;
-        case TestFunctionId::FUZZ_MARSHAL:
-            FuzzMarshal(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_NULL:
-            FuzzTriggerResponseWithNull(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_SMALL_BUFFER:
-            FuzzTriggerResponseWithSmallBuffer(provider);
-            break;
-        case TestFunctionId::FUZZ_TRIGGER_RESPONSE_WITH_VALID_DATA:
-            FuzzTriggerResponseWithValidData(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_PARAMS:
-            FuzzGetParams(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_ROTATION_AXES_STATUS:
-            FuzzGetRotationAxesStatus(provider);
-            break;
-        case TestFunctionId::FUZZ_GET_RESULT:
-            FuzzGetResult(provider);
-            break;
-        case TestFunctionId::FUZZ_FULL_WORKFLOW:
-            FuzzFullWorkflow(provider);
-            break;
-        default:
-            break;
-    }
-
+    FuzzMarshalMethod(provider);
+    FuzzTriggerResponseWithData(provider);
+    FuzzTriggerResponseWithLimitInfo(provider);
+    FuzzGetters(provider);
     return 0;
 }

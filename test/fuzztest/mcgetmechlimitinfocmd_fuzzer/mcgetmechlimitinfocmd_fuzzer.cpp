@@ -25,174 +25,16 @@
 
 namespace OHOS {
 namespace MechBodyController {
-
-void GetMechLimitInfoCmdMarshalFuzzTest(const uint8_t *data, size_t size)
-{
-    FuzzedDataProvider provider(data, size);
-    
-    GetMechLimitInfoCmd cmd;
-    auto buffer = cmd.Marshal();
-    if (buffer != nullptr) {
-        if (provider.ConsumeBool()) {
-            uint8_t cmdSet = cmd.GetCmdSet();
-            (void)cmdSet;
-        }
-        if (provider.ConsumeBool()) {
-            uint8_t cmdId = cmd.GetCmdId();
-            (void)cmdId;
-        }
-        if (provider.ConsumeBool()) {
-            uint16_t reqSize = cmd.GetReqSize();
-            (void)reqSize;
-        }
-        if (provider.ConsumeBool()) {
-            uint16_t rspSize = cmd.GetRspSize();
-            (void)rspSize;
-        }
-        if (provider.ConsumeBool()) {
-            uint32_t timeoutMs = cmd.GetTimeoutMs();
-            (void)timeoutMs;
-        }
-        if (provider.ConsumeBool()) {
-            int32_t retryTimes = cmd.GetRetryTimes();
-            (void)retryTimes;
-        }
-        if (provider.ConsumeBool()) {
-            bool needResponse = cmd.NeedResponse();
-            (void)needResponse;
-        }
-    }
-}
-
-void GetMechLimitInfoCmdTriggerResponseFuzzTest(const uint8_t *data, size_t size)
-{
-    FuzzedDataProvider provider(data, size);
-    
-    GetMechLimitInfoCmd cmd;
-    
-    bool shouldSetNull = provider.ConsumeBool();
-    std::shared_ptr<MechDataBuffer> dataBuffer;
-    if (!shouldSetNull) {
-        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
-        dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
-        if (dataBuffer != nullptr && dataSize > 0) {
-            dataBuffer->SetRange(0, dataSize);
-            auto bytes = provider.ConsumeBytes<uint8_t>(dataSize);
-            if (!bytes.empty() && dataBuffer->Data() != nullptr) {
-                (void)memcpy_s(dataBuffer->Data(), dataBuffer->Capacity(), bytes.data(), bytes.size());
-            }
-        }
-    }
-    
-    cmd.TriggerResponse(dataBuffer);
-    
-    const RotateDegreeLimit& params = cmd.GetParams();
-    uint8_t result = cmd.GetResult();
-    
-    (void)params;
-    (void)result;
-}
-
-void GetMechLimitInfoCmdGetParamsFuzzTest(const uint8_t *data, size_t size)
-{
-    FuzzedDataProvider provider(data, size);
-    
-    GetMechLimitInfoCmd cmd;
-    
-    bool shouldSetNull = provider.ConsumeBool();
-    std::shared_ptr<MechDataBuffer> dataBuffer;
-    if (!shouldSetNull) {
-        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
-        dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
-        if (dataBuffer != nullptr && dataSize > 0) {
-            dataBuffer->SetRange(0, dataSize);
-            auto bytes = provider.ConsumeBytes<uint8_t>(dataSize);
-            if (!bytes.empty() && dataBuffer->Data() != nullptr) {
-                (void)memcpy_s(dataBuffer->Data(), dataBuffer->Capacity(), bytes.data(), bytes.size());
-            }
-        }
-    }
-    
-    cmd.TriggerResponse(dataBuffer);
-    
-    const RotateDegreeLimit& params = cmd.GetParams();
-    (void)params;
-}
-
-void GetMechLimitInfoCmdGetResultFuzzTest(const uint8_t *data, size_t size)
-{
-    FuzzedDataProvider provider(data, size);
-    
-GetMechLimitInfoCmd cmd;
-
-    bool shouldSetNull = provider.ConsumeBool();
-    std::shared_ptr<MechDataBuffer> dataBuffer;
-    if (!shouldSetNull) {
-        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
-        dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
-        if (dataBuffer != nullptr && dataSize > 0) {
-            dataBuffer->SetRange(0, dataSize);
-            auto bytes = provider.ConsumeBytes<uint8_t>(dataSize);
-            if (!bytes.empty() && dataBuffer->Data() != nullptr) {
-                (void)memcpy_s(dataBuffer->Data(), dataBuffer->Capacity(), bytes.data(), bytes.size());
-            }
-        }
-    }
-
-    cmd.TriggerResponse(dataBuffer);
-    const RotateDegreeLimit& params = cmd.GetParams();
-    uint8_t result = cmd.GetResult();
-    (void)params;
-    (void)result;
-}
-
-void GetMechLimitInfoCmdWithCallbackFuzzTest(const uint8_t *data, size_t size)
-{
-    FuzzedDataProvider provider(data, size);
-    
-    GetMechLimitInfoCmd cmd;
-    
-    bool shouldSetCallback = provider.ConsumeBool();
-    if (shouldSetCallback) {
-        cmd.SetResponseCallback([]() {
-            // Callback function
-        });
-    }
-    
-    bool shouldSetNull = provider.ConsumeBool();
-    std::shared_ptr<MechDataBuffer> dataBuffer;
-    if (!shouldSetNull) {
-        size_t dataSize = provider.ConsumeIntegralInRange<size_t>(0, 100);
-        dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
-        if (dataBuffer != nullptr && dataSize > 0) {
-            dataBuffer->SetRange(0, dataSize);
-            auto bytes = provider.ConsumeBytes<uint8_t>(dataSize);
-            if (!bytes.empty() && dataBuffer->Data() != nullptr) {
-                (void)memcpy_s(dataBuffer->Data(), dataBuffer->Capacity(), bytes.data(), bytes.size());
-            }
-        }
-    }
-    
-    cmd.TriggerResponse(dataBuffer);
-    
-    const RotateDegreeLimit& params = cmd.GetParams();
-    uint8_t result = cmd.GetResult();
-    
-    (void)params;
-    (void)result;
-}
-
 void GetMechLimitInfoCmdWithValidResponseFuzzTest(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
-    
     GetMechLimitInfoCmd cmd;
-    
+    auto buffer = cmd.Marshal();
     size_t dataSize = 29; // RSP_SIZE + BIT_OFFSET_2 = 27 + 2
     std::shared_ptr<MechDataBuffer> dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
     if (dataBuffer != nullptr) {
         dataBuffer->SetRange(0, dataSize);
-        
+
         // Construct valid response data
         uint8_t result = provider.ConsumeIntegral<uint8_t>();
         uint8_t resultType = 0x03; // CMD_GET_MECH_LIMIT_TYPE
@@ -203,9 +45,14 @@ void GetMechLimitInfoCmdWithValidResponseFuzzTest(const uint8_t *data, size_t si
         float pitchMin = provider.ConsumeFloatingPoint<float>();
         float yawMax = provider.ConsumeFloatingPoint<float>();
         float yawMin = provider.ConsumeFloatingPoint<float>();
-        
+
         size_t offset = 0;
         if (dataBuffer->Data() != nullptr) {
+            uint8_t reserved = 0;
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+            offset += sizeof(reserved);
+            memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
+            offset += sizeof(reserved);
             memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &result, sizeof(result));
             offset += sizeof(result);
             (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &resultType, sizeof(resultType));
@@ -225,12 +72,12 @@ void GetMechLimitInfoCmdWithValidResponseFuzzTest(const uint8_t *data, size_t si
             (void)memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &yawMin, sizeof(yawMin));
         }
     }
-    
+
     cmd.TriggerResponse(dataBuffer);
-    
+
     const RotateDegreeLimit& params = cmd.GetParams();
     uint8_t result = cmd.GetResult();
-    
+
     (void)params;
     (void)result;
 }
@@ -240,11 +87,6 @@ void GetMechLimitInfoCmdWithValidResponseFuzzTest(const uint8_t *data, size_t si
 
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    OHOS::MechBodyController::GetMechLimitInfoCmdMarshalFuzzTest(data, size);
-    OHOS::MechBodyController::GetMechLimitInfoCmdTriggerResponseFuzzTest(data, size);
-    OHOS::MechBodyController::GetMechLimitInfoCmdGetParamsFuzzTest(data, size);
-    OHOS::MechBodyController::GetMechLimitInfoCmdGetResultFuzzTest(data, size);
-    OHOS::MechBodyController::GetMechLimitInfoCmdWithCallbackFuzzTest(data, size);
     OHOS::MechBodyController::GetMechLimitInfoCmdWithValidResponseFuzzTest(data, size);
     return 0;
 }

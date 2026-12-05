@@ -196,5 +196,89 @@ HWTEST_F(ProtocolConverterTest, Validate_ShouldReturnTrue_001, TestSize.Level1)
     auto result = converter_->Validate(data, length);
     EXPECT_EQ(result, true);
 }
+
+/**
+* @tc.name  : GetData_ShouldReturnNull_WhenDataLenExceedsActualLength
+* @tc.number: GetData_Test_003
+* @tc.desc  : Test GetData when dataLen exceeds actual length
+*/
+HWTEST_F(ProtocolConverterTest, GetData_ShouldReturnNull_WhenDataLenExceedsActualLength, TestSize.Level1)
+{
+    // Create a valid protocol packet with modified dataLen field
+    auto data = std::make_shared<MechDataBuffer>(sizeof(float));
+    ASSERT_NE(data, nullptr);
+    data->AppendFloat(0.0f);
+
+    auto pclData = converter_->Convert(OptType::GET, 0, data, "aa");
+    ASSERT_NE(pclData, nullptr);
+
+    // Modify the dataLen field in the packet to simulate invalid data
+    // The dataLen field is at offset: BT_HEADER_LENTH + BT_SERVICE_HEADER_LENTH + serviceName_.size() - 2
+    size_t dataLenOffset = BT_HEADER_LENTH + BT_SERVICE_HEADER_LENTH + 2 - 2; // serviceName_ is "aa" (size 2)
+    uint16_t invalidDataLen = 9999; // Large value that exceeds actual length
+
+    // Directly modify the buffer to set invalid dataLen
+    uint8_t* bufferData = pclData->Data();
+    ASSERT_NE(bufferData, nullptr);
+    bufferData[dataLenOffset] = (invalidDataLen & 0xFF);
+    bufferData[dataLenOffset + 1] = ((invalidDataLen >> 8) & 0xFF);
+
+    uint16_t seqNo = 0;
+    bool isAck = false;
+    auto result = converter_->GetData(pclData, seqNo, isAck);
+    EXPECT_EQ(result, nullptr);
+}
+
+/**
+* @tc.name  : GetData_ShouldSetIsAckTrue_WhenCmdTypeIsRSP
+* @tc.number: GetData_Test_004
+* @tc.desc  : Test GetData sets isAck to true when cmdType is RSP
+*/
+HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckTrue_WhenCmdTypeIsRSP, TestSize.Level1)
+{
+    auto data = std::make_shared<MechDataBuffer>(sizeof(float));
+    ASSERT_NE(data, nullptr);
+    data->AppendFloat(0.0f);
+
+    auto pclData = converter_->Convert(OptType::GET, 0, data, "aa");
+    ASSERT_NE(pclData, nullptr);
+
+    // Modify the cmdType field to RSP (0x01)
+    uint8_t* bufferData = pclData->Data();
+    ASSERT_NE(bufferData, nullptr);
+    bufferData[0] = (bufferData[0] & 0xF0) | 0x01; // Set lower 4 bits to 0x01 (RSP)
+
+    uint16_t seqNo = 0;
+    bool isAck = false;
+    auto result = converter_->GetData(pclData, seqNo, isAck);
+    EXPECT_NE(result, nullptr);
+    EXPECT_EQ(isAck, true);
+}
+
+/**
+* @tc.name  : GetData_ShouldSetIsAckFalse_WhenCmdTypeIsNotRSP
+* @tc.number: GetData_Test_005
+* @tc.desc  : Test GetData sets isAck to false when cmdType is not RSP (default case)
+*/
+HWTEST_F(ProtocolConverterTest, GetData_ShouldSetIsAckFalse_WhenCmdTypeIsNotRSP, TestSize.Level1)
+{
+    auto data = std::make_shared<MechDataBuffer>(sizeof(float));
+    ASSERT_NE(data, nullptr);
+    data->AppendFloat(0.0f);
+
+    auto pclData = converter_->Convert(OptType::GET, 0, data, "aa");
+    ASSERT_NE(pclData, nullptr);
+
+    // Modify the cmdType field to RPT (0x02) - not RSP
+    uint8_t* bufferData = pclData->Data();
+    ASSERT_NE(bufferData, nullptr);
+    bufferData[0] = (bufferData[0] & 0xF0) | 0x02; // Set lower 4 bits to 0x02 (RPT)
+
+    uint16_t seqNo = 0;
+    bool isAck = false;
+    auto result = converter_->GetData(pclData, seqNo, isAck);
+    EXPECT_NE(result, nullptr);
+    EXPECT_EQ(isAck, false); // Should be false for non-RSP types
+}
 }  // namespace MechBodyController
-}  // namespace OHOS
+} // namespace OHOS

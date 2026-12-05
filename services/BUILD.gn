@@ -29,7 +29,7 @@ config("mechbody_service_config") {
     "include/utils",
     "//foundation/distributedhardware/mechbody_controller/interface/inner_api",
   ]
- 
+
   if (mechbody_controller_extended) {
     defines = [ "MECHBODY_CONTROLLER_EXTENDED" ]
   }
@@ -57,7 +57,7 @@ ohos_shared_library("mechbody_service") {
   public_configs = [ ":mechbody_service_config" ]
 
   deps = [ ":mechbody_service_sources" ]
- 
+
   ldflags = [
     "-Wl,-z,relro",
     "-Wl,-z,now",
@@ -67,7 +67,7 @@ ohos_shared_library("mechbody_service") {
     "-Wl,--as-needed",
     "-Wl,--version-script=" + rebase_path("export_symbols.map"),
   ]
- 
+
   external_deps = [
     "ability_base:base",
     "access_token:libaccesstoken_sdk",
@@ -100,12 +100,12 @@ ohos_shared_library("mechbody_service") {
     "icu:shared_icuuc",
     "ability_runtime:wantagent_innerkits",
   ]
- 
+
   install_images = [ system_base_dir ]
   part_name = "mechbody_controller"
   subsystem_name = "distributedhardware"
 }
- 
+
 ohos_source_set("mechbody_service_sources") {
   public_configs = [ ":mechbody_service_config" ]
   
@@ -205,6 +205,7 @@ ohos_source_set("mechbody_service_sources") {
   external_deps = [
     "ability_base:base",
     "access_token:libaccesstoken_sdk",
+    "access_token:libprivacy_sdk",
     "access_token:libtokenid_sdk",
     "access_token:libtokensetproc_shared",
     "bluetooth:btframework",

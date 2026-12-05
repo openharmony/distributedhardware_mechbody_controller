@@ -32,17 +32,17 @@
 #include "hisysevent_utils.h"
 #include "mc_set_mech_motion_control_cmd.h"
 #include "mc_normal_set_mech_motion_control_cmd.h"
-#include <cmath>
 #include "app_scheduler.h"
+#include "parameters.h"
 
 uint32_t g_capabilityInfo[MAX_CAPABILITY_BIT_NUM] = {0};
+std::atomic<uint64_t> g_stickLastTime{0};
 
 namespace OHOS {
 namespace MechBodyController {
 namespace {
 const std::string TAG = "MotionManager";
 const std::string EVENT_THREAD_NAME = "MotionManager_EventHandler";
-const std::string AISERVICE_BUNDLE = "com.example.hmos.aibase";
 constexpr float DEGREE_CIRCLED_MAX = 6.28;
 constexpr float DEGREE_CIRCLED_MIN = -6.28;
 constexpr float DEFAULT_DURATION = 500;
@@ -61,21 +61,34 @@ constexpr int32_t RESPONSE_TIMEOUT = 300000;
 constexpr float YAW_OFFSET = 0.2f;
 constexpr int32_t CMD_SEND_INTERVAL = 100;
 constexpr int32_t TRACKING_CHECKER_INTERVAL = 100;
+constexpr int32_t CM_TO_MM_CONVERSION = 10;
+constexpr int32_t SEC_TO_MS_CONVERSION = 1000;
 static constexpr const char* AILIFESVC_BUNDLE_NAME = "com.example.hmos.ailifesvc";
 static constexpr const char* CELIA_BUNDLE_NAME = "com.example.hmos.vassistant";
 static constexpr const char* DEVICE_CONNECT_ABILITY_NAME = "OneHopDeviceAbility";
+static constexpr const char* FIRST_CONNECT_BUNDLE_NAME = "com.ohos.mechbodyui";
+static constexpr const char* FIRST_CONNECT_ABILITY_NAME = "MechFirstConnectAbility";
+constexpr int32_t ABILITY_STATE_FOREGROUND = 2;
 constexpr int32_t ABILITY_STATE_BACKGROUND = 4;
-constexpr int32_t DO_ACTION_TIME_USED = 500; //ms
+constexpr int32_t DO_ACTION_TIME_USED = 500; // ms
 constexpr uint8_t MECH_LOCATION_REPORT_INTERVAL = 10;
-constexpr int32_t MS_CONVERSION = 1000;
-constexpr int32_t CM_CONVERSION = 10;
 constexpr int32_t PORECAST_MS_TO_S = 1000;
 constexpr size_t MAX_DFX_APP_NUM = 5;
 constexpr int32_t APP_STATE_FOREGROUND = 2;
 constexpr int32_t APP_STATE_BACKGROUND = 4;
 constexpr int32_t APP_STATE_TERMINATED = 5;
 constexpr int32_t CMD_WORD_NUM = 4;
+constexpr int32_t STICK_MIN_REPORT_TIME = 100;
 static constexpr const char* SCENEBOARD_BUNDLE_NAME = "com.ohos.sceneboard";
+constexpr uint8_t MECHANIC_SUCCESS = 0;
+constexpr uint8_t MECHANIC_PARA_ERROR = 1;
+constexpr uint8_t MECHANIC_EXE_ERROR = 2;
+constexpr uint8_t MECHANIC_LIMITED = 3;
+constexpr uint8_t MECHANIC_EXE_TIMEOUT = 4;
+constexpr uint8_t MECHANIC_EXE_INTERRUPTED = 5;
+constexpr uint8_t MECHANIC_ERR_CLIFF = 6;
+constexpr uint8_t MECHANIC_ERR_OBSTACLE = 7;
+constexpr uint8_t MECHANIC_OTHER_ERR = 100;
 
 const std::map<CameraKeyEvent, int32_t> MAP_KEY_EVENT_VALUE = {
     {CameraKeyEvent::START_FILMING, MMI::KeyEvent::KEYCODE_VOLUME_UP},
@@ -95,13 +108,13 @@ std::map<SpeedGear, int16_t> DISTANCE_SPEED_MAP = {
     {SpeedGear::MIDDLE_SPEED, 50},
     {SpeedGear::HIGH_SPEED, 80},
 };
- 
+
 std::map<SpeedGear, float> ANGLE_SPEED_MAP = {
     {SpeedGear::LOW_SPEED, 20.0},
     {SpeedGear::MIDDLE_SPEED, 50.0},
     {SpeedGear::HIGH_SPEED, 80.0},
 };
- 
+
 constexpr float ANGLE_SPEED_DEFAULT = 50.0;
 
 const std::vector<RotateParam> NOD_ACTIONS = {
@@ -131,23 +144,23 @@ ExecResult MotionManager::MapDeviceErrorCodeToExecResult(uint16_t cmdType, uint8
 {
     DfxGetSendCmdInfo(cmdType, deviceErrorCode);
     switch (deviceErrorCode) {
-        case CODENUM_0: // MACHANIC_SUCCESS
+        case MECHANIC_SUCCESS:
             return ExecResult::COMPLETED;
-        case CODENUM_1: // MACHANIC_PARA_ERROR
+        case MECHANIC_PARA_ERROR:
             return ExecResult::SYSTEM_ERROR;
-        case CODENUM_2: // MACHANIC_EXE_ERROR
+        case MECHANIC_EXE_ERROR:
             return ExecResult::SYSTEM_ERROR;
-        case CODENUM_3: // MACHANIC_LIMITED
+        case MECHANIC_LIMITED:
             return ExecResult::LIMITED;
-        case CODENUM_4: // MACHANIC_EXE_TIMEOUT
+        case MECHANIC_EXE_TIMEOUT:
             return ExecResult::TIMEOUT;
-        case CODENUM_5: // MACHANIC_EXE_INTERRUPTED
+        case MECHANIC_EXE_INTERRUPTED:
             return ExecResult::INTERRUPTED;
-        case CODENUM_6: // MACHANIC_ERR_CLIFF
+        case MECHANIC_ERR_CLIFF:
             return ExecResult::TERMINATE_CLIFF;
-        case CODENUM_7: // MACHANIC_ERR_OBSTACLE
+        case MECHANIC_ERR_OBSTACLE:
             return ExecResult::TERMINATE_OBSTACLE;
-        case CODENUM_100: // MACHANIC_OTHER_ERR
+        case MECHANIC_OTHER_ERR:
             return ExecResult::SYSTEM_ERROR;
         default:
             return ExecResult::SYSTEM_ERROR;
@@ -174,7 +187,7 @@ static uint64_t DistanceToMs(int32_t distanceCm, int16_t speedCmPerSec)
     if (speedCmPerSec <= 0) {
         return 0;
     }
-    return static_cast<uint64_t>(std::abs(distanceCm)) * CM_CONVERSION * MS_CONVERSION / speedCmPerSec;
+    return static_cast<uint64_t>(std::abs(distanceCm)) * CM_TO_MM_CONVERSION * SEC_TO_MS_CONVERSION / speedCmPerSec;
 }
 
 bool CheckRotatePointParam(EulerAngles rotateDegree)
@@ -282,6 +295,14 @@ int64_t MotionManager::GetSysClockTime()
     return (ts.tv_sec * TRANS_TIME * TRANS_TIME) + (ts.tv_nsec / TRANS_TIME);
 }
 
+void MotionManager::MechkitDfxGetStick(int16_t stickX, int16_t stickY)
+{
+    if (stickX != 0 || stickY != 0) {
+        std::lock_guard<std::mutex> lock(controlInfoMutex_);
+        controlInfo_.stickNum++;
+    }
+}
+
 bool MotionManager::MechJudgeCeliaFront()
 {
     auto appManager = GetAppManagerInstance();
@@ -307,7 +328,6 @@ bool MotionManager::MechJudgeCeliaFront()
     return false;
 }
 
-
 void MotionManager::MechButtonEventNotify(const std::shared_ptr<CommonRegisterMechKeyEventCmd> &cmd)
 {
     CHECK_POINTER_RETURN(cmd, "cmd");
@@ -315,7 +335,7 @@ void MotionManager::MechButtonEventNotify(const std::shared_ptr<CommonRegisterMe
     HILOGI("Received gimbal key press event. eventNo: %{public}d.", eventType);
     std::shared_ptr<MMI::KeyEvent> event = MMI::KeyEvent::Create();
     CHECK_POINTER_RETURN(cmd, "KeyEvent");
-    
+
     static const std::unordered_set<CameraKeyEvent> validEvents = {
         CameraKeyEvent::START_FILMING,
         CameraKeyEvent::SWITCH_CAMERA,
@@ -328,7 +348,7 @@ void MotionManager::MechButtonEventNotify(const std::shared_ptr<CommonRegisterMe
         CameraKeyEvent::DIRECTION_RIGHT,
         CameraKeyEvent::DIRECTION_CONFIRM
     };
-    
+
     if (validEvents.find(eventType) != validEvents.end()) {
         HILOGI("ButtonEvent %{public}d.", static_cast<int32_t>(eventType));
         if (eventType >= CameraKeyEvent::DIRECTION_UP && eventType <= CameraKeyEvent::DIRECTION_CONFIRM) {
@@ -341,10 +361,20 @@ void MotionManager::MechButtonEventNotify(const std::shared_ptr<CommonRegisterMe
     } else {
         HILOGW("ButtonEvent undefined action");
     }
-    
+
     McCameraTrackingController::GetInstance().SetStickOffset(cmd->GetStickX(), cmd->GetStickY());
-    if (cmd->GetStickX() != 0 || cmd->GetStickY() != 0) {
-        controlInfo_.stickNum++;
+    uint64_t curTime = static_cast<uint64_t>(std::chrono::time_point_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now()).time_since_epoch().count());
+    uint64_t lastTime = g_stickLastTime.load(std::memory_order_relaxed);
+    if (lastTime == 0) {
+        g_stickLastTime.store(curTime, std::memory_order_relaxed);
+        MechkitDfxGetStick(cmd->GetStickX(), cmd->GetStickY());
+    } else {
+        if (curTime > lastTime && curTime - lastTime < STICK_MIN_REPORT_TIME) {
+            MechkitDfxGetStick(cmd->GetStickX(), cmd->GetStickY());
+        } else {
+            g_stickLastTime.store(curTime, std::memory_order_relaxed);
+        }
     }
 }
 
@@ -404,6 +434,7 @@ void MotionManager::MechParamNotify(const std::shared_ptr<CommonRegisterMechStat
     HILOGI("notify");
     MechBodyControllerService::GetInstance().OnRotationAxesStatusChange(mechId_, status);
 }
+
 
 void MotionManager::MechGenericEventNotify(const std::shared_ptr<NormalRegisterMechGenericEventCmd>& cmd)
 {
@@ -484,6 +515,8 @@ void MotionManager::HandleMechPlacementChange(bool isPhoneOn)
 
 void MotionManager::HandlePhoneOff(bool isPhoneOn)
 {
+    NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+
     auto hidCmd = factory.CreateSetMechHidPreemptiveCmd(true);
     CHECK_POINTER_RETURN(hidCmd, "hidCmd is empty.");
 
@@ -506,6 +539,14 @@ void MotionManager::HandlePhoneOff(bool isPhoneOn)
 
 void MotionManager::HandlePhoneOn(bool isPhoneOn)
 {
+    std::string isTrackingEnabled = OHOS::system::GetParameter(PARAM_TRACKING_ENABLED, "0");
+    NotificationUtils::isTrackingEnabled_ = isTrackingEnabled == "1";
+    NotificationUtils::mechType_ = static_cast<MechType>(deviceBaseInfo_.devType);
+    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+
+    MechBodyControllerService::GetInstance().NotifyMechEvent(mechId_, MechEventType::DEVICE_ADSORBED);
+    MechConnectManager::GetInstance().NotifyMechState(mechId_, isPhoneOn);
+
     if (deviceBaseInfo_.devType == static_cast<uint8_t>(MechType::WHEEL_BASE)) {
         // For wheel base device with first connect, send tracking enable command when phone is attached
         if (isFirstConnectWheelBase_) {
@@ -519,10 +560,11 @@ void MotionManager::HandlePhoneOn(bool isPhoneOn)
             sendAdapter_->SendCommand(tkCmd);
             isFirstConnectWheelBase_ = false;
         }
+    }
+    int32_t ret = StartFirstConnectWindow();
+    if (ret != ERR_OK) {
         ConnectAbility();
     }
-    MechBodyControllerService::GetInstance().NotifyMechEvent(mechId_, MechEventType::DEVICE_ADSORBED);
-    MechConnectManager::GetInstance().NotifyMechState(mechId_, isPhoneOn);
 }
 
 void MotionManager::ProcessPhoneOffForegroundCheck()
@@ -577,11 +619,12 @@ sptr<AppExecFwk::IAppMgr> MotionManager::GetAppManagerInstance()
 
 bool MotionManager::IsAiDispatchServiceInForeground(const std::vector<AppExecFwk::AppStateData> &list)
 {
+    static constexpr const char* AI_DISPATCH_SERVICE_BUNDLE = "com.example.hmos.aibase";
     for (const AppExecFwk::AppStateData &appStateData : list) {
         if (AppExecFwk::AppStateData::IsUIExtension(appStateData.extensionType)) {
             continue;
         }
-        if (appStateData.bundleName == AISERVICE_BUNDLE && appStateData.isFocused) {
+        if (appStateData.bundleName == AI_DISPATCH_SERVICE_BUNDLE && appStateData.isFocused) {
             HILOGI("AI dispatch service found in foreground and focused, bundleName: %{public}s,"
                 "state: %{public}d, pid: %{public}d",
                 appStateData.bundleName.c_str(), appStateData.state, appStateData.pid);
@@ -649,6 +692,7 @@ void MotionManager::RegisterAbilityStateChangeListener()
         appChangeListener_ = nullptr;
         return;
     }
+    // 校准小艺前台状态初值，后续由 OnAppStateChanged 持续维护
     isCeliaForeground_.store(MechJudgeCeliaFront());
     HILOGI("RegisterAbilityStateChangeListener success");
 }
@@ -677,7 +721,7 @@ void MotionManager::ConnectServiceExtension(
     HILOGI("connect service extension start");
     AAFwk::Want want;
     AppExecFwk::ElementName element("", "com.example.hmos.aibase", "WakeUpExtAbility", "");
-    HILOGI("connect service extension bundleName:com.example.hmos.aibase, abilityName:example");
+    HILOGI("connect service extension bundleName:com.example.hmos.aibase, abilityName:WakeUpExtAbility");
     want.SetElement(element);
     want.SetParams(wantParams);
     std::string identity = IPCSkeleton::ResetCallingIdentity();
@@ -689,12 +733,48 @@ void MotionManager::ConnectServiceExtension(
 int32_t MotionManager::ConnectAbility()
 {
     HILOGI("connect ability start");
+    if (isFirstConnectedAbilityForground) {
+        HILOGW("ability forground, connect ability fail, isFirstConnectedAbilityForground:%{public}d",
+            isFirstConnectedAbilityForground);
+        return -1;
+    }
+    if (GetDeviceType() != static_cast<uint8_t>(MechType::WHEEL_BASE)) {
+        HILOGW("not WHEEL_BASE, connect ability fail");
+        return -1;
+    }
+    if (MechConnectManager::GetInstance().GetMechState(GetMechId()) != AttachmentStateMap::ATTACHED) {
+        HILOGW("not ATTACHED, connect ability fail");
+        return -1;
+    }
     AAFwk::WantParams wantParams;
     wantParams.SetParam("launch_type", AAFwk::String::Box("robot_wakeup"));
     wantParams.SetParam("mechDeviceType", AAFwk::String::Box(""));
     wantParams.SetParam("mechId", AAFwk::Integer::Box(0));
     wantParams.SetParam("mechName", AAFwk::String::Box(""));
     ConnectServiceExtension(wantParams);
+    return ERR_OK;
+}
+
+int32_t MotionManager::StartFirstConnectWindow()
+{
+    HILOGI("connect ability start");
+    std::string shown = OHOS::system::GetParameter(PARAM_FIRST_CONNECT_SHOWN, "0");
+    HILOGI("get first connect shown flag: %{public}s", shown.c_str());
+    if (shown == "1") {
+        HILOGW("first connect window already shown, skip");
+        return -1;
+    }
+    AAFwk::Want want;
+    AppExecFwk::ElementName element("", FIRST_CONNECT_BUNDLE_NAME, FIRST_CONNECT_ABILITY_NAME, "");
+    want.SetElement(element);
+    want.SetParam("bundleName", FIRST_CONNECT_BUNDLE_NAME);
+    want.SetParam("ability.want.params.uiExtensionType", std::string("sys/commonUI"));
+    std::string identity = IPCSkeleton::ResetCallingIdentity();
+    int32_t ret = AAFwk::AbilityManagerClient::GetInstance()->RequestModalUIExtension(want);
+    HILOGI("start associate assistant ability ret: %{public}d", ret);
+    IPCSkeleton::SetCallingIdentity(identity);
+    bool retSet = OHOS::system::SetParameter(PARAM_FIRST_CONNECT_SHOWN, "1");
+    HILOGI("set first connect shown flag ret: %{public}d", retSet);
     return ERR_OK;
 }
 
@@ -956,6 +1036,7 @@ void MotionManager::DfxGetSendCmdInfo(uint16_t cmdType, uint8_t result)
 void MotionManager::UpdateSendCmdInfoToDfx()
 {
     std::lock_guard<std::mutex> lock(sendCmdInfoMutex_);
+    HILOGI("start. nums:%{public}zu", sendCmdInfo_.size());
     size_t topCount = std::min(sendCmdInfo_.size(), static_cast<size_t>(CMD_WORD_NUM));
 
     for (size_t i = 0; i < topCount; ++i) {
@@ -1079,6 +1160,7 @@ int32_t MotionManager::Init()
         GetDeviceCapabilityInfo();
         if (deviceBaseInfo_.devType == static_cast<uint8_t>(MechType::WHEEL_BASE)) {
             GetWheelCapabilityInfo();
+            GetWheelMovementCapabilityInfo();
             if (isFirstConnect_) {
                 SetDevicePairingInfo(deviceIdentifier_);
             }
@@ -1122,15 +1204,6 @@ void MotionManager::SetMechTkEnableNoTarget()
         isFirstConnectWheelBase_ = true;
         return;
     }
-
-    auto tkCmd = factory.CreateSetMechCameraTrackingEnableCmd(MechTrackingStatus::MECH_TK_ENABLE_NO_TARGET);
-    auto tkCallback = [this, tkCmd]() {
-        deviceStatus_->trackingStatus = MechTrackingStatus::MECH_TK_ENABLE_NO_TARGET;
-    };
-    tkCmd->SetResponseCallback(tkCallback);
-
-    CHECK_POINTER_RETURN(tkCmd, "tkCmd is empty.");
-    sendAdapter_->SendCommand(tkCmd, CMD_SEND_INTERVAL * BIT_OFFSET_2);
 }
 
 void MotionManager::TrackingChecker()
@@ -1142,11 +1215,11 @@ void MotionManager::TrackingChecker()
             std::unique_lock<std::mutex> lock(deviceStatusMutex_);
             shouldProcessTracking = (deviceStatus_->trackingStatus == MechTrackingStatus::MECH_TK_ENABLE_WITH_TARGET);
         }
-        
+
         if (shouldProcessTracking) {
             ProcessTrackingStatus();
         }
-        
+
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 }
@@ -1164,7 +1237,7 @@ void MotionManager::ProcessTrackingStatus()
         deviceStatus_->trackingStatus = MechTrackingStatus::MECH_TK_ENABLE_NO_TARGET;
         tkCmd = factory.CreateSetMechCameraTrackingEnableCmd(deviceStatus_->trackingStatus);
     }
-    
+
     HILOGI("Tracking status set to MECH_TK_ENABLE_NO_TARGET due to inactivity.");
     if (sendAdapter_ != nullptr) {
         sendAdapter_->SendCommand(tkCmd);
@@ -1267,6 +1340,7 @@ int32_t MotionManager::GetDeviceBaseInfo()
             return deviceBaseInfoReady_;
         });
         if (!ready) {
+            MechConnectManager::GetInstance().NotifyMechState(mechId_, false);
             HILOGE("GetDeviceBaseInfo timeout");
             return MECH_CONNECT_FAILED;
         }
@@ -1372,7 +1446,7 @@ bool MotionManager::isSupportMoveCapability(ActionType type)
         HILOGE("type: %{public}d", type);
         return false;
     }
-    if ((g_capabilityInfo[index] & (1 << bit_index)) == 0) {
+    if ((g_capabilityInfo[index] & (1U << bit_index)) == 0) {
         return false;
     } else {
         return true;
@@ -1619,21 +1693,6 @@ void MotionManager::UnRegisterNotifyEvent()
     mechEventListener_ = nullptr;
 }
 
-RotateToLocationParam GenerateRotateToLocationParam(const RotateParam &param)
-{
-    RotateToLocationParam rotateToLocationParam;
-    rotateToLocationParam.yawRadian = param.degree.yaw;
-    rotateToLocationParam.rollRadian = param.degree.roll;
-    rotateToLocationParam.pitchRadian = param.degree.pitch;
-    rotateToLocationParam.rotateTime = param.duration;
-    if (param.isRelative) {
-        rotateToLocationParam.rotateMap = 0b00010111;
-    } else {
-        rotateToLocationParam.rotateMap = 0b00010111;
-    }
-    return rotateToLocationParam;
-}
-
 void MotionManager::TrggerMechLocationReport()
 {
     std::shared_ptr<NormalSetMechLocationReportCmd> cmd =
@@ -1654,6 +1713,21 @@ void MotionManager::TrggerMechLocationReport()
     });
 
     sendAdapter_->SendCommand(cmd);
+}
+
+RotateToLocationParam GenerateRotateToLocationParam(const RotateParam &param)
+{
+    RotateToLocationParam rotateToLocationParam;
+    rotateToLocationParam.yawRadian = param.degree.yaw;
+    rotateToLocationParam.rollRadian = param.degree.roll;
+    rotateToLocationParam.pitchRadian = param.degree.pitch;
+    rotateToLocationParam.rotateTime = param.duration;
+    if (param.isRelative) {
+        rotateToLocationParam.rotateMap = 0b00010111;
+    } else {
+        rotateToLocationParam.rotateMap = 0b00010111;
+    }
+    return rotateToLocationParam;
 }
 
 int32_t MotionManager::Rotate(std::shared_ptr<RotateParam> rotateParam,
@@ -1841,10 +1915,10 @@ void MotionManager::CheckRollDegree(std::shared_ptr<RotateParam> &rotateParam, c
         rollResult += DEGREE_CIRCLED_MAX;
         flag = rollResult < NO_LIMIT_MIN;
     }
-    flag = rollResult > NO_LIMIT_MIN;
+    flag = rollResult > NO_LIMIT_MAX;
     while (flag) {
         rollResult -= DEGREE_CIRCLED_MAX;
-        flag = rollResult > NO_LIMIT_MIN;
+        flag = rollResult > NO_LIMIT_MAX;
     }
     if (IsLimited(limit.negMax.roll, limit.posMax.roll, rollResult)) {
         if (rotateParam->degree.roll > 0) {
@@ -1871,10 +1945,10 @@ void MotionManager::CheckPitchDegree(std::shared_ptr<RotateParam> &rotateParam, 
         pitchResult += DEGREE_CIRCLED_MAX;
         flag = pitchResult < NO_LIMIT_MIN;
     }
-    flag = pitchResult > NO_LIMIT_MIN;
+    flag = pitchResult > NO_LIMIT_MAX;
     while (flag) {
         pitchResult -= DEGREE_CIRCLED_MAX;
-        flag = pitchResult > NO_LIMIT_MIN;
+        flag = pitchResult > NO_LIMIT_MAX;
     }
     if (IsLimited(limit.negMax.pitch, limit.posMax.pitch, pitchResult)) {
         if (rotateParam->degree.pitch > 0) {
@@ -1965,11 +2039,15 @@ std::vector<RotateParam> MotionManager::ConvertSpeedParamsToRotateParams(
     const std::shared_ptr<SpeedParams> &speedParams, int32_t moveDurationMs)
 {
     std::vector<RotateParam> result;
+    if (!speedParams) {
+        return result;
+    }
     bool hasSpeed = (speedParams->speed != 0);
     bool hasAngle = (speedParams->angle != 0);
     if (!hasSpeed && !hasAngle) {
         return result;
     }
+    uint16_t moveTime = SafeMsToUint16(moveDurationMs);
 
     if (!hasSpeed) {
         // 仅转动
@@ -1979,13 +2057,11 @@ std::vector<RotateParam> MotionManager::ConvertSpeedParamsToRotateParams(
         result.emplace_back(turnTime, 0, turnSpeed);
     } else if (!hasAngle) {
         // 仅移动
-        uint16_t moveTime = SafeMsToUint16(moveDurationMs);
         result.emplace_back(moveTime, speedParams->speed, 0);
     } else {
         // 同时有移动和转动
         uint64_t turnTimeMs = static_cast<uint64_t>(std::abs(speedParams->angle) * 1000 / ANGLE_SPEED_DEFAULT);
         uint16_t turnTime = SafeMsToUint16(turnTimeMs);
-        uint16_t moveTime = SafeMsToUint16(moveDurationMs);
 
         if (speedParams->mode == MarchingMode::TURN_THEN_MOVE) {
             // 顺序执行：先转后移
@@ -1993,6 +2069,9 @@ std::vector<RotateParam> MotionManager::ConvertSpeedParamsToRotateParams(
             result.emplace_back(turnTime, 0, turnSpeed);
             result.emplace_back(moveTime, speedParams->speed, 0);
         } else {
+            if (moveTime == 0) {
+                return result;
+            }
             float turningSpeed = speedParams->angle / (moveTime / 1000.0f);
             result.emplace_back(moveTime, speedParams->speed, turningSpeed);
         }
@@ -2159,21 +2238,27 @@ int32_t MotionManager::DoAction(uint32_t tokenId, std::string &napiCmdId, Action
         HILOGE("DoAction not supported, actionType: %{public}d, isSupport: %{public}d", actionType, isSupport);
         return DEVICE_NOT_SUPPORTED;
     }
-
     auto command = CreateDoActionCommand(actionType);
     CHECK_POINTER_RETURN_VALUE(command, INVALID_PARAMETERS_ERR, "command is empty.");
+    uint8_t taskId = CreateResponseTaskId();
 
     bool needRestoreTracking = false;
     if (isSupportMoveCapability(actionType) && !isNeedSendTrackingData(actionType)) {
         bool trackingEnabled = false;
         GetMechCameraTrackingEnabled(trackingEnabled);
         if (trackingEnabled) {
-            HILOGI("Disable camera tracking before DoAction");
+            HILOGI("Disable camera tracking before DoAction, taskId=%{public}d", taskId);
             needRestoreTracking = true;
             needSendTrackingData_ = false;
         }
     }
-    uint8_t taskId = CreateResponseTaskId();
+
+    {
+        std::unique_lock<std::mutex> lock(activeTaskIdMutex_);
+        activeDoActionTaskId_ = taskId;
+        HILOGI("Set activeDoActionTaskId_ to %{public}d", activeDoActionTaskId_);
+    }
+
     RegisterDoActionCallback(taskId, tokenId, napiCmdId, actionType, command, needRestoreTracking);
     sendAdapter_->SendCommand(command);
     CreateDoActionTimeoutCallback(taskId, needRestoreTracking);
@@ -2369,14 +2454,16 @@ void MotionManager::HandleDoActionResponse(uint8_t taskId, ActionType actionType
             result = MapDeviceErrorCodeToExecResult(cmdType, wheelCmd->GetResult());
         }
     }
-
     auto cbInfo = it->second;
     seqCallbacks_.erase(it);
     lock.unlock();
-
-    if (cbInfo.needRestoreTracking) {
-        HILOGI("Restore tracking after DoAction.");
-        needSendTrackingData_ = true;
+    {
+        std::unique_lock<std::mutex> lock(activeTaskIdMutex_);
+        if (taskId == activeDoActionTaskId_ && cbInfo.needRestoreTracking) {
+            HILOGI("Restore tracking after DoAction. activeDoActionTaskId_ %{public}d",
+                activeDoActionTaskId_);
+            needSendTrackingData_ = true;
+        }
     }
 
     MechBodyControllerService::GetInstance().NotifyOperationResult(
@@ -2409,6 +2496,10 @@ ExecResult MotionManager::ExtractMotionControlResult(std::shared_ptr<CommandBase
 
 ExecResult MotionManager::ExtractRotationTraceResult(std::shared_ptr<CommandBase> command)
 {
+    if (!command) {
+        HILOGE("command is nullptr");
+        return ExecResult::SYSTEM_ERROR;
+    }
     uint8_t cmdResult = 0;
     CommandBase* motionCmd = nullptr;
     if (protocolVer_ >= 0x02) {
@@ -2457,7 +2548,7 @@ void MotionManager::CreateDoActionTimeoutCallback(uint8_t taskId, bool needResto
             auto cbInfo = it->second;
             sharedThis->seqCallbacks_.erase(it);
             lock.unlock();
- 
+
             {
                 std::unique_lock<std::mutex> lock(sharedThis->activeTaskIdMutex_);
                 if (taskId == sharedThis->activeDoActionTaskId_ && cbInfo.needRestoreTracking) {
@@ -2776,16 +2867,11 @@ int32_t MotionManager::StopRotate(uint32_t &tokenId, std::string &napiCmdId)
             factory.CreateWheelSetMechMotionControlCmd(ControlCommand::STOP);
         CHECK_POINTER_RETURN_VALUE(motionWheelCmd, INVALID_PARAMETERS_ERR, "Wheel StopCmd is empty.");
         sendAdapter_->SendCommand(motionWheelCmd);
+        MechBodyControllerService::GetInstance().NotifyOperationResult(tokenId, napiCmdId, ExecResult::COMPLETED);
     } else {
         std::shared_ptr<CommandBase> motionCmd = factory.CreateSetMechMotionControlCmd(ControlCommand::STOP);
         CHECK_POINTER_RETURN_VALUE(motionCmd, INVALID_PARAMETERS_ERR, "StopCmd is empty.");
         sendAdapter_->SendCommand(motionCmd);
-        if (deviceBaseInfo_.devType == static_cast<uint8_t>(MechType::WHEEL_BASE)) {
-            std::shared_ptr<CommandBase> motionWheelCmd =
-                factory.CreateWheelSetMechMotionControlCmd(ControlCommand::STOP);
-            CHECK_POINTER_RETURN_VALUE(motionWheelCmd, INVALID_PARAMETERS_ERR, "Wheel StopCmd is empty.");
-            sendAdapter_->SendCommand(motionWheelCmd);
-        }
         MechBodyControllerService::GetInstance().NotifyOperationResult(tokenId, napiCmdId, ExecResult::COMPLETED);
     }
     HILOGI("Stop rotate end.");
@@ -2897,11 +2983,7 @@ int32_t MotionManager::SetMechCameraTrackingFrame(const std::shared_ptr<Tracking
         return ERR_OK;
     }
 
-    if (protocolVer_ >= 0x02 && !SetMechCameraInfo_) {
-        HILOGE("device cameraInfo is not enabled");
-        return ERR_OK;
-    }
-
+    HILOGD("Start tracking.");
     UpdateTrackingTime();
 
     std::shared_ptr<CommandBase> cameraTrackingFrameCmd = factory
@@ -3045,6 +3127,7 @@ int32_t MotionManager::SetMechCameraInfo(const CameraInfoParams &mechCameraInfo)
     std::shared_ptr<CommandBase> cameraInfoCmd = factory.CreateSetMechCameraInfoCmd(mechCameraInfo);
     CHECK_POINTER_RETURN_VALUE(cameraInfoCmd, INVALID_PARAMETERS_ERR, "cameraInfoCmd is empty.");
     cameraInfoCmd->SetResponseCallback(setMechCameraInfoCallback);
+    CHECK_POINTER_RETURN_VALUE(sendAdapter_, INVALID_PARAMETERS_ERR, "sendAdapter_ is empty.");
     sendAdapter_->SendCommand(cameraInfoCmd);
     MechkitIntelligentInfoReport(mechCameraInfo);
     HILOGI("SetMechCameraInfo end.");
@@ -3054,10 +3137,6 @@ int32_t MotionManager::SetMechCameraInfo(const CameraInfoParams &mechCameraInfo)
 int32_t MotionManager::SetMechScreenInfo(const ScreenInfoParams &screenInfo)
 {
     HILOGI("SetScreenInfo start.");
-    if (MechConnectManager::GetInstance().GetMechState(mechId_) != AttachmentStateMap::ATTACHED) {
-        HILOGE("Access is not allowed if the phone is not placed on mech.");
-        return DEVICE_NOT_PLACED_ON_MECH;
-    }
     if (deviceBaseInfo_.devType != static_cast<uint8_t>(MechType::WHEEL_BASE)) {
         HILOGE("Device is not need screen info.");
         return DEVICE_NOT_NEED_SCREEN_INFO;
@@ -3345,28 +3424,24 @@ void MotionManager::UpdateAppForegroundInfo(const AppExecFwk::AppStateData &appS
             foregroundInfo.state = appStateData.state;
             foregroundInfo.startTime = timeNow;
             appForegroundInfos_.insert(foregroundInfo);
-            HILOGI("app foreground info init, appName:%{public}s, state:%{public}d, startTime:%{public}" PRId64,
-                foregroundInfo.bundleName.c_str(), foregroundInfo.state, foregroundInfo.startTime);
+            HILOGI("app foreground info init, appName:%{public}s, state:%{public}d, startTime:%{public}lld",
+                foregroundInfo.bundleName.c_str(), foregroundInfo.state,
+                static_cast<long long>(foregroundInfo.startTime));
         }
         return;
     }
 
     AppForegroundInfo newForegroundInfo = *it;
-    HILOGI("appName:%{public}s, state:%{public}d, startTime:%{public}" PRId64", nowTime:%{public}" PRId64", "
-        "duration:%{public}" PRIu64, newForegroundInfo.bundleName.c_str(), newForegroundInfo.state,
-        newForegroundInfo.startTime, timeNow, newForegroundInfo.duration);
+    HILOGI("appName:%{public}s, state:%{public}d, startTime:%{public}lld, nowTime:%{public}lld,duration:%{public}llu",
+        newForegroundInfo.bundleName.c_str(), newForegroundInfo.state,
+        static_cast<long long>(newForegroundInfo.startTime), static_cast<long long>(timeNow),
+        static_cast<unsigned long long>(newForegroundInfo.duration));
     if (appStateData.state == APP_STATE_FOREGROUND) {
         if (newForegroundInfo.state != APP_STATE_FOREGROUND) {
             newForegroundInfo.state = APP_STATE_FOREGROUND;
             newForegroundInfo.startTime = timeNow;
         }
-    } else if (appStateData.state == APP_STATE_BACKGROUND) {
-        if (newForegroundInfo.state == APP_STATE_FOREGROUND) {
-            newForegroundInfo.state = appStateData.state;
-            uint64_t duration = static_cast<uint64_t>(timeNow - newForegroundInfo.startTime);
-            newForegroundInfo.duration += duration;
-        }
-    } else if (appStateData.state == APP_STATE_TERMINATED) {
+    } else if (appStateData.state == APP_STATE_BACKGROUND || appStateData.state == APP_STATE_TERMINATED) {
         if (newForegroundInfo.state == APP_STATE_FOREGROUND) {
             newForegroundInfo.state = appStateData.state;
             uint64_t duration = static_cast<uint64_t>(timeNow - newForegroundInfo.startTime);
@@ -3375,29 +3450,34 @@ void MotionManager::UpdateAppForegroundInfo(const AppExecFwk::AppStateData &appS
     }
     appForegroundInfos_.erase(it);
     appForegroundInfos_.insert(newForegroundInfo);
-    HILOGI("end. appName:%{public}s, state:%{public}d, startTime:%{public}" PRId64",duration:%{public}" PRIu64,
+    HILOGI("end. appName:%{public}s, state:%{public}d, startTime:%{public}lld,duration:%{public}llu",
         newForegroundInfo.bundleName.c_str(), newForegroundInfo.state,
-        newForegroundInfo.startTime, newForegroundInfo.duration);
+        static_cast<long long>(newForegroundInfo.startTime),
+        static_cast<unsigned long long>(newForegroundInfo.duration));
 }
- 
+
 void MotionManager::UpdateEndtimeAndCompute()
 {
     std::lock_guard<std::mutex> lock(appForegroundInfoMutex_);
     int64_t timeNow = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::
         system_clock::now().time_since_epoch()).count();
-    
+
     std::vector<AppForegroundInfo> appInfos(appForegroundInfos_.begin(), appForegroundInfos_.end());
-    HILOGI("start. timeNow:%{public}" PRId64", app nums:%{public}zu, appInfo size: %{public}zu",
-        timeNow, appForegroundInfos_.size(), appInfos.size());
+    HILOGI("start. timeNow:%{public}lld, app nums:%{public}zu, appInfo size: %{public}zu",
+        static_cast<long long>(timeNow), appForegroundInfos_.size(), appInfos.size());
     for (auto& info : appInfos) {
         if (info.state == APP_STATE_FOREGROUND) {
-            HILOGI("compute duration.appName:%{public}s, state:%{public}d, startTime:%{public}" PRId64", "
-            "duration:%{public}" PRIu64, info.bundleName.c_str(), info.state, info.startTime, info.duration);
+            HILOGI("compute.appName:%{public}s, state:%{public}d, startTime:%{public}lld,duration:%{public}llu",
+                info.bundleName.c_str(), info.state,
+                static_cast<long long>(info.startTime),
+                static_cast<unsigned long long>(info.duration));
             uint64_t duration = static_cast<uint64_t>(timeNow - info.startTime);
             info.duration += duration;
         }
-        HILOGI("appName:%{public}s, state:%{public}d, startTime:%{public}" PRId64",duration:%{public}" PRIu64,
-            info.bundleName.c_str(), info.state, info.startTime, info.duration);
+        HILOGI("appName:%{public}s, state:%{public}d, startTime:%{public}lld,duration:%{public}llu",
+            info.bundleName.c_str(), info.state,
+            static_cast<long long>(info.startTime),
+            static_cast<unsigned long long>(info.duration));
     }
     std::sort(appInfos.begin(), appInfos.end(),
         [](const AppForegroundInfo& a, const AppForegroundInfo& b) {
@@ -3409,13 +3489,13 @@ void MotionManager::UpdateEndtimeAndCompute()
         // 更新成员变量controlInfo_的appName和existenceTime
         controlInfo_.appName.clear();
         controlInfo_.existenceTime.clear();
-    
+
         for (size_t i = 0; i < topCount; ++i) {
             controlInfo_.appName.push_back(appInfos[i].bundleName);
             controlInfo_.existenceTime.push_back(appInfos[i].duration);
         }
     }
-    
+
     // 清空set中的数据
     appForegroundInfos_.clear();
 }
@@ -3488,7 +3568,6 @@ MechNapiCommandCallbackInfo::MechNapiCommandCallbackInfo(uint32_t &tokenId, std:
     : tokenId(tokenId), napiCmdId(napiCmdId)
 {
 }
-
 AbilityStateListener::AbilityStateListener(std::shared_ptr<MotionManager> motionManager)
 {
     HILOGI("AbilityStateListener called");
@@ -3505,18 +3584,28 @@ void AbilityStateListener::OnAbilityStateChanged(const AppExecFwk::AbilityStateD
         abilityStateData.bundleName.c_str(),
         abilityStateData.abilityState,
         abilityStateData.abilityName.c_str());
-    if (MechConnectManager::GetInstance().GetMechState(motionManager_->GetMechId()) != AttachmentStateMap::ATTACHED) {
-        HILOGE("Access is not allowed if the phone is not placed on mech.");
-        return;
+
+    if (abilityStateData.abilityName == FIRST_CONNECT_ABILITY_NAME &&
+        abilityStateData.bundleName == FIRST_CONNECT_BUNDLE_NAME) {
+        motionManager_->isFirstConnectedAbilityForground = (
+            abilityStateData.abilityState == ABILITY_STATE_FOREGROUND);
     }
-    if (motionManager_->GetDeviceType() == static_cast<uint8_t>(MechType::WHEEL_BASE) &&
-        motionManager_->GetIsFirstConnect() &&
-        abilityStateData.abilityName == DEVICE_CONNECT_ABILITY_NAME &&
+
+    if (abilityStateData.abilityName == DEVICE_CONNECT_ABILITY_NAME &&
         abilityStateData.bundleName == AILIFESVC_BUNDLE_NAME &&
         abilityStateData.abilityState == ABILITY_STATE_BACKGROUND) {
         HILOGI("ailive is not foreground");
+
+        int32_t ret = motionManager_->StartFirstConnectWindow();
+        if (ret != ERR_OK) {
+            HILOGI("not first connect");
+            motionManager_->ConnectAbility();
+        }
+    } else if (abilityStateData.abilityName == FIRST_CONNECT_ABILITY_NAME &&
+        abilityStateData.bundleName == FIRST_CONNECT_BUNDLE_NAME &&
+        abilityStateData.abilityState == ABILITY_STATE_BACKGROUND) {
+        HILOGI("first connect is not foreground");
         motionManager_->ConnectAbility();
-        motionManager_->SetIsFirstConnect(false);
     }
 }
 

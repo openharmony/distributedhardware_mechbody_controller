@@ -83,7 +83,7 @@ namespace {
                 return "unknown";
         }
     }
- 
+
     // Get the actual type name of a napi_value for error messages.
     std::string GetNapiValueTypeName(napi_env env, napi_value value)
     {
@@ -91,13 +91,13 @@ namespace {
         napi_typeof(env, value, &type);
         return NapiValueTypeToString(type);
     }
- 
+
     // Template: Param[${index}] is required, cannot be null or undefined
     std::string BuildParamRequiredError(size_t index)
     {
         return "Parameter error. Param[" + std::to_string(index) + "] is required, cannot be null or undefined";
     }
- 
+
     // Template: Param[${index}] type mismatch. Expected: ${expectedType}, Actual: ${actualType}
     std::string BuildParamTypeMismatchError(size_t index, const std::string &expectedType,
         const std::string &actualType)
@@ -105,7 +105,7 @@ namespace {
         return "Parameter error. Param[" + std::to_string(index) + "] type mismatch. Expected: " + expectedType +
             ", Actual: " + actualType;
     }
- 
+
     // Template: Incorrect parameter count. Expected: ${expectedCount}, Actual: ${actualCount}
     std::string BuildParamCountError(size_t expectedCount, size_t actualCount)
     {
@@ -221,6 +221,16 @@ int32_t MechManager::CheckControlL1(napi_env env)
 #ifdef MECHBODY_CONTROLLER_L1
     HILOGI("Device not support.");
     napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+    return static_cast<int32_t>(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY);
+#else
+    return 0;
+#endif
+}
+
+int32_t MechManager::CheckControlIsControllerL1(napi_env env)
+{
+#ifdef MECHBODY_CONTROLLER_L1
+    HILOGI("Device not support.");
     return static_cast<int32_t>(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY);
 #else
     return 0;
@@ -374,13 +384,13 @@ void MechManager::ProcessOnResultCode(napi_env env, int32_t &result)
         napi_throw_error(env, std::to_string(MechNapiErrorCode::DEVICE_NOT_CONNECTED).c_str(), "Device not connected");
         return;
     }
+    if (result == MechNapiErrorCode::DEVICE_NOT_SUPPORTED) {
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::DEVICE_NOT_SUPPORTED).c_str(), "Device not supported");
+        return;
+    }
     if (result != ERR_OK) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(),
             "System exception");
-        return;
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_SUPPORTED) {
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::DEVICE_NOT_SUPPORTED).c_str(), "Device not supported");
         return;
     }
 }
@@ -522,18 +532,18 @@ int32_t MechManager::ExecuteOff(std::string &eventType)
         return MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY;
     }
     if (ATTACH_STATE_CHANGE_EVENT == eventType) {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().attachStateChangeCallbackMutex_);
         int32_t unRegisterResult = mechClient_->AttachStateChangeListenOff();
         if (unRegisterResult == ERR_OK) {
+            std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().attachStateChangeCallbackMutex_);
             JsMechManagerService::GetInstance().attachStateChangeCallback_.clear();
         }
         return unRegisterResult;
     }
 
     if (TRACKING_EVENT == eventType) {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().trackingEventCallbackMutex_);
         int32_t unRegisterResult = mechClient_->TrackingEventListenOff();
         if (unRegisterResult == ERR_OK) {
+            std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().trackingEventCallbackMutex_);
             JsMechManagerService::GetInstance().trackingEventCallback.clear();
         }
         return unRegisterResult;
@@ -543,9 +553,9 @@ int32_t MechManager::ExecuteOff(std::string &eventType)
         if (!IsSystemApp()) {
             return PERMISSION_DENIED;
         }
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().rotateAxisStatusChangeCallbackMutex_);
         int32_t unRegisterResult = mechClient_->RotationAxesStatusChangeListenOff();
         if (unRegisterResult == ERR_OK) {
+            std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().rotateAxisStatusChangeCallbackMutex_);
             JsMechManagerService::GetInstance().rotateAxisStatusChangeCallback.clear();
         }
         return unRegisterResult;
@@ -587,7 +597,6 @@ int32_t MechManager::ExecuteOffForAttachStateChange(CallbackFunctionInfo &callba
                                    callbackFunctionInfo);
         return ERR_OK;
     }
-    return MechNapiErrorCode::PARAMETER_CHECK_FAILED;
 }
 
 int32_t MechManager::ExecuteOffForTrackingEvent(CallbackFunctionInfo &callbackFunctionInfo)
@@ -1000,14 +1009,14 @@ napi_value MechManager::Rotate(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("InitMechClient or RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->Rotate(mechId, rotatePromiseParam->cmdId, rotateParam);
     HILOGI("result code: %{public}d ", result);
@@ -1081,6 +1090,13 @@ bool MechManager::GetRotateParam(napi_env env, napi_callback_info info, RotateBy
     }
 
     napi_value degreeObj = args[1];
+    napi_valuetype degreeType;
+    napi_typeof(env, degreeObj, &degreeType);
+    if (degreeType != napi_object) {
+        napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
+            BuildParamTypeMismatchError(1, "object", NapiValueTypeToString(degreeType)).c_str());
+        return false;
+    }
     rotateParam.duration = duration;
 
     napi_value yawValue;
@@ -1124,16 +1140,15 @@ napi_value MechManager::RotateToEulerAngles(napi_env env, napi_callback_info inf
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
-
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(),
                          "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->RotateToEulerAngles(mechId, rotatePromiseParam->cmdId, rotateToEulerAnglesParam);
     HILOGI("result code: %{public}d ", result);
@@ -1341,15 +1356,14 @@ napi_value MechManager::RotateBySpeed(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
-
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->RotateBySpeed(mechId, rotatePromiseParam->cmdId, rotateBySpeedParam);
     HILOGI("result code: %{public}d ", result);
@@ -1448,15 +1462,14 @@ napi_value MechManager::StopMoving(napi_env env, napi_callback_info info)
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
     rotatePromiseParam->isReturnVoid = true;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
-
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->StopMoving(mechId, rotatePromiseParam->cmdId);
     HILOGI("result code: %{public}d ", result);
@@ -1642,7 +1655,7 @@ napi_value MechManager::IsControlSupported(napi_env env, napi_callback_info info
     napi_value isSupportedResult;
     bool isSupported = false;
 
-    if (CheckControlL1(env)) {
+    if (CheckControlIsControllerL1(env)) {
         HILOGE("Device not support.");
         napi_get_boolean(env, false, &isSupportedResult);
         return isSupportedResult;
@@ -1692,24 +1705,24 @@ napi_value MechManager::Move(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->Move(mechId, rotatePromiseParam->cmdId, moveParams);
     HILOGI("result code: %{public}d ", result);
@@ -1728,7 +1741,7 @@ napi_value MechManager::Move(napi_env env, napi_callback_info info)
     }
     return promise;
 }
- 
+
 napi_value MechManager::MoveBySpeed(napi_env env, napi_callback_info info)
 {
     if (!PreCheckDevice(env)) {
@@ -1742,24 +1755,24 @@ napi_value MechManager::MoveBySpeed(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->MoveBySpeed(mechId, rotatePromiseParam->cmdId, speedParams, duration);
     HILOGI("result code: %{public}d ", result);
@@ -1790,24 +1803,24 @@ napi_value MechManager::TurnBySpeed(napi_env env, napi_callback_info info)
     if (!GetTurnBySpeedParams(env, info, mechId, angleSpeed, duration)) {
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->TurnBySpeed(mechId, rotatePromiseParam->cmdId, angleSpeed, duration);
     HILOGI("result code: %{public}d ", result);
@@ -1908,24 +1921,24 @@ napi_value MechManager::DoAction(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
     int32_t result = mechClient_->DoAction(mechId, rotatePromiseParam->cmdId, actionType);
     HILOGI("result code: %{public}d ", result);
@@ -2012,13 +2025,23 @@ bool MechManager::ParseEventsArray(napi_env env, napi_value eventsArray, std::ve
         std::string errMsg = BuildParamTypeMismatchError(0, "Array", GetNapiValueTypeName(env, eventsArray));
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(), errMsg.c_str());
         HILOGE("%{public}s", errMsg.c_str());
+        return false;
     }
 
     uint32_t arrayLength;
-    napi_get_array_length(env, eventsArray, &arrayLength);
+    status = napi_get_array_length(env, eventsArray, &arrayLength);
+    if (status != napi_ok) {
+        HILOGE("Failed to get array length");
+        return false;
+    }
+    std::vector<MechEventType> tempEvents;
     for (uint32_t i = 0; i < arrayLength; ++i) {
         napi_value value;
-        napi_get_element(env, eventsArray, i, &value);
+        status = napi_get_element(env, eventsArray, i, &value);
+        if (status != napi_ok) {
+            HILOGE("Failed to get element at index %u", i);
+            return false;
+        }
         int32_t mechEventType;
         status = napi_get_value_int32(env, value, &mechEventType);
         if (status != napi_ok) {
@@ -2027,8 +2050,9 @@ bool MechManager::ParseEventsArray(napi_env env, napi_value eventsArray, std::ve
                     GetNapiValueTypeName(env, value)).c_str());
             return false;
         }
-        outEvents.push_back(static_cast<MechEventType>(mechEventType));
+        tempEvents.push_back(static_cast<MechEventType>(mechEventType));
     }
+    outEvents = std::move(tempEvents);
     return true;
 }
 
@@ -2082,7 +2106,7 @@ napi_value MechManager::OnBatteryLevelChange(napi_env env, napi_callback_info in
     if (CheckControlL1(env)) {
         return nullptr;
     }
- 
+
     size_t argc = PARAM_COUNT_TWO;
     napi_value args[PARAM_COUNT_TWO];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
@@ -2092,7 +2116,7 @@ napi_value MechManager::OnBatteryLevelChange(napi_env env, napi_callback_info in
         HILOGE("%{public}s", BuildParamRequiredError(argc).c_str());
         return nullptr;
     }
- 
+
     napi_valuetype type;
     napi_typeof(env, args[0], &type);
     if (type != napi_number) {
@@ -2101,10 +2125,10 @@ napi_value MechManager::OnBatteryLevelChange(napi_env env, napi_callback_info in
         HILOGE("%{public}s", BuildParamTypeMismatchError(0, "number", NapiValueTypeToString(type)).c_str());
         return nullptr;
     }
- 
+
     int32_t mechId = 0;
     napi_get_value_int32(env, args[0], &mechId);
- 
+
     napi_typeof(env, args[1], &type);
     if (type != napi_function) {
         napi_throw_business_error(env, MechNapiErrorCode::PARAMETER_CHECK_FAILED,
@@ -2112,7 +2136,7 @@ napi_value MechManager::OnBatteryLevelChange(napi_env env, napi_callback_info in
         HILOGE("%{public}s", BuildParamTypeMismatchError(1, "function", NapiValueTypeToString(type)).c_str());
         return nullptr;
     }
- 
+
     napi_ref callbackRef = nullptr;
     napi_status status = napi_create_reference(env, args[1], 1, &callbackRef);
     if (status != napi_ok || callbackRef == nullptr) {
@@ -2125,14 +2149,14 @@ napi_value MechManager::OnBatteryLevelChange(napi_env env, napi_callback_info in
         }
         return nullptr;
     }
- 
+
     CallbackFunctionInfo callbackFunctionInfo = {env, callbackRef};
     int32_t result = ExecuteOnBatteryLevelChange(mechId, callbackFunctionInfo);
     // Note: ExecuteOnBatteryLevelChange already deletes callbackRef on failure, do not double-free
     ProcessOnResultCode(env, result);
     return nullptr;
 }
- 
+
 napi_value MechManager::OffBatteryLevelChange(napi_env env, napi_callback_info info)
 {
     if (CheckEmulator(env)) {
@@ -2141,7 +2165,7 @@ napi_value MechManager::OffBatteryLevelChange(napi_env env, napi_callback_info i
     if (CheckControlL1(env)) {
         return nullptr;
     }
- 
+
     size_t argc = PARAM_COUNT_TWO;
     napi_value args[PARAM_COUNT_TWO];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
@@ -2151,7 +2175,7 @@ napi_value MechManager::OffBatteryLevelChange(napi_env env, napi_callback_info i
         HILOGE("%{public}s", BuildParamRequiredError(argc).c_str());
         return nullptr;
     }
- 
+
     napi_valuetype type;
     napi_typeof(env, args[0], &type);
     if (type != napi_number) {
@@ -2160,10 +2184,10 @@ napi_value MechManager::OffBatteryLevelChange(napi_env env, napi_callback_info i
         HILOGE("%{public}s", BuildParamTypeMismatchError(0, "number", NapiValueTypeToString(type)).c_str());
         return nullptr;
     }
- 
+
     int32_t mechId = 0;
     napi_get_value_int32(env, args[0], &mechId);
- 
+
     napi_value callbackValue = nullptr;
     bool hasCallback = false;
     if (argc >= PARAM_COUNT_TWO) {
@@ -2173,51 +2197,10 @@ napi_value MechManager::OffBatteryLevelChange(napi_env env, napi_callback_info i
             hasCallback = true;
         }
     }
- 
+
     int32_t result = ExecuteOffBatteryLevelChange(mechId, env, hasCallback ? &callbackValue : nullptr);
     ProcessOffResultCode(env, result);
     return nullptr;
-}
-
-napi_value MechManager::GetDeviceAdsorbState(napi_env env, napi_callback_info info)
-{
-    if (!PreCheckDevice(env)) {
-        return nullptr;
-    }
-    size_t argc = 1;
-    napi_value args[1];
-    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
-    if (argc < 1) {
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
-            BuildParamRequiredError(argc).c_str());
-        return nullptr;
-    }
-    int32_t mechId;
-    napi_status status = napi_get_value_int32(env, args[0], &mechId);
-    if (status != napi_ok) {
-        napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
-            BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
-        return nullptr;
-    }
-
-    AttachmentState state = AttachmentState::UNKNOWN;
-    if (!InitMechClient()) {
-        HILOGE("Init Mech Client failed.");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
-    int32_t result = mechClient_->GetDeviceAdsorbState(mechId, state);
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::DEVICE_NOT_CONNECTED).c_str(), "Device not connected");
-        return nullptr;
-    }
-    if (result != ERR_OK) {
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
-    napi_value stateValue;
-    napi_create_int32(env, static_cast<int32_t>(state), &stateValue);
-    return stateValue;
 }
 
 napi_value MechManager::ConnectDevice(napi_env env, napi_callback_info info)
@@ -2232,11 +2215,11 @@ napi_value MechManager::ConnectDevice(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
- 
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
@@ -2246,13 +2229,21 @@ napi_value MechManager::ConnectDevice(napi_env env, napi_callback_info info)
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().connectCallbackMutex_);
         JsMechManagerService::GetInstance().connectCallback_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
+    if (!InitMechClient()) {
+        HILOGE("InitMechClient failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
     }
+    RegisterCmdChannel();
+    sptr<JsMechManagerStub> cmdChannelStub = cmdChannel_;
+    if (cmdChannelStub == nullptr) {
+        cmdChannelStub = new JsMechManagerStub();
+        sptr<IRemoteObject::DeathRecipient> deathListener = new CmdChannelDeathListener();
+        cmdChannelStub->SetDeathRecipient(deathListener);
+    }
 
-    int32_t result = mechClient_->ConnectDevice(rotatePromiseParam->cmdId, addrInfo, connectParam);
+    int32_t result = mechClient_->StartConnectDevice(
+        rotatePromiseParam->cmdId, addrInfo, connectParam, cmdChannelStub);
     HILOGI("ConnectDevice result code: %{public}d ", result);
     if (result != ERR_OK) {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().connectCallbackMutex_);
@@ -2299,7 +2290,7 @@ bool MechManager::GetConnectDeviceParam(napi_env env, napi_callback_info info,
     }
     napi_value identifierValue;
     if (napi_get_named_property(env, connectParamObj, "identifier", &identifierValue) == napi_ok) {
-        napi_get_value_int32(env, identifierValue, &connectParam.identifier);
+        napi_get_value_uint32(env, identifierValue, &connectParam.identifier);
     }
     napi_value custdataValue;
     if (napi_get_named_property(env, connectParamObj, "custdata", &custdataValue) == napi_ok) {
@@ -2335,20 +2326,20 @@ napi_value MechManager::DisconnectDevice(napi_env env, napi_callback_info info)
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
- 
+
     std::shared_ptr<RotatePrimiseFulfillmentParam> rotatePromiseParam =
         std::make_shared<RotatePrimiseFulfillmentParam>();
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    {
-        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
-        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
     if (!InitMechClient() || !RegisterCmdChannel()) {
         HILOGE("RegisterCmdChannel failed;");
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
+    }
+    {
+        std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
+        JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
     }
 
     int32_t result = mechClient_->DisconnectDevice(rotatePromiseParam->cmdId, mechId);
@@ -2359,6 +2350,47 @@ napi_value MechManager::DisconnectDevice(napi_env env, napi_callback_info info)
     }
     ProcessOnResultCode(env, result);
     return promise;
+}
+
+napi_value MechManager::GetDeviceAdsorbState(napi_env env, napi_callback_info info)
+{
+    if (!PreCheckDevice(env)) {
+        return nullptr;
+    }
+    size_t argc = 1;
+    napi_value args[1];
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    if (argc < 1) {
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
+            BuildParamRequiredError(argc).c_str());
+        return nullptr;
+    }
+    int32_t mechId;
+    napi_status status = napi_get_value_int32(env, args[0], &mechId);
+    if (status != napi_ok) {
+        napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
+            BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
+        return nullptr;
+    }
+
+    AttachmentState state = AttachmentState::UNKNOWN;
+    if (!InitMechClient()) {
+        HILOGE("Init Mech Client failed.");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+    int32_t result = mechClient_->GetDeviceAdsorbState(mechId, state);
+    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::DEVICE_NOT_CONNECTED).c_str(), "Device not connected");
+        return nullptr;
+    }
+    if (result != ERR_OK) {
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+    napi_value stateValue;
+    napi_create_int32(env, static_cast<int32_t>(state), &stateValue);
+    return stateValue;
 }
 
 bool MechManager::GetSearchTargetParam(napi_env env, napi_callback_info info,
@@ -2419,7 +2451,7 @@ napi_value MechManager::CreateEulerAngles(napi_env env, const EulerAngles &degre
     napi_value roll;
     napi_create_double(env, degree.roll, &roll);
     napi_set_named_property(env, obj, "roll", roll);
-    
+
     napi_value pitch;
     napi_create_double(env, degree.pitch, &pitch);
     napi_set_named_property(env, obj, "pitch", pitch);
@@ -2552,20 +2584,20 @@ bool MechManager::GetMoveParams(napi_env env, napi_callback_info info,
     size_t argc = 2;
     napi_value args[2];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < PARAM_COUNT_TWO) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     napi_value moveParamsNapiObj = args[1];
     napi_value distanceNapiValue;
     napi_value angleNapiValue;
@@ -2600,20 +2632,20 @@ bool MechManager::GetMoveBySpeedParams(napi_env env, napi_callback_info info,
     size_t argc = 3;
     napi_value args[3];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < THREE) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     status = napi_get_value_int32(env, args[PARAM_COUNT_TWO], &duration);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
@@ -2621,7 +2653,7 @@ bool MechManager::GetMoveBySpeedParams(napi_env env, napi_callback_info info,
                 GetNapiValueTypeName(env, args[PARAM_COUNT_TWO])).c_str());
         return false;
     }
- 
+
     napi_value speedParamsNapiObj = args[1];
     napi_value speedNapiValue;
     napi_value angleNapiValue;
@@ -2650,20 +2682,20 @@ bool MechManager::GetTurnBySpeedParams(napi_env env, napi_callback_info info,
     size_t argc = 3;
     napi_value args[3];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < THREE) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     double value = 0.0f;
     status = napi_get_value_double(env, args[1], &value);
     if (status != napi_ok) {
@@ -2672,7 +2704,7 @@ bool MechManager::GetTurnBySpeedParams(napi_env env, napi_callback_info info,
         return false;
     }
     angleSpeed = static_cast<float>(value);
- 
+
     status = napi_get_value_int32(env, args[PARAM_COUNT_TWO], &duration);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
@@ -2689,20 +2721,20 @@ bool MechManager::GetDoActionParams(napi_env env, napi_callback_info info,
     size_t argc = 2;
     napi_value args[2];
     napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
- 
+
     if (argc < PARAM_COUNT_TWO) {
         napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamRequiredError(argc).c_str());
         return false;
     }
- 
+
     napi_status status = napi_get_value_int32(env, args[0], &mechId);
     if (status != napi_ok) {
         napi_throw_type_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return false;
     }
- 
+
     int32_t value = 0;
     status = napi_get_value_int32(env, args[1], &value);
     if (status != napi_ok) {
@@ -2713,7 +2745,7 @@ bool MechManager::GetDoActionParams(napi_env env, napi_callback_info info,
     actionType = static_cast<ActionType>(value);
     return true;
 }
- 
+
 int32_t MechManager::ExecuteSubscribe(
     std::vector<MechEventType> &mechEventTypes, CallbackFunctionInfo &callbackFunctionInfo)
 {
@@ -2739,14 +2771,15 @@ int32_t MechManager::ExecuteSubscribe(
                 napi_delete_reference(callbackFunctionInfo.env, callbackFunctionInfo.callbackRef);
                 return false;
             }
+            callbackSet.insert(callbackFunctionInfo);
+            JsMechManagerService::GetInstance().subscribeCallback_[mechEventType] = callbackSet;
             registerResult = mechClient_->RegisterSubscribeChannel(baseChannel_, mechEventType);
             if (registerResult != ERR_OK) {
                 HILOGE("RegisterSubscribeChannel failed.");
+                JsMechManagerService::GetInstance().subscribeCallback_.erase(mechEventType);
                 napi_delete_reference(callbackFunctionInfo.env, callbackFunctionInfo.callbackRef);
                 return registerResult;
             }
-            callbackSet.insert(callbackFunctionInfo);
-            JsMechManagerService::GetInstance().subscribeCallback_[mechEventType] = callbackSet;
             HILOGI("Init channel end and add new callback.");
         }
     }
@@ -2770,7 +2803,7 @@ void MechManager::ProcessUnsubscribeForEvent(MechEventType mechEventType, int32_
 int32_t MechManager::ExecuteUnSubscribe(std::vector<MechEventType> &mechEventTypes)
 {
     HILOGI("ExecuteUnSubscribe the callback function, mechEventTypes size: %{public}zu;", mechEventTypes.size());
-    
+
     int32_t registerResult = ERR_OK;
     std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().subscribeCallbackMutex_);
     for (const MechEventType& mechEventType : mechEventTypes) {
@@ -2811,7 +2844,7 @@ int32_t MechManager::ExecuteOnBatteryLevelChange(int32_t mechId, CallbackFunctio
     }
     return registerResult;
 }
- 
+
 int32_t MechManager::ExecuteOffBatteryLevelChange(int32_t mechId, napi_env env, napi_value *callback)
 {
     if (!InitMechClient()) {
@@ -2861,7 +2894,7 @@ int32_t MechManager::ExecuteOffBatteryLevelChange(int32_t mechId, napi_env env, 
     }
     return registerResult;
 }
- 
+
 bool MechManager::InitBatteryLevelStub()
 {
     if (batteryLevelStub_ != nullptr) {
@@ -2981,6 +3014,9 @@ static void DefineExtraEnums(napi_env env, napi_value exports)
         {"REACH_OBSTACLE", 3}, {"LOW_POWER", 4}});
     napi_set_named_property(env, exports, "MechEventType", mechEventTypeEnum);
 
+    napi_value addressTypeEnum = CreateEnumObject(env, {{"BLE_ADDR", 0}});
+    napi_set_named_property(env, exports, "AddressType", addressTypeEnum);
+
     napi_value adsorbStateEnum =
         CreateEnumObject(env, {{"UNKNOWN", -1}, {"ADSORBED", 0}, {"UNADSORBED", 1}});
     napi_set_named_property(env, exports, "AdsorbState", adsorbStateEnum);
@@ -3026,9 +3062,6 @@ static napi_value DefineEnums(napi_env env, napi_value exports)
 
     DefineExtraEnums(env, exports);
 
-    napi_value addressTypeEnum = CreateEnumObject(env, {{"BLE_ADDR", 0}});
-    napi_set_named_property(env, exports, "AddressType", addressTypeEnum);
-
     return exports;
 }
 
@@ -3067,9 +3100,9 @@ napi_value Init(napi_env env, napi_value exports)
         DECLARE_NAPI_FUNCTION("unSubscribe", MechManager::UnSubscribe),
         DECLARE_NAPI_FUNCTION("onBatteryLevelChange", MechManager::OnBatteryLevelChange),
         DECLARE_NAPI_FUNCTION("offBatteryLevelChange", MechManager::OffBatteryLevelChange),
-        DECLARE_NAPI_FUNCTION("getDeviceAdsorbState", MechManager::GetDeviceAdsorbState),
         DECLARE_NAPI_FUNCTION("connectDevice", MechManager::ConnectDevice),
         DECLARE_NAPI_FUNCTION("disconnectDevice", MechManager::DisconnectDevice),
+        DECLARE_NAPI_FUNCTION("getDeviceAdsorbState", MechManager::GetDeviceAdsorbState),
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

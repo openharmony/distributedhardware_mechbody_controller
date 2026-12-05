@@ -27,6 +27,9 @@
 
 using namespace OHOS::MechBodyController;
 
+// Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_3 = 3;
+
 namespace {
     const std::string TAG = "McCommandBaseFuzzTest";
 
@@ -134,7 +137,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider provider(data, size);
-    uint8_t testType = provider.ConsumeIntegral<uint8_t>() % 3;
+    uint8_t testType = provider.ConsumeIntegral<uint8_t>() % FUZZ_VAL_3;
 
     switch (static_cast<TestFunctionId>(testType)) {
         case TestFunctionId::FUZZ_COMMAND_BASE_UNMARSHAL:

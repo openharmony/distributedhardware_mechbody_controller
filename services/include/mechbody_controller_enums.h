@@ -21,6 +21,9 @@ namespace MechBodyController {
 
 constexpr uint8_t MC_CONFIG_VERSION = 0x00;
 
+constexpr const char* PARAM_FIRST_CONNECT_SHOWN = "persist.mechbody.first_connect_shown";
+constexpr const char* PARAM_TRACKING_ENABLED = "persist.mechbody.tracking_enabled";
+
 constexpr uint16_t CMD_TYPE_BUTTON_EVENT_NOTIFY = 0x0240;
 constexpr uint16_t CMD_TYPE_PARAM_NOTIFY = 0x0241;
 constexpr uint16_t CMD_TYPE_ATTITUDE_NOTIFY = 0x0242;
@@ -50,15 +53,6 @@ constexpr size_t BIT_OFFSET_7 = 7;
 constexpr size_t BIT_OFFSET_8 = 8;
 constexpr size_t BIT_OFFSET_10 = 10;
 constexpr size_t BIT_OFFSET_13 = 13;
-constexpr uint8_t CODENUM_0 = 0;
-constexpr uint8_t CODENUM_1 = 1;
-constexpr uint8_t CODENUM_2 = 2;
-constexpr uint8_t CODENUM_3 = 3;
-constexpr uint8_t CODENUM_4 = 4;
-constexpr uint8_t CODENUM_5 = 5;
-constexpr uint8_t CODENUM_6 = 6;
-constexpr uint8_t CODENUM_7 = 7;
-constexpr uint16_t CODENUM_100 = 100;
 constexpr float FLOAT_EPSILON = 0.01f;
 constexpr int32_t CMD_PRIORITY_HIGH = 5;
 constexpr int32_t CMD_PRIORITY_MIDDLE = 3;
@@ -243,12 +237,12 @@ enum class SpeedGear: int32_t {
     MIDDLE_SPEED = 1,
     HIGH_SPEED = 2
 };
- 
+
 enum class MarchingMode: int32_t {
     TURN_THEN_MOVE = 0, // 先转动再移动
     TURNING_MOVING = 1, // 边移动边转动
 };
- 
+
 enum class ActionType: int32_t {
     LANDSCAPE_PORTRAIT_SWITCH = 0,
     PATROL_MODE = 1,
@@ -275,7 +269,7 @@ enum class ActionType: int32_t {
     LOW_POWER = 2005,
     THINKING = 2006
 };
- 
+
 enum class MechEventType: int32_t {
     DEVICE_ADSORBED = 0,
     DEVICE_UNADSORBED = 1,
@@ -283,7 +277,7 @@ enum class MechEventType: int32_t {
     REACH_OBSTACLE = 3,
     LOW_POWER = 4,
 };
- 
+
 enum class AddressType: int32_t {
     BLE_ADDR = 0,
 };

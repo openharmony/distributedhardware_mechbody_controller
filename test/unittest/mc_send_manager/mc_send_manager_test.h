@@ -12,13 +12,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
+
 #ifndef MECH_CONNECT_MANAGER_TEST_H
 #define MECH_CONNECT_MANAGER_TEST_H
 #include "mc_send_adapter.h"
- 
+
 #include "gtest/gtest.h"
- 
+
 namespace OHOS {
 namespace MechBodyController {
 class MechSendManagerTest : public testing::Test {
@@ -28,8 +28,7 @@ public:
     void SetUp();
     void TearDown();
 
-private:
-    std::shared_ptr<TransportSendAdapter> transportSendAdapterTest_;
+    static std::shared_ptr<TransportSendAdapter> transportSendAdapterTest_;
 };
 } // namespace MechBodyController
 } // namespace OHOS
