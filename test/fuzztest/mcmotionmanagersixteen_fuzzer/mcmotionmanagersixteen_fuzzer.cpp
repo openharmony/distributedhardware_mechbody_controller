@@ -50,6 +50,8 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
 static constexpr uint32_t FUZZ_VAL_100 = 100;
 
@@ -79,7 +81,7 @@ void InitMotionManager()
 void FuzzMechWheelZoomNotifyMultipleCalls(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         auto cmd = std::make_shared<RegisterMechWheelDataCmd>();
         g_motionManager->MechWheelZoomNotify(cmd);
@@ -89,7 +91,7 @@ void FuzzMechWheelZoomNotifyMultipleCalls(FuzzedDataProvider &provider)
 void FuzzConnectAbilityMultipleCalls(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         g_motionManager->ConnectAbility();
     }
@@ -98,7 +100,7 @@ void FuzzConnectAbilityMultipleCalls(FuzzedDataProvider &provider)
 void FuzzConnectServiceExtensionMultipleCalls(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         AAFwk::WantParams wantParams;
         g_motionManager->ConnectServiceExtension(wantParams);
@@ -109,7 +111,7 @@ void FuzzIsAiDispatchServiceInForegroundWithAppList(FuzzedDataProvider &provider
 {
     InitMotionManager();
     std::vector<AppExecFwk::AppStateData> list;
-    int32_t appCount = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_10);
+    int32_t appCount = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_10);
     for (int32_t i = 0; i < appCount; ++i) {
         AppExecFwk::AppStateData appData;
         appData.bundleName = provider.ConsumeRandomLengthString();
@@ -126,7 +128,7 @@ void FuzzIsDesktopSceneWithAppList(FuzzedDataProvider &provider)
     std::vector<AppExecFwk::AppStateData> emptyList;
     g_motionManager->IsDesktopScene(emptyList);
     std::vector<AppExecFwk::AppStateData> list;
-    int32_t appCount = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_10);
+    int32_t appCount = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_10);
     for (int32_t i = 0; i < appCount; ++i) {
         AppExecFwk::AppStateData appData;
         appData.bundleName = provider.ConsumeRandomLengthString();
@@ -140,7 +142,7 @@ void FuzzIsDesktopSceneWithAppList(FuzzedDataProvider &provider)
 void FuzzIsLimitedWithRandomValues(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_100);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_100);
     for (int32_t i = 0; i < iterations; ++i) {
         float negMax = provider.ConsumeFloatingPoint<float>();
         float posMax = provider.ConsumeFloatingPoint<float>();

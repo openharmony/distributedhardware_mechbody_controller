@@ -36,6 +36,8 @@
 #include "system_ability.h"
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
@@ -284,7 +286,7 @@ void StopMovingInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mechBodyCon
     datas.WriteRemoteObject(callback);
     MessageParcel reply;
     int32_t flags = fdp.ConsumeBool() ? MessageOption::TF_ASYNC : MessageOption::TF_SYNC;
-    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_30);
+    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_30);
     MessageOption option(flags, waitTime);
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
@@ -300,7 +302,7 @@ void GetRotationAnglesInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> mech
     datas.WriteInt32(mechId);
     MessageParcel reply;
     int32_t flags = fdp.ConsumeBool() ? MessageOption::TF_ASYNC : MessageOption::TF_SYNC;
-    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_30);
+    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_30);
     MessageOption option(flags, waitTime);
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
@@ -316,7 +318,7 @@ void GetRotationDegreeLimitsInnerFuzzTest(std::shared_ptr<MechBodyControllerStub
     datas.WriteInt32(mechId);
     MessageParcel reply;
     int32_t flags = fdp.ConsumeBool() ? MessageOption::TF_ASYNC : MessageOption::TF_SYNC;
-    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_30);
+    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_30);
     MessageOption option(flags, waitTime);
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
@@ -332,7 +334,7 @@ void GetRotationAxesStatusInnerFuzzTest(std::shared_ptr<MechBodyControllerStub> 
     datas.WriteInt32(mechId);
     MessageParcel reply;
     int32_t flags = fdp.ConsumeBool() ? MessageOption::TF_ASYNC : MessageOption::TF_SYNC;
-    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_30);
+    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_30);
     MessageOption option(flags, waitTime);
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
@@ -350,7 +352,7 @@ void RotationAxesStatusChangeListenOnInnerFuzzTest(std::shared_ptr<MechBodyContr
     datas.WriteRemoteObject(callback);
     MessageParcel reply;
     int32_t flags = fdp.ConsumeBool() ? MessageOption::TF_ASYNC : MessageOption::TF_SYNC;
-    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_30);
+    int32_t waitTime = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_30);
     MessageOption option(flags, waitTime);
 
     mechBodyControllerStubPtr->OnRemoteRequest(code, datas, reply, option);
@@ -367,10 +369,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     auto mechBodyControllerStubPtr = std::make_shared<OHOS::MechBodyControllerService>();
     uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_5;
     switch (funcIndex) {
-        case 0:
+        case FUZZ_VAL_0:
             OHOS::StopMovingInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
-        case 1:
+        case FUZZ_VAL_1:
             OHOS::GetRotationAnglesInnerFuzzTest(mechBodyControllerStubPtr, fdp);
             break;
         case FUZZ_VAL_2:

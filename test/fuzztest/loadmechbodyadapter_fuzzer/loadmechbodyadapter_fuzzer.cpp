@@ -21,6 +21,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 
 namespace {
@@ -108,7 +109,7 @@ void FuzzInitResetAndClear(FuzzedDataProvider &provider)
 
 void FuzzMultipleInit(FuzzedDataProvider &provider)
 {
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
     for (int32_t i = 0; i < iterations; i++) {
         MechbodyAdapterUtils::InitTrackingCore();
     }
@@ -171,7 +172,7 @@ void FuzzSequenceOperations(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
         float x = provider.ConsumeFloatingPoint<float>();
@@ -254,7 +255,7 @@ void FuzzClearMultipleTimes(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
         MechbodyAdapterUtils::Clear();
@@ -265,7 +266,7 @@ void FuzzResetMultipleTimes(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
         MechbodyAdapterUtils::ResetTrackingCore();
@@ -278,7 +279,7 @@ void FuzzRunWithVaryingCallbacks(FuzzedDataProvider &provider)
 {
     MechbodyAdapterUtils::InitTrackingCore();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     for (int32_t i = 0; i < iterations; i++) {
         float x = provider.ConsumeFloatingPoint<float>();

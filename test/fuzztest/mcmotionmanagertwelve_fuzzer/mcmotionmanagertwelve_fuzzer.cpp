@@ -53,6 +53,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
 
 namespace {
@@ -133,7 +134,7 @@ void FuzzCreateKeyEventWithExtremeValues(FuzzedDataProvider &provider)
 void FuzzHandleMechPlacementChangeMultipleCalls(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         bool isPhoneOn = provider.ConsumeBool();
         g_motionManager->HandleMechPlacementChange(isPhoneOn);

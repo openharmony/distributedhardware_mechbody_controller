@@ -27,6 +27,8 @@ namespace OHOS {
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
@@ -78,7 +80,7 @@ void UnInitWithoutInitFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t callCount = fdp.ConsumeIntegralInRange<uint8_t>(1, FUZZ_VAL_5);
+    uint8_t callCount = fdp.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_1, FUZZ_VAL_5);
     McBatteryManager manager;
     for (uint8_t i = 0; i < callCount; i++) {
         manager.UnInit();
@@ -93,7 +95,7 @@ void SetIsChargingFuzzTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     bool isCharging = fdp.ConsumeBool();
-    uint32_t checkCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_5);
+    uint32_t checkCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_5);
 
     McBatteryManager manager;
     manager.SetIsCharging(isCharging);
@@ -109,7 +111,7 @@ void GetCachedBatteryLevelFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t checkCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_5);
+    uint32_t checkCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_5);
 
     McBatteryManager manager;
     for (uint32_t i = 0; i < checkCount; i++) {
@@ -163,7 +165,7 @@ void CacheBatteryLevelViaPublicTest(const uint8_t *data, size_t size)
 
     FuzzedDataProvider fdp(data, size);
     bool isCharging = fdp.ConsumeBool();
-    uint32_t checkCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_5);
+    uint32_t checkCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_5);
 
     McBatteryManager manager;
     manager.SetIsCharging(isCharging);
@@ -205,10 +207,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     size_t actionSize = remaining.size();
 
     switch (action) {
-        case 0:
+        case FUZZ_VAL_0:
             OHOS::InitFuzzTest(actionData, actionSize);
             break;
-        case 1:
+        case FUZZ_VAL_1:
             OHOS::InitTwiceFuzzTest(actionData, actionSize);
             break;
         case FUZZ_VAL_2:

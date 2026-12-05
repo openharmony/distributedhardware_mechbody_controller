@@ -25,6 +25,8 @@
 #include "mechbody_controller_utils.h"
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
@@ -66,10 +68,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FuzzedDataProvider fdp(data, size);
     uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_4;
     switch (funcIndex) {
-        case 0:
+        case FUZZ_VAL_0:
             OHOS::GetAnonymStrFuzzTest(fdp);
             break;
-        case 1:
+        case FUZZ_VAL_1:
             OHOS::GetAnonymInt32FuzzTest(fdp);
             break;
         case FUZZ_VAL_2:

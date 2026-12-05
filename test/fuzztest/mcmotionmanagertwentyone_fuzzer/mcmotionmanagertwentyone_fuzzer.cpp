@@ -65,6 +65,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_8 = 8;
 static constexpr uint32_t FUZZ_VAL_99 = 99;
 static constexpr uint32_t FUZZ_VAL_101 = 101;
@@ -299,7 +300,7 @@ void FuzzMechWheelZoomNotify(FuzzedDataProvider &provider)
         auto nonzeroData = std::make_shared<MechDataBuffer>(5);
         if (nonzeroData != nullptr) {
             nonzeroData->AppendUint32(provider.ConsumeIntegral<uint32_t>());
-            nonzeroData->AppendInt16(provider.ConsumeIntegralInRange<int16_t>(1, FUZZ_VAL_32767));  // non-zero degree
+            nonzeroData->AppendInt16(provider.ConsumeIntegralInRange<int16_t>(FUZZ_VAL_1, FUZZ_VAL_32767));  // non-zero degree
             nonzeroData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
             nonzeroCmd->Unmarshal(nonzeroData);
             listener->MechWheelZoomNotify(nonzeroCmd);

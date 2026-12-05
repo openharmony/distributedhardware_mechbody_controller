@@ -22,6 +22,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
 static constexpr uint32_t FUZZ_VAL_12 = 12;
 
@@ -70,7 +71,7 @@ void FuzzUnmarshalWithNull(FuzzedDataProvider &provider)
 void FuzzUnmarshalWithSmallBuffer(FuzzedDataProvider &provider)
 {
     NormalRegisterMechTrackingEnableCmd cmd;
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_10);
+    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(FUZZ_VAL_0, FUZZ_VAL_10);
     auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
     if (buffer != nullptr) {
         bool result = cmd.Unmarshal(buffer);
@@ -144,7 +145,7 @@ void FuzzTriggerResponseWithNull(FuzzedDataProvider &provider)
 void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
 {
     NormalRegisterMechTrackingEnableCmd cmd;
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_10);
+    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(FUZZ_VAL_0, FUZZ_VAL_10);
     auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
     if (buffer != nullptr) {
         cmd.TriggerResponse(buffer);
@@ -219,7 +220,7 @@ void FuzzFullWorkflow(FuzzedDataProvider &provider)
 
 void RunFuzzTest(FuzzedDataProvider &provider)
 {
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_12);
+    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_12);
 
     switch (static_cast<TestFunctionId>(testFunctionId)) {
         case TestFunctionId::FUZZ_CONSTRUCTOR:

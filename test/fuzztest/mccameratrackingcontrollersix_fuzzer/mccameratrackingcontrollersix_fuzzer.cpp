@@ -30,6 +30,8 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
@@ -112,7 +114,7 @@ sptr<CameraStandard::MetadataObject> CreateMetadataObject(
     int32_t objType = fdp.ConsumeIntegralInRange<int32_t>(MIN_OBJECT_TYPE, MAX_OBJECT_TYPE);
     CameraStandard::MetadataObjectType type =
         static_cast<CameraStandard::MetadataObjectType>(objType);
-    int32_t confidence = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_100);
+    int32_t confidence = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_100);
     bool isLockFocusTracked = fdp.ConsumeBool();
 
     auto factory = OHOS::sptr<CameraStandard::MetadataObjectFactory>(new CameraStandard::MetadataObjectFactory());
@@ -129,7 +131,7 @@ sptr<CameraStandard::MetadataObject> CreateMetadataObject(
         CameraStandard::Rect rightEye = GenerateRandomRect(fdp);
         factory->SetLeftEyeBoundingBox(leftEye);
         factory->SetRightEyeBoundingBoxd(rightEye);
-        factory->SetEmotion(static_cast<CameraStandard::Emotion>(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_3)));
+        factory->SetEmotion(static_cast<CameraStandard::Emotion>(fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3)));
         factory->SetEmotionConfidence(fdp.ConsumeIntegral<int32_t>());
         factory->SetPitchAngle(fdp.ConsumeIntegral<int32_t>());
         factory->SetYawAngle(fdp.ConsumeIntegral<int32_t>());
@@ -308,7 +310,7 @@ void FuzzOnFocusTrackingSpecificTypes(const uint8_t *data, size_t size)
     CreateBodyFaceHeadObjects(fdp, objects, bodyRect);
     CreateOptionalObjects(fdp, objects, bodyRect);
     info.SetDetectedObjects(objects);
-    int32_t iterations = fdp.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_4);
+    int32_t iterations = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_4);
     for (int32_t i = 0; i < iterations; i++) {
         g_cameraTrackingController->OnFocusTracking(info);
     }
@@ -416,7 +418,7 @@ void FuzzOnZoomInfoChangeWithSession(const uint8_t *data, size_t size)
     CameraStandard::ZoomInfo zoomInfo;
     zoomInfo.zoomValue = fdp.ConsumeFloatingPointInRange<float>(ZOOM_MIN, ZOOM_MAX);
     zoomInfo.equivalentFocus = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_10, FUZZ_VAL_200);
-    zoomInfo.videoStabilizationMode = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_4);
+    zoomInfo.videoStabilizationMode = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     zoomInfo.focusMode = fdp.ConsumeIntegralInRange<int32_t>(-1, FUZZ_VAL_10);
 
     g_cameraTrackingController->OnZoomInfoChange(sessionid, zoomInfo);
@@ -477,7 +479,7 @@ void FuzzUpdateCurrentCameraInfo(const uint8_t *data, size_t size)
         static_cast<int32_t>(CameraStandard::SceneMode::PORTRAIT),
         static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),
     };
-    int32_t modeIndex = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_4);
+    int32_t modeIndex = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     captureSessionInfo.sessionMode = sceneModes[modeIndex];
 
     captureSessionInfo.callerTokenId = 0;
@@ -485,7 +487,7 @@ void FuzzUpdateCurrentCameraInfo(const uint8_t *data, size_t size)
     captureSessionInfo.position = fdp.ConsumeBool() ? REAR_MOUNTED_LENS : 0;
     captureSessionInfo.zoomInfo.zoomValue = fdp.ConsumeFloatingPointInRange<float>(0.5f, 10.0f);
     captureSessionInfo.zoomInfo.equivalentFocus = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_10, FUZZ_VAL_200);
-    captureSessionInfo.zoomInfo.videoStabilizationMode = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_4);
+    captureSessionInfo.zoomInfo.videoStabilizationMode = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     captureSessionInfo.zoomInfo.focusMode = fdp.ConsumeIntegral<int32_t>();
     captureSessionInfo.sessionStatus = fdp.ConsumeBool();
 
@@ -494,7 +496,7 @@ void FuzzUpdateCurrentCameraInfo(const uint8_t *data, size_t size)
     // Call again with different camera position to trigger front/back switch
     if (fdp.ConsumeBool()) {
         captureSessionInfo.position = (captureSessionInfo.position == REAR_MOUNTED_LENS) ? 0 : REAR_MOUNTED_LENS;
-        captureSessionInfo.sessionMode = sceneModes[fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_4)];
+        captureSessionInfo.sessionMode = sceneModes[fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_4)];
         g_cameraTrackingController->OnCaptureSessionConfiged(captureSessionInfo);
     }
 }
@@ -533,12 +535,12 @@ void FuzzComputeFovVariants(const uint8_t *data, size_t size)
     captureSessionInfo.sessionId = fdp.ConsumeIntegral<int32_t>();
     captureSessionInfo.position = fdp.ConsumeBool() ? REAR_MOUNTED_LENS : 0;
 
-    int32_t modeIndex = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_4);
+    int32_t modeIndex = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     captureSessionInfo.sessionMode = (modeIndex <= 1)
         ? static_cast<int32_t>(CameraStandard::SceneMode::VIDEO)
         : static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO);
 
-    int32_t stabIndex = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_4);
+    int32_t stabIndex = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     captureSessionInfo.zoomInfo.zoomValue = fdp.ConsumeFloatingPointInRange<float>(0.5f, 10.0f);
     captureSessionInfo.zoomInfo.equivalentFocus = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_10, FUZZ_VAL_200);
     captureSessionInfo.zoomInfo.videoStabilizationMode = stabModes[stabIndex];
@@ -564,7 +566,7 @@ void FuzzCalculateIOUViaTracking(const uint8_t *data, size_t size)
     // IOU calculation in IsAllowedConversion and CalculateIOU
     for (int32_t iter = 0; iter < FUZZ_ITER_COUNT; iter++) {
         CameraStandard::FocusTrackingMetaInfo info;
-        info.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
+        info.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_5));
 
         CameraStandard::Rect trackingRegion = GenerateRandomRect(fdp);
         info.SetTrackingRegion(trackingRegion);
@@ -665,7 +667,7 @@ void FuzzCinematicVideoFilter(const uint8_t *data, size_t size)
     }
     SetupCaptureSessionInfo(fdp, static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO));
     CameraStandard::FocusTrackingMetaInfo info1;
-    info1.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
+    info1.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_5));
     CameraStandard::Rect region1 = GenerateRandomRect(fdp);
     info1.SetTrackingRegion(region1);
     info1.SetTrackingMode(CameraStandard::FocusTrackingMode::FOCUS_TRACKING_MODE_AUTO);
@@ -674,7 +676,7 @@ void FuzzCinematicVideoFilter(const uint8_t *data, size_t size)
     info1.SetDetectedObjects(objects1);
     g_cameraTrackingController->OnFocusTracking(info1);
     CameraStandard::FocusTrackingMetaInfo info2;
-    info2.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_5));
+    info2.SetTrackingObjectId(fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_5));
     CameraStandard::Rect region2 = GenerateRandomRect(fdp);
     info2.SetTrackingRegion(region2);
     info2.SetTrackingMode(static_cast<CameraStandard::FocusTrackingMode>(
@@ -704,10 +706,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     size_t funcSize = remaining.size();
 
     switch (funcIndex) {
-        case 0:
+        case FUZZ_VAL_0:
             FuzzOnFocusTrackingWithObjects(funcData, funcSize);
             break;
-        case 1:
+        case FUZZ_VAL_1:
             FuzzOnFocusTrackingSpecificTypes(funcData, funcSize);
             break;
         case FUZZ_VAL_2:

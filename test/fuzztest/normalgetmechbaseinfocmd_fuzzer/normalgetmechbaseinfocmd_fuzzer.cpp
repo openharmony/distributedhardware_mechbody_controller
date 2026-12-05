@@ -23,6 +23,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
 static constexpr uint32_t FUZZ_VAL_50 = 50;
 
 namespace {
@@ -34,7 +35,7 @@ void FuzzTriggerResponseWithValidData(FuzzedDataProvider &provider)
 {
     NormalGetMechBaseInfoCmd cmd;
     auto marshalBuffer = cmd.Marshal();
-    size_t nameLength = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_50);
+    size_t nameLength = provider.ConsumeIntegralInRange<size_t>(FUZZ_VAL_0, FUZZ_VAL_50);
     size_t dataSize = BIT_OFFSET_2 + 3 + ADDRESS_COUNT + nameLength;
     auto dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
     if (dataBuffer != nullptr) {

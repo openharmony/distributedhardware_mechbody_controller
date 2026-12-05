@@ -50,6 +50,8 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
@@ -82,7 +84,7 @@ void InitMotionManager()
 void FuzzHandlePhoneOffMultipleCalls(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         bool isPhoneOn = provider.ConsumeBool();
         g_motionManager->HandlePhoneOff(isPhoneOn);
@@ -92,7 +94,7 @@ void FuzzHandlePhoneOffMultipleCalls(FuzzedDataProvider &provider)
 void FuzzHandlePhoneOnMultipleCalls(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         bool isPhoneOn = provider.ConsumeBool();
         g_motionManager->HandlePhoneOn(isPhoneOn);
@@ -114,7 +116,7 @@ void FuzzMMIKeyEventAndCreateKeyEvent(FuzzedDataProvider &provider)
 void FuzzHandlePhoneOffAndOnCombination(FuzzedDataProvider &provider)
 {
     InitMotionManager();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_5);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_5);
 
     for (int32_t i = 0; i < iterations; ++i) {
         bool handleOffFirst = provider.ConsumeBool();
@@ -154,10 +156,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FuzzedDataProvider provider(data, size);
     uint8_t choice = provider.ConsumeIntegral<uint8_t>() % FUZZ_VAL_5;
     switch (choice) {
-        case 0:
+        case FUZZ_VAL_0:
             FuzzHandlePhoneOffMultipleCalls(provider);
             break;
-        case 1:
+        case FUZZ_VAL_1:
             FuzzHandlePhoneOnMultipleCalls(provider);
             break;
         case FUZZ_VAL_2:

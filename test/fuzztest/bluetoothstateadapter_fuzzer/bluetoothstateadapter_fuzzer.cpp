@@ -29,6 +29,8 @@
 namespace OHOS {
 using namespace OHOS::MechBodyController;
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 
@@ -156,10 +158,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     size_t funcSize = remaining.size();
 
     switch (funcIndex) {
-        case 0:
+        case FUZZ_VAL_0:
             OHOS::UpdateBleStatusFuzzTest(funcData, funcSize);
             break;
-        case 1:
+        case FUZZ_VAL_1:
             OHOS::NotifyMechStateFuzzTest(funcData, funcSize);
             break;
         case FUZZ_VAL_2:

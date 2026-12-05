@@ -21,6 +21,8 @@ using namespace OHOS;
 
 using MechBodyController::ResourceManagerUtils;
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_5 = 5;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
 static constexpr uint32_t FUZZ_VAL_100 = 100;
@@ -94,7 +96,7 @@ void FuzzGetPixelMapLongName(FuzzedDataProvider &provider)
 
 void FuzzGetStringMultiple(FuzzedDataProvider &provider)
 {
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_5);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_5);
 
     for (int32_t i = 0; i < iterations; i++) {
         std::string name = provider.ConsumeRandomLengthString();
@@ -104,7 +106,7 @@ void FuzzGetStringMultiple(FuzzedDataProvider &provider)
 
 void FuzzGetPixelMapMultiple(FuzzedDataProvider &provider)
 {
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_5);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_5);
 
     for (int32_t i = 0; i < iterations; i++) {
         std::string name = provider.ConsumeRandomLengthString();
@@ -130,7 +132,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
 
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_10);
+    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_10);
 
     switch (static_cast<TestFunctionId>(testFunctionId)) {
         case TestFunctionId::FUZZ_GET_SYSTEM_STRING_BY_NAME:

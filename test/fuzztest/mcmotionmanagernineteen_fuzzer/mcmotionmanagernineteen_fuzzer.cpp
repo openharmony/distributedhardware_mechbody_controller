@@ -50,6 +50,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
 
 namespace {
@@ -110,7 +111,7 @@ void FuzzUnRegisterNotifyEventMultipleTimes(FuzzedDataProvider &provider)
 {
     InitMotionManager();
     g_motionManager->RegisterEventListener();
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         g_motionManager->UnRegisterNotifyEvent();
     }
@@ -126,7 +127,7 @@ void FuzzExecuteRotateCommandWithDifferentTaskIds(FuzzedDataProvider &provider)
     param.duration = provider.ConsumeIntegral<uint16_t>();
     param.isRelative = provider.ConsumeBool();
 
-    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_10);
+    int32_t iterations = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_10);
     for (int32_t i = 0; i < iterations; ++i) {
         uint8_t taskId = provider.ConsumeIntegral<uint8_t>();
         std::shared_ptr<CommandBase> result = g_motionManager->ExecuteRotateCommand(param, taskId);

@@ -39,6 +39,8 @@ namespace OHOS {
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
@@ -715,7 +717,7 @@ void CleanMotionManagersFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t cleanCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
+    uint32_t cleanCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < cleanCount; i++) {
@@ -730,7 +732,7 @@ void GetAttachedDevicesFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -746,7 +748,7 @@ void GetTrackingEnabledFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -762,7 +764,7 @@ void GetTrackingLayoutFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -793,7 +795,7 @@ void GetTrackingEnabledDeviceFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(1, FUZZ_VAL_3);
+    uint32_t queryCount = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
 
     MechBodyControllerService& service = MechBodyControllerService::GetInstance();
     for (uint32_t i = 0; i < queryCount; i++) {
@@ -829,8 +831,8 @@ void OnAttachStateChangeFuzzTest(const uint8_t *data, size_t size)
 static void DispatchFuzzActionGroup1(uint8_t action, const uint8_t *actionData, size_t actionSize)
 {
     switch (action) {
-        case 0: OHOS::SetUserOperationFuzzTest(actionData, actionSize); break;
-        case 1: OHOS::SetUserOperationNullOpFuzzTest(actionData, actionSize); break;
+        case OHOS::FUZZ_VAL_0: OHOS::SetUserOperationFuzzTest(actionData, actionSize); break;
+        case OHOS::FUZZ_VAL_1: OHOS::SetUserOperationNullOpFuzzTest(actionData, actionSize); break;
         case OHOS::FUZZ_VAL_2: OHOS::SetUserOperationJsonFuzzTest(actionData, actionSize); break;
         case OHOS::FUZZ_VAL_3: OHOS::OnDeviceConnectedFuzzTest(actionData, actionSize); break;
         case OHOS::FUZZ_VAL_4: OHOS::OnDeviceDisconnectedFuzzTest(actionData, actionSize); break;

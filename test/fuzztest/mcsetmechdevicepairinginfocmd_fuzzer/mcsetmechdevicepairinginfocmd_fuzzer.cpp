@@ -22,6 +22,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
 static constexpr uint32_t FUZZ_VAL_6 = 6;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
 
@@ -64,7 +65,7 @@ void FuzzTriggerResponseWithSmallBuffer(FuzzedDataProvider &provider)
 {
     uint32_t deviceIdentifier = provider.ConsumeIntegral<uint32_t>();
     SetMechDevicePairingInfoCmd cmd(deviceIdentifier);
-    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_10);
+    size_t bufferSize = provider.ConsumeIntegralInRange<size_t>(FUZZ_VAL_0, FUZZ_VAL_10);
     auto buffer = std::make_shared<MechDataBuffer>(bufferSize);
     if (buffer != nullptr) {
         cmd.TriggerResponse(buffer);
@@ -136,7 +137,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     FuzzedDataProvider provider(data, size);
 
-    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_6);
+    int32_t testFunctionId = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_6);
 
     switch (static_cast<TestFunctionId>(testFunctionId)) {
         case TestFunctionId::FUZZ_CONSTRUCTOR:

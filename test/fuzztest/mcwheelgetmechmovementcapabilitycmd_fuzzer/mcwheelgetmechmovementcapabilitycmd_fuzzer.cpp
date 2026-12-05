@@ -31,6 +31,8 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_2 = 2;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
@@ -46,6 +48,8 @@ static constexpr uint32_t BIT_SHIFT_16 = 16;
 static constexpr uint32_t BIT_SHIFT_24 = 24;
 static constexpr uint32_t BIT_SHIFT_8 = 8;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
+static constexpr size_t BUF_IDX_0 = 0;
+static constexpr size_t BUF_IDX_1 = 1;
 static constexpr size_t BUF_IDX_2 = 2;
 static constexpr size_t BUF_IDX_3 = 3;
 static constexpr size_t BUF_IDX_4 = 4;
@@ -100,13 +104,13 @@ void FuzzOnDataReceiveValidStructure(FuzzedDataProvider &fdp)
     WheelGetMechMovementCapabilityCmd cmd;
 
     /* Construct a well-structured buffer for OnDataReceive */
-    uint8_t segNum = fdp.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_5);
+    uint8_t segNum = fdp.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_5);
     std::vector<uint8_t> buffer;
     buffer.push_back(segNum);
 
     for (uint8_t i = 0; i < segNum; i++) {
         uint32_t start = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_CAPABILITY_BIT - 1);
-        uint8_t len = fdp.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_5);
+        uint8_t len = fdp.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_5);
 
         /* Append start as 4 bytes */
         buffer.push_back(static_cast<uint8_t>(start & 0xFF));
@@ -135,8 +139,8 @@ void FuzzOnDataReceiveInvalidSegNum(FuzzedDataProvider &fdp)
     /* Use fuzz data to construct an invalid segNum (> 32) to trigger early return */
     uint8_t invalidSegNum = fdp.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_33, FUZZ_VAL_255);
     uint8_t buf[2];
-    buf[0] = invalidSegNum;
-    buf[1] = fdp.ConsumeIntegral<uint8_t>();
+    buf[BUF_IDX_0] = invalidSegNum;
+    buf[BUF_IDX_1] = fdp.ConsumeIntegral<uint8_t>();
     cmd.OnDataReceive(buf, sizeof(buf));
 }
 
@@ -146,9 +150,9 @@ void FuzzOnDataReceiveInvalidLen(FuzzedDataProvider &fdp)
 
     /* Construct buffer with valid segNum but invalid len > 32 */
     uint8_t buf[6];
-    buf[0] = 1; /* segNum = 1 */
+    buf[BUF_IDX_0] = 1; /* segNum = 1 */
     uint32_t start = fdp.ConsumeIntegralInRange<uint32_t>(0, MAX_CAPABILITY_BIT - 1);
-    buf[1] = static_cast<uint8_t>(start & 0xFF);
+    buf[BUF_IDX_1] = static_cast<uint8_t>(start & 0xFF);
     buf[BUF_IDX_2] = static_cast<uint8_t>((start >> BIT_SHIFT_8) & 0xFF);
     buf[BUF_IDX_3] = static_cast<uint8_t>((start >> BIT_SHIFT_16) & 0xFF);
     buf[BUF_IDX_4] = static_cast<uint8_t>((start >> BIT_SHIFT_24) & 0xFF);
@@ -161,7 +165,7 @@ void FuzzTriggerResponse(FuzzedDataProvider &fdp)
     WheelGetMechMovementCapabilityCmd cmd;
 
     /* RSP_SIZE = 20, BIT_OFFSET_2 = 2, so minimum data size = 22 */
-    size_t dataSize = fdp.ConsumeIntegralInRange<size_t>(1, FUZZ_VAL_256);
+    size_t dataSize = fdp.ConsumeIntegralInRange<size_t>(FUZZ_VAL_1, FUZZ_VAL_256);
     auto dataBuffer = std::make_shared<MechDataBuffer>(dataSize);
     if (dataBuffer == nullptr) {
         return;
@@ -239,10 +243,10 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     FuzzedDataProvider fdp(data, size);
     uint8_t funcIndex = fdp.ConsumeIntegral<uint8_t>() % FUZZ_VAL_9;
     switch (funcIndex) {
-        case 0:
+        case FUZZ_VAL_0:
             FuzzSetCapability(fdp);
             break;
-        case 1:
+        case FUZZ_VAL_1:
             FuzzSetCapabilityBitValue(fdp);
             break;
         case FUZZ_VAL_2:

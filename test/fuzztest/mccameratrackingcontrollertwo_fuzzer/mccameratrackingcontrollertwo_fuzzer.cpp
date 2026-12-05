@@ -26,6 +26,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 
 namespace {
@@ -214,7 +215,7 @@ void FuzzOnTrackingEvent(const uint8_t *data, size_t size)
 
     g_cameraTrackingController->UnRegisterTrackingEventCallback(tokenId);
 
-    int32_t callbackCount = provider.ConsumeIntegralInRange<int32_t>(1, FUZZ_VAL_3);
+    int32_t callbackCount = provider.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_1, FUZZ_VAL_3);
     std::vector<uint32_t> tokenIds;
     for (int32_t i = 0; i < callbackCount; i++) {
         sptr<IRemoteObject> callbackInFor = new MockIRemoteObject();

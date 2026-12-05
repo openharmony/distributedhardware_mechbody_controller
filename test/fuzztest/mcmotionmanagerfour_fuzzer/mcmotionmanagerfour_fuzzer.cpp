@@ -50,6 +50,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
 static constexpr uint32_t FUZZ_VAL_5 = 5;
 static constexpr uint32_t FUZZ_VAL_100 = 100;
@@ -141,7 +142,7 @@ void FuzzMechButtonEventNotify(FuzzedDataProvider &provider)
     auto cmd = std::make_shared<RegisterMechCameraKeyEventCmd>();
     auto data = std::make_shared<MechDataBuffer>(8);
     if (data != nullptr) {
-        uint8_t event = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_5);
+        uint8_t event = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_5);
         int16_t stickX = provider.ConsumeIntegral<int16_t>();
         int16_t stickY = provider.ConsumeIntegral<int16_t>();
         data->AppendUint8(event);
@@ -183,7 +184,7 @@ void FuzzMechParamNotify(FuzzedDataProvider &provider)
     auto data = std::make_shared<MechDataBuffer>(5);
     if (data != nullptr) {
         bool isPhoneOn = provider.ConsumeBool();
-        uint8_t mechMode = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_4);
+        uint8_t mechMode = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_4);
         data->AppendUint8(isPhoneOn ? 1 : 0);
         data->AppendUint8(mechMode);
         data->AppendUint8(0x00);

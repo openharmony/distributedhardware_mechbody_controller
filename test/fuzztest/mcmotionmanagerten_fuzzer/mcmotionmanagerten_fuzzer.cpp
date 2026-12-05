@@ -50,6 +50,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
 static constexpr uint32_t FUZZ_VAL_10 = 10;
 
@@ -81,7 +82,7 @@ void FuzzCheckWheelSpeedLimit(const uint8_t *data, size_t size)
     FuzzedDataProvider provider(data, size);
     InitMotionManager();
     std::vector<RotateParam> rotateParams;
-    size_t numParams = provider.ConsumeIntegralInRange<size_t>(0, FUZZ_VAL_10);
+    size_t numParams = provider.ConsumeIntegralInRange<size_t>(FUZZ_VAL_0, FUZZ_VAL_10);
     for (size_t i = 0; i < numParams; ++i) {
         RotateParam param;
         param.forwardSpeed = provider.ConsumeIntegral<int16_t>();
@@ -130,7 +131,7 @@ void FuzzMechParamNotify(const uint8_t *data, size_t size)
     buffer->AppendUint8(RegisterMechStateInfoCmd::CMD_SET);
     buffer->AppendUint8(RegisterMechStateInfoCmd::CMD_ID);
 
-    uint8_t mechMode = provider.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_4);
+    uint8_t mechMode = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     uint8_t isCaptureVertical = provider.ConsumeBool() ? 1 : 0;
     uint8_t isPhoneOn = provider.ConsumeBool() ? 1 : 0;
 

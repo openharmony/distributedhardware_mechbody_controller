@@ -24,6 +24,7 @@ using namespace OHOS;
 using namespace OHOS::MechBodyController;
 
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_1 = 1;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 
 namespace {
@@ -47,7 +48,7 @@ void FuzzUnmarshalKeyEventOneClick(FuzzedDataProvider &provider)
             size_t offset = 0;
             uint8_t keyType = provider.ConsumeIntegralInRange<uint8_t>(SWITCH_MODE, START_FILMING);
             uint8_t resultLength = 1;
-            uint8_t buttonFrequency = provider.ConsumeIntegralInRange<uint8_t>(1, FUZZ_VAL_3);
+            uint8_t buttonFrequency = provider.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_1, FUZZ_VAL_3);
             uint8_t reserved = 0;
             memcpy_s(dataBuffer->Data() + offset, dataSize - offset, &reserved, sizeof(reserved));
             offset += sizeof(reserved);

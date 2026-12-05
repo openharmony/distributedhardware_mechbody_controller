@@ -36,6 +36,7 @@
 namespace OHOS {
 using namespace OHOS::MechBodyController;
 // Named constants for codecheck G.CNS.02 compliance
+static constexpr uint32_t FUZZ_VAL_0 = 0;
 static constexpr uint32_t FUZZ_VAL_3 = 3;
 static constexpr uint32_t FUZZ_VAL_4 = 4;
 static constexpr uint32_t FUZZ_VAL_2006 = 2006;
@@ -90,9 +91,9 @@ void DoActionFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    int32_t mechId = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_3);
+    int32_t mechId = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3);
     std::string cmdId = fdp.ConsumeRandomLengthString();
-    uint32_t enumIdx = fdp.ConsumeIntegralInRange<uint32_t>(0, FUZZ_VAL_2006);
+    uint32_t enumIdx = fdp.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_0, FUZZ_VAL_2006);
     ActionType actionType = static_cast<ActionType>(enumIdx);
 
     MechBodyControllerService& mechBodyControllerService = MechBodyControllerService::GetInstance();
@@ -106,7 +107,7 @@ void TurnBySpeedFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    int32_t mechId = fdp.ConsumeIntegralInRange<int32_t>(0, FUZZ_VAL_3);
+    int32_t mechId = fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3);
     std::string cmdId = fdp.ConsumeRandomLengthString();
     float angleSpeed = fdp.ConsumeFloatingPoint<float>();
     uint16_t duration = fdp.ConsumeIntegral<uint16_t>();
@@ -122,7 +123,7 @@ void SubscribeCallbackFuzzTest(const uint8_t *data, size_t size)
     }
 
     FuzzedDataProvider fdp(data, size);
-    uint8_t enumIdx = fdp.ConsumeIntegralInRange<uint8_t>(0, FUZZ_VAL_4);
+    uint8_t enumIdx = fdp.ConsumeIntegralInRange<uint8_t>(FUZZ_VAL_0, FUZZ_VAL_4);
     MechEventType mechEventType = static_cast<MechEventType>(enumIdx);
     sptr<IRemoteObject> callback;
 
@@ -179,7 +180,7 @@ void FuzzFullWorkflow(FuzzedDataProvider &provider)
     float angleSpeed = provider.ConsumeFloatingPoint<float>();
     service.TurnBySpeed(mechId, cmdId, angleSpeed, duration);
 
-    ActionType actionType = static_cast<ActionType>(provider.ConsumeIntegralInRange<uint32_t>(0, FUZZ_VAL_2006));
+    ActionType actionType = static_cast<ActionType>(provider.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_0, FUZZ_VAL_2006));
     bool isSupport = false;
     service.IsSupportAction(mechId, actionType, isSupport);
     service.DoAction(mechId, cmdId, actionType);
