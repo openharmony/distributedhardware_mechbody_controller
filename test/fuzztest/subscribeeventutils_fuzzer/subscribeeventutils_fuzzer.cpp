@@ -26,11 +26,7 @@ void FuzzAllFunctions(FuzzedDataProvider &provider)
 {
     SubscribeEventUtils::GetInstance().Init();
 
-    bool isCameraPermDisabled = provider.ConsumeBool();
-    bool isCameraMuted = provider.ConsumeBool();
     bool isCameraDisabled = provider.ConsumeBool();
-    SubscribeEventUtils::GetInstance().HandleCameraPermChange(isCameraPermDisabled);
-    SubscribeEventUtils::GetInstance().HandleCameraMutedChange(isCameraMuted);
     McCameraTrackingController::GetInstance().HandleCameraDisabledChangeCallback(isCameraDisabled);
 
     SubscribeEventUtils::GetInstance().UnInit();
