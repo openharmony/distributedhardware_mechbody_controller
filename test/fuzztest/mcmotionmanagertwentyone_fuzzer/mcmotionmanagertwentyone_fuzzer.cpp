@@ -300,7 +300,8 @@ void FuzzMechWheelZoomNotify(FuzzedDataProvider &provider)
         auto nonzeroData = std::make_shared<MechDataBuffer>(5);
         if (nonzeroData != nullptr) {
             nonzeroData->AppendUint32(provider.ConsumeIntegral<uint32_t>());
-            nonzeroData->AppendInt16(provider.ConsumeIntegralInRange<int16_t>(FUZZ_VAL_1, FUZZ_VAL_32767));  // non-zero degree
+            nonzeroData->AppendInt16(
+                provider.ConsumeIntegralInRange<int16_t>(FUZZ_VAL_1, FUZZ_VAL_32767));
             nonzeroData->AppendUint8(provider.ConsumeIntegral<uint8_t>());
             nonzeroCmd->Unmarshal(nonzeroData);
             listener->MechWheelZoomNotify(nonzeroCmd);

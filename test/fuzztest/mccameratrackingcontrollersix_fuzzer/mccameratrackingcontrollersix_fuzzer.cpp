@@ -131,7 +131,8 @@ sptr<CameraStandard::MetadataObject> CreateMetadataObject(
         CameraStandard::Rect rightEye = GenerateRandomRect(fdp);
         factory->SetLeftEyeBoundingBox(leftEye);
         factory->SetRightEyeBoundingBoxd(rightEye);
-        factory->SetEmotion(static_cast<CameraStandard::Emotion>(fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3)));
+        factory->SetEmotion(static_cast<CameraStandard::Emotion>(
+            fdp.ConsumeIntegralInRange<int32_t>(FUZZ_VAL_0, FUZZ_VAL_3)));
         factory->SetEmotionConfidence(fdp.ConsumeIntegral<int32_t>());
         factory->SetPitchAngle(fdp.ConsumeIntegral<int32_t>());
         factory->SetYawAngle(fdp.ConsumeIntegral<int32_t>());

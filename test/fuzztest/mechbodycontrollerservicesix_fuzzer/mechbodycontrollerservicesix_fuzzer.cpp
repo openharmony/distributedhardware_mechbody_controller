@@ -180,7 +180,8 @@ void FuzzFullWorkflow(FuzzedDataProvider &provider)
     float angleSpeed = provider.ConsumeFloatingPoint<float>();
     service.TurnBySpeed(mechId, cmdId, angleSpeed, duration);
 
-    ActionType actionType = static_cast<ActionType>(provider.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_0, FUZZ_VAL_2006));
+    ActionType actionType =
+        static_cast<ActionType>(provider.ConsumeIntegralInRange<uint32_t>(FUZZ_VAL_0, FUZZ_VAL_2006));
     bool isSupport = false;
     service.IsSupportAction(mechId, actionType, isSupport);
     service.DoAction(mechId, cmdId, actionType);
