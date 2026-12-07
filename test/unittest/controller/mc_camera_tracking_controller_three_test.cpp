@@ -1604,13 +1604,16 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_012, TestSize.
 }
 
 namespace {
+constexpr uint8_t FOV_H_BASIC = 60;
+constexpr uint8_t FOV_V_BASIC = 40;
+
 void PrepareTrackingFrameState(McCameraTrackingController &controller, TrackingFrameParams &params,
     uint64_t expectedTrackingDuration)
 {
     controller.sensorRotation_ = MobileRotation::UP;
     controller.currentCameraInfo_ = std::make_shared<CameraInfo>();
-    controller.currentCameraInfo_->fovHBasic = 60;
-    controller.currentCameraInfo_->fovVBasic = 40;
+    controller.currentCameraInfo_->fovHBasic = FOV_H_BASIC;
+    controller.currentCameraInfo_->fovVBasic = FOV_V_BASIC;
     controller.currentCameraInfo_->zoomFactor = 1.0f;
     controller.currentCameraInfo_->isRecording = false;
     controller.isAutoCentering_.store(false);
