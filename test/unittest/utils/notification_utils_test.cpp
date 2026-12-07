@@ -452,6 +452,7 @@ HWTEST_F(NotificationUtilsTest, GetConnectedCapsuleNotificationConfig_TrackingEn
 
     // Then: 验证extraInfo存在
     EXPECT_TRUE(config.contains("extraInfo"));
+    EXPECT_TRUE(config["extraInfo"].contains("hw_button_accessibility_text"));
     EXPECT_TRUE(config["extraInfo"].contains("hw_live_view_hidden_when_keyguard"));
 
     DTEST_LOG << "NotificationUtilsTest GetConnectedCapsuleNotificationConfig_TrackingEnabledGimbal end" << std::endl;
@@ -1147,6 +1148,56 @@ HWTEST_F(NotificationUtilsTest, RegisterConfigurationObserver_003, TestSize.Leve
     DTEST_LOG << "NotificationUtilsTest RegisterConfigurationObserver_003 end" << std::endl;
 }
 
+HWTEST_F(NotificationUtilsTest, SubscribeLocalLiveViewNotification_001, TestSize.Level3)
+{
+    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_001 begin" << std::endl;
+
+    // Given: isLocalLiveViewSubscriber_为true（已订阅），localLiveViewSubscriber_已存在
+    // 预置isLocalLiveViewSubscriber_为true，使SubscribeLocalLiveViewNotification在守卫检查处跳过，
+    // 避免跨DSO调用NotificationHelper::SubscribeLocalLiveViewNotification导致CFI check失败
+    auto existingSubscriber = std::make_shared<LocalLiveViewSubscriber>();
+    NotificationUtils::isLocalLiveViewSubscriber_ = true;
+    NotificationUtils::localLiveViewSubscriber_ = existingSubscriber;
+
+    // When: 调用SubscribeLocalLiveViewNotification
+    // isLocalLiveViewSubscriber_==true → 跳过if块，不创建新subscriber
+    NotificationUtils::SubscribeLocalLiveViewNotification();
+
+    // Then: 验证isLocalLiveViewSubscriber_仍为true
+    EXPECT_TRUE(NotificationUtils::isLocalLiveViewSubscriber_);
+    // 验证localLiveViewSubscriber_未被重新创建（仍指向原对象）
+    EXPECT_EQ(NotificationUtils::localLiveViewSubscriber_.get(), existingSubscriber.get());
+
+    // 清理
+    NotificationUtils::isLocalLiveViewSubscriber_ = false;
+    NotificationUtils::localLiveViewSubscriber_ = nullptr;
+
+    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_001 end" << std::endl;
+}
+
+HWTEST_F(NotificationUtilsTest, SubscribeLocalLiveViewNotification_002, TestSize.Level3)
+{
+    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_002 begin" << std::endl;
+
+    // Given: isLocalLiveViewSubscriber_为true（已订阅），localLiveViewSubscriber_已存在
+    auto existingSubscriber = std::make_shared<LocalLiveViewSubscriber>();
+    NotificationUtils::isLocalLiveViewSubscriber_ = true;
+    NotificationUtils::localLiveViewSubscriber_ = existingSubscriber;
+
+    // When: 调用SubscribeLocalLiveViewNotification
+    // isLocalLiveViewSubscriber_==true → 跳过if块，不创建新subscriber
+    NotificationUtils::SubscribeLocalLiveViewNotification();
+
+    // Then: 验证localLiveViewSubscriber_未被重新创建（仍指向原对象）
+    EXPECT_EQ(NotificationUtils::localLiveViewSubscriber_.get(), existingSubscriber.get());
+
+    // 清理
+    NotificationUtils::isLocalLiveViewSubscriber_ = false;
+    NotificationUtils::localLiveViewSubscriber_ = nullptr;
+
+    DTEST_LOG << "NotificationUtilsTest SubscribeLocalLiveViewNotification_002 end" << std::endl;
+}
+
 HWTEST_F(NotificationUtilsTest, OnResponse_001, TestSize.Level3)
 {
     DTEST_LOG << "NotificationUtilsTest OnResponse_001 begin" << std::endl;
@@ -1296,6 +1347,32 @@ HWTEST_F(NotificationUtilsTest, OnConfigurationUpdated_003, TestSize.Level3)
     NotificationUtils::isSendConnectedCapsule_ = false;
 
     DTEST_LOG << "NotificationUtilsTest OnConfigurationUpdated_003 end" << std::endl;
+}
+
+/**
+ * @tc.name: SendNotification_CameraDisabled_Skip_001
+ * @tc.desc: 测试 SendNotification 在 isCameraDisabled_=true 时跳过发送，isSendConnectedCapsule_保持false
+ * @tc.type: FUNC
+ */
+HWTEST_F(NotificationUtilsTest, SendNotification_CameraDisabled_Skip_001, TestSize.Level2)
+{
+    DTEST_LOG << "NotificationUtilsTest SendNotification_CameraDisabled_Skip_001 begin" << std::endl;
+
+    // Given: 设置相机禁用标志为 true，重置发送状态
+    NotificationUtils::isCameraDisabled_.store(true);
+    NotificationUtils::isSendConnectedCapsule_ = false;
+
+    // When: 调用 SendNotification，isCameraDisabled_=true 时应跳过（return），不设置 isSendConnectedCapsule_
+    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+
+    // Then: 由于相机禁用跳过发送，isSendConnectedCapsule_ 保持 false
+    EXPECT_EQ(NotificationUtils::isSendConnectedCapsule_, false);
+
+    // Cleanup: 恢复状态
+    NotificationUtils::isCameraDisabled_.store(false);
+    NotificationUtils::isSendConnectedCapsule_ = false;
+
+    DTEST_LOG << "NotificationUtilsTest SendNotification_CameraDisabled_Skip_001 end" << std::endl;
 }
 
 } // namespace OHOS

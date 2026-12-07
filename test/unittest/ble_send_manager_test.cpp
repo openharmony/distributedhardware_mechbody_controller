@@ -1760,11 +1760,19 @@ HWTEST_F(BleSendManagerTest, OnGattReady_005, testing::ext::TestSize.Level1)
     // RegisterCameraMuteListener等），避免测试环境下CFI check失败
     auto &subscribeUtils = SubscribeEventUtils::GetInstance();
     auto origCommonEventMonitor = subscribeUtils.commonEventMonitor_;
+    auto origCameraDisableCallback = subscribeUtils.cameraDisablePolicyCallback_;
+    auto origCameraMuteListener = subscribeUtils.cameraMuteListener_;
     if (subscribeUtils.commonEventMonitor_ == nullptr) {
         EventFwk::MatchingSkills matchingSkills;
         matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
         EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
         subscribeUtils.commonEventMonitor_ = std::make_shared<ExtCommonEventSubscriber>(subscribeInfo);
+    }
+    if (subscribeUtils.cameraDisablePolicyCallback_ == nullptr) {
+        subscribeUtils.cameraDisablePolicyCallback_ = std::make_shared<CameraDisablePolicyCallback>();
+    }
+    if (subscribeUtils.cameraMuteListener_ == nullptr) {
+        subscribeUtils.cameraMuteListener_ = std::make_shared<MechCameraMuteListener>();
     }
     auto origSensorCallback = McCameraTrackingController::GetInstance().user.callback;
     McCameraTrackingController::GetInstance().user.callback = McCameraTrackingController::SensorCallback;
@@ -1790,6 +1798,8 @@ HWTEST_F(BleSendManagerTest, OnGattReady_005, testing::ext::TestSize.Level1)
 
     // 恢复守卫变量原始状态
     subscribeUtils.commonEventMonitor_ = origCommonEventMonitor;
+    subscribeUtils.cameraDisablePolicyCallback_ = origCameraDisableCallback;
+    subscribeUtils.cameraMuteListener_ = origCameraMuteListener;
     McCameraTrackingController::GetInstance().user.callback = origSensorCallback;
 
     // 清理
