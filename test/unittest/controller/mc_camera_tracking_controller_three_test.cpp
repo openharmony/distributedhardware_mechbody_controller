@@ -1603,6 +1603,39 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_012, TestSize.
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_012 end" << std::endl;
 }
 
+namespace {
+void PrepareTrackingFrameState(McCameraTrackingController &controller, TrackingFrameParams &params,
+    uint64_t expectedTrackingDuration)
+{
+    controller.sensorRotation_ = MobileRotation::UP;
+    controller.currentCameraInfo_ = std::make_shared<CameraInfo>();
+    controller.currentCameraInfo_->fovHBasic = 60;
+    controller.currentCameraInfo_->fovVBasic = 40;
+    controller.currentCameraInfo_->zoomFactor = 1.0f;
+    controller.currentCameraInfo_->isRecording = false;
+    controller.isAutoCentering_.store(false);
+    controller.isCameraDisabled_.store(false);
+
+    params.roi.x = 0.3f;
+    params.roi.y = 0.4f;
+    params.roi.width = 0.2f;
+    params.roi.height = 0.2f;
+    params.objectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_FACE);
+    params.timeDelay = expectedTrackingDuration;
+}
+
+void RestoreTrackingFrameState(McCameraTrackingController &controller, MobileRotation origRotation,
+    std::shared_ptr<CameraInfo> origCameraInfo, bool origAutoCentering, bool origCameraDisabled,
+    int64_t origLastFrameTimeNs)
+{
+    controller.sensorRotation_ = origRotation;
+    controller.currentCameraInfo_ = origCameraInfo;
+    controller.isAutoCentering_.store(origAutoCentering);
+    controller.isCameraDisabled_.store(origCameraDisabled);
+    controller.lastTrackingFrameTimeNs_.store(origLastFrameTimeNs);
+}
+} // namespace
+
 /**
  * @tc.name  : HandleTrackingFrame_013
  * @tc.number: HandleTrackingFrame_013
@@ -1619,23 +1652,8 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
     bool origCameraDisabled = controller.isCameraDisabled_.load();
     int64_t origLastFrameTimeNs = controller.lastTrackingFrameTimeNs_.load();
 
-    controller.sensorRotation_ = MobileRotation::UP;
-    controller.currentCameraInfo_ = std::make_shared<CameraInfo>();
-    controller.currentCameraInfo_->fovHBasic = 60;
-    controller.currentCameraInfo_->fovVBasic = 40;
-    controller.currentCameraInfo_->zoomFactor = 1.0f;
-    controller.currentCameraInfo_->isRecording = false;
-    controller.isAutoCentering_.store(false);
-    controller.isCameraDisabled_.store(false);
-
     TrackingFrameParams params;
-    params.roi.x = 0.3f;
-    params.roi.y = 0.4f;
-    params.roi.width = 0.2f;
-    params.roi.height = 0.2f;
-    params.objectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_FACE);
-    constexpr uint64_t EXPECTED_TRACKING_DURATION = 777;
-    params.timeDelay = EXPECTED_TRACKING_DURATION;
+    PrepareTrackingFrameState(controller, params, 0);
 
     int32_t mechId = 513;
     std::shared_ptr<MotionManager> motionMgr =
@@ -1665,22 +1683,63 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
     eraserThread.join();
 
     EXPECT_GT(controller.lastTrackingFrameTimeNs_.load(), origLastFrameTimeNs);
-    MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
-    motionMgr->controlInfo_.trackingDuration = 0;
-    controller.HandleTrackingFrame(params);
-    EXPECT_EQ(motionMgr->controlInfo_.trackingDuration, EXPECTED_TRACKING_DURATION);
 
     // Clean up
     MechBodyControllerService::GetInstance().motionManagers_.erase(mechId);
     std::string mockMac = "00:11:22:33:44:55";
     MechConnectManager::GetInstance().RemoveMechInfoByMac(mockMac);
-    controller.sensorRotation_ = origRotation;
-    controller.currentCameraInfo_ = origCameraInfo;
-    controller.isAutoCentering_.store(origAutoCentering);
-    controller.isCameraDisabled_.store(origCameraDisabled);
-    controller.lastTrackingFrameTimeNs_.store(origLastFrameTimeNs);
+    RestoreTrackingFrameState(controller, origRotation, origCameraInfo, origAutoCentering,
+        origCameraDisabled, origLastFrameTimeNs);
 
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_013 end" << std::endl;
+}
+
+/**
+ * @tc.name  : HandleTrackingFrame_014
+ * @tc.number: HandleTrackingFrame_014
+ * @tc.desc  : Test HandleTrackingFrame propagates frame timeDelay to controlInfo_.trackingDuration.
+ */
+HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_014, TestSize.Level1)
+{
+    DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_014 begin" << std::endl;
+
+    McCameraTrackingController& controller = McCameraTrackingController::GetInstance();
+    MobileRotation origRotation = controller.sensorRotation_;
+    auto origCameraInfo = controller.currentCameraInfo_;
+    bool origAutoCentering = controller.isAutoCentering_.load();
+    bool origCameraDisabled = controller.isCameraDisabled_.load();
+    int64_t origLastFrameTimeNs = controller.lastTrackingFrameTimeNs_.load();
+
+    TrackingFrameParams params;
+    constexpr uint64_t expectedTrackingDuration = 777;
+    PrepareTrackingFrameState(controller, params, expectedTrackingDuration);
+
+    int32_t mechId = 513;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
+    MechInfo mechInfo;
+    mechInfo.mechId = mechId;
+    mechInfo.mac = "00:11:22:33:44:55";
+    mechInfo.state = AttachmentState::ATTACHED;
+    MechConnectManager::GetInstance().AddMechInfo(mechInfo);
+    motionMgr->deviceStatus_->trackingStatus = MechTrackingStatus::MECH_TK_ENABLE_NO_TARGET;
+    motionMgr->controlInfo_.trackingDuration = 0;
+
+    // When: call HandleTrackingFrame with a valid roi and attached manager
+    controller.HandleTrackingFrame(params);
+
+    // Then: frame timeDelay should be written to the manager's controlInfo_
+    EXPECT_EQ(motionMgr->controlInfo_.trackingDuration, expectedTrackingDuration);
+
+    // Clean up
+    MechBodyControllerService::GetInstance().motionManagers_.erase(mechId);
+    std::string mockMac = "00:11:22:33:44:55";
+    MechConnectManager::GetInstance().RemoveMechInfoByMac(mockMac);
+    RestoreTrackingFrameState(controller, origRotation, origCameraInfo, origAutoCentering,
+        origCameraDisabled, origLastFrameTimeNs);
+
+    DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_014 end" << std::endl;
 }
 
 } // namespace MechBodyController
