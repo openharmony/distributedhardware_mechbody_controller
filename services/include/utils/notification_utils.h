@@ -26,6 +26,7 @@
 #include "notification_request.h"
 #include "configuration_observer_stub.h"
 #include "pixel_map.h"
+#include <nlohmann/json.hpp>
 #include "mechbody_controller_enums.h"
 using json = nlohmann::json;
 
@@ -40,6 +41,8 @@ namespace MechBodyController {
 class NotificationUtils {
 public:
     inline static std::atomic<bool> isTrackingEnabled_ = true;
+    inline static std::atomic<bool> isCameraDisabled_{false};
+    inline static bool isSendConnectedCapsule_ = false;
 
     inline static MechType mechType_ = MechType::PORTABLE_GIMBAL;
     
@@ -61,9 +64,9 @@ private:
     static void ParseAdvancedFields(Notification::NotificationRequest& request, const json& configJson);
     static void ParseLittleIcon(Notification::NotificationRequest& request, const json& configJson);
     static void ParseExtraInfoFields(Notification::NotificationRequest& request, const json& configJson);
-    static void ParseIntegerField(Notification::NotificationRequest& request,
+    static void ParseIntegerField(Notification::NotificationRequest& request, 
         const json& configJson, const std::string& fieldName, std::function<void(int32_t)> setter);
-    static void ParseUnsignedField(Notification::NotificationRequest& request,
+    static void ParseUnsignedField(Notification::NotificationRequest& request, 
         const json& configJson, const std::string& fieldName, std::function<void(uint32_t)> setter);
     static void ParseExtraInfoArrayFields(
         std::shared_ptr<AAFwk::WantParams>& extras, const std::string key, const json& value);
@@ -83,12 +86,9 @@ private:
     static void RegisterConfigurationObserver();
 
 private:
-    inline static bool isSendConnectedCapsule_ = false;
-
-    inline static std::once_flag localLiveViewSubscriberOnceFlag_;
+    inline static bool isLocalLiveViewSubscriber_ = false;
 
     inline static sptr<AppExecFwk::IConfigurationObserver> configChangeObserver_ = nullptr;
-
     inline static std::mutex configChangeObserverMutex_;
 
     inline static std::shared_ptr<Notification::NotificationLocalLiveViewSubscriber> localLiveViewSubscriber_ = nullptr;

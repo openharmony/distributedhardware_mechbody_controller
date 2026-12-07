@@ -344,6 +344,7 @@ void McCameraTrackingController::HandleCameraDisabledChangeCallback(bool isCamer
 {
     HILOGI("start, isCameraDisabled=%{public}d", isCameraDisabled);
     isCameraDisabled_.store(isCameraDisabled);
+    NotificationUtils::isCameraDisabled_.store(isCameraDisabled);
     if (isCameraDisabled) {
         NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
     }
@@ -994,7 +995,9 @@ void McCameraTrackingController::UpdateTrackingEventState(const TrackingEvent &e
         bool retSet = OHOS::system::SetParameter(PARAM_TRACKING_ENABLED, "0");
         HILOGI("set tacking enabled flag ret: %{public}d", retSet);
     }
-    NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+    if (NotificationUtils::isSendConnectedCapsule_) {
+        NotificationUtils::SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
+    }
 }
 
 int32_t McCameraTrackingController::OnTrackingEvent(const int32_t &mechId, const TrackingEvent &event)
