@@ -199,15 +199,15 @@ void NotificationUtils::ParseBasicFields(Notification::NotificationRequest& requ
 
 void NotificationUtils::ParseBasicIntegerFields(Notification::NotificationRequest& request, const json& configJson)
 {
-    ParseIntegerField(request, configJson, "creatorUid", 
+    ParseIntegerField(request, configJson, "creatorUid",
         [&request](int32_t value) { request.SetCreatorUid(value); });
-    ParseIntegerField(request, configJson, "creatorPid", 
+    ParseIntegerField(request, configJson, "creatorPid",
         [&request](pid_t value) { request.SetCreatorPid(value); });
-    ParseIntegerField(request, configJson, "creatorUserId", 
+    ParseIntegerField(request, configJson, "creatorUserId",
         [&request](int32_t value) { request.SetCreatorUserId(value); });
-    ParseIntegerField(request, configJson, "notificationId", 
+    ParseIntegerField(request, configJson, "notificationId",
         [&request](int32_t value) { request.SetNotificationId(value); });
-    ParseUnsignedField(request, configJson, "notificationControlFlags", 
+    ParseUnsignedField(request, configJson, "notificationControlFlags",
         [&request](uint32_t value) { request.SetNotificationControlFlags(value); });
 }
 
