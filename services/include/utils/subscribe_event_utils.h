@@ -34,6 +34,13 @@ constexpr uint8_t CAMERA_STATUS_MUTE_ENABLED_BIT = 0x01;
 namespace OHOS {
 namespace MechBodyController {
 
+class CameraDisablePolicyCallback : public Security::AccessToken::DisablePolicyChangeCallback {
+public:
+    CameraDisablePolicyCallback() : DisablePolicyChangeCallback({CAMERA_PERMISSION_NAME}) {}
+    ~CameraDisablePolicyCallback() override = default;
+    void PermDisablePolicyCallback(const Security::AccessToken::PermDisablePolicyInfo& info) override;
+};
+
 class MechCameraMuteListener : public CameraStandard::CameraMuteListener {
 public:
     MechCameraMuteListener() = default;
@@ -77,6 +84,7 @@ private:
 
 private:
     std::shared_ptr<ExtCommonEventSubscriber> commonEventMonitor_ = nullptr;
+    std::shared_ptr<CameraDisablePolicyCallback> cameraDisablePolicyCallback_ = nullptr;
     std::shared_ptr<MechCameraMuteListener> cameraMuteListener_ = nullptr;
     
     std::atomic<bool> isCameraPermDisabled_{false};

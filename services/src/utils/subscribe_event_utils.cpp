@@ -40,6 +40,7 @@ void SubscribeEventUtils::Init()
     InitCameraDisabled();
 
     SubscribeCommonEvent();
+    RegisterCameraDisablePolicyListener();
     RegisterCameraMuteListener();
 }
 
@@ -47,6 +48,7 @@ void SubscribeEventUtils::UnInit()
 {
     HILOGI("enter");
     UnSubscribeCommonEvent();
+    UnRegisterCameraDisablePolicyListener();
     UnRegisterCameraMuteListener();
 }
 
@@ -91,6 +93,52 @@ void ExtCommonEventSubscriber::OnReceiveEvent(const EventFwk::CommonEventData &d
         }
         curUserId_.store(userId, std::memory_order_relaxed);
     }
+}
+
+void CameraDisablePolicyCallback::PermDisablePolicyCallback(
+    const Security::AccessToken::PermDisablePolicyInfo& info)
+{
+    HILOGI("enter. permissionName=%{public}s, isDisable=%{public}d",
+        info.permissionName.c_str(), info.isDisable);
+    if (info.permissionName != CAMERA_PERMISSION_NAME) {
+        HILOGW("not camera permission, ignore");
+        return;
+    }
+    SubscribeEventUtils::GetInstance().HandleCameraPermChange(info.isDisable);
+}
+
+void SubscribeEventUtils::RegisterCameraDisablePolicyListener()
+{
+    HILOGI("enter");
+    if (cameraDisablePolicyCallback_ != nullptr) {
+        HILOGI("camera disable policy listener already registered");
+        return;
+    }
+    cameraDisablePolicyCallback_ = std::make_shared<CameraDisablePolicyCallback>();
+    int32_t ret = Security::AccessToken::PrivacyKit::RegisterPermDisablePolicyCallback(
+        cameraDisablePolicyCallback_);
+    if (ret != 0) {
+        HILOGE("RegisterPermDisablePolicyCallback failed, ret=%{public}d", ret);
+        cameraDisablePolicyCallback_ = nullptr;
+        return;
+    }
+    HILOGI("RegisterPermDisablePolicyCallback success");
+}
+
+void SubscribeEventUtils::UnRegisterCameraDisablePolicyListener()
+{
+    HILOGI("enter");
+    if (cameraDisablePolicyCallback_ == nullptr) {
+        HILOGI("camera disable policy listener not registered");
+        return;
+    }
+    int32_t ret = Security::AccessToken::PrivacyKit::UnRegisterPermDisablePolicyCallback(
+        cameraDisablePolicyCallback_);
+    if (ret != 0) {
+        HILOGE("UnRegisterPermDisablePolicyCallback failed, ret=%{public}d", ret);
+    }
+    cameraDisablePolicyCallback_ = nullptr;
+    HILOGI("UnRegisterCameraDisablePolicyListener done");
 }
 
 void MechCameraMuteListener::OnCameraMute(bool muteMode) const
