@@ -116,10 +116,6 @@ int32_t MechBodyControllerService::RegisterAttachStateChangeCallback(const sptr<
     // LCOV_EXCL_START
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     HILOGI("start, tokenId: %{public}s;", GetAnonymUint32(tokenId).c_str());
-    if (!IsSystemApp()) {
-        HILOGE("current app is not system app.");
-        return PERMISSION_DENIED;
-    }
     if (callback == nullptr) {
         HILOGE("callback is nullptr");
         return INVALID_REMOTE_OBJECT;
@@ -626,10 +622,6 @@ int32_t MechBodyControllerService::RegisterTrackingEventCallback(sptr <IRemoteOb
     // LCOV_EXCL_START
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     HILOGI("start, tokenId: %{public}s;", GetAnonymUint32(tokenId).c_str());
-    if (!IsSystemApp()) {
-        HILOGE("current app is not system app.");
-        return PERMISSION_DENIED;
-    }
     if (callback == nullptr) {
         HILOGE("callback is nullptr");
         return INVALID_REMOTE_OBJECT;
@@ -671,10 +663,6 @@ int32_t MechBodyControllerService::GetTrackingLayout(CameraTrackingLayout &camer
 {
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     HILOGI("start, tokenId: %{public}s;", GetAnonymUint32(tokenId).c_str());
-    if (!IsSystemApp()) {
-        HILOGE("current app is not system app.");
-        return PERMISSION_DENIED;
-    }
     int32_t getTrackingLayoutResult =
         McControllerManager::GetInstance().GetTrackingLayout(tokenId, cameraTrackingLayout);
     HILOGI("end. Get tracking layout result: %{public}d.", getTrackingLayoutResult);
@@ -686,10 +674,6 @@ int32_t MechBodyControllerService::RegisterCmdChannel(const sptr<IRemoteObject> 
     // LCOV_EXCL_START
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     HILOGI("start, tokenId: %{public}s;", GetAnonymUint32(tokenId).c_str());
-    if (!IsSystemApp()) {
-        HILOGE("current app is not system app.");
-        return PERMISSION_DENIED;
-    }
     CHECK_POINTER_RETURN_VALUE(callback, INVALID_PARAMETERS_ERR, "callback");
     {
         std::lock_guard<std::mutex> lock(cmdChannelMutex_);
@@ -1215,11 +1199,6 @@ int32_t MechBodyControllerService::SearchTarget(std::string &napiCmdId,
     uint32_t tokenId = IPCSkeleton::GetCallingTokenID();
     if (!IsSystemApp()) {
         HILOGE("current app is not system app.");
-        return PERMISSION_DENIED;
-    }
-    int32_t ret = Security::AccessToken::AccessTokenKit::VerifyAccessToken(tokenId, PERMISSION_NAME);
-    if (ret != Security::AccessToken::PermissionState::PERMISSION_GRANTED) {
-        HILOGE("%{public}s: PERMISSION_DENIED", PERMISSION_NAME.c_str());
         return PERMISSION_DENIED;
     }
     if (targetInfo == nullptr || searchParams == nullptr) {
