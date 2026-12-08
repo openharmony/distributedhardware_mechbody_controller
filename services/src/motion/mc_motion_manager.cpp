@@ -192,6 +192,12 @@ static uint64_t DistanceToMs(int32_t distanceCm, int16_t speedCmPerSec)
 
 bool CheckRotatePointParam(EulerAngles rotateDegree)
 {
+    if (!std::isfinite(rotateDegree.yaw) || !std::isfinite(rotateDegree.roll) ||
+        !std::isfinite(rotateDegree.pitch)) {
+        HILOGE("Rotation degree contains non-finite value. yaw: %{public}f, roll: %{public}f, pitch: %{public}f.",
+            rotateDegree.yaw, rotateDegree.roll, rotateDegree.pitch);
+        return false;
+    }
     if (rotateDegree.yaw > DEGREE_CIRCLED_MAX || rotateDegree.yaw < DEGREE_CIRCLED_MIN) {
         HILOGE("The 'yaw' value is out of the specified range. %{public}f.", rotateDegree.yaw);
         return false;
@@ -1776,8 +1782,9 @@ int32_t MotionManager::Rotate(std::shared_ptr<RotateParam> rotateParam,
     };
 
     std::string taskName = EVENT_THREAD_NAME + std::to_string(taskId);
-    if (eventHandler_ != nullptr && (rotateParam->duration + RESPONSE_TIMEOUT) > 0) {
-        eventHandler_->PostTask(timeoutFunc, taskName, rotateParam->duration + RESPONSE_TIMEOUT);
+    int64_t timeoutDelayMs = static_cast<int64_t>(rotateParam->duration) + RESPONSE_TIMEOUT;
+    if (eventHandler_ != nullptr && timeoutDelayMs > 0) {
+        eventHandler_->PostTask(timeoutFunc, taskName, timeoutDelayMs);
     }
     return ERR_OK;
 }
@@ -1979,7 +1986,8 @@ int32_t MotionManager::CheckWheelSpeedLimit(const std::vector<RotateParam> &rota
                 param.forwardSpeed,
                 static_cast<int16_t>(minSpeed));
             return WHEEL_SPEED_EXCEED_LIMIT;
-        } else if (param.turningSpeed > maxRotationSpeed) {
+        } else if (!std::isfinite(param.turningSpeed) || param.turningSpeed > maxRotationSpeed ||
+            param.turningSpeed < -maxRotationSpeed) {
             HILOGW("TurningSpeed: %{public}f, maximum turningSpeed: %{public}f",
                 param.turningSpeed, maxRotationSpeed);
             return WHEEL_SPEED_EXCEED_LIMIT;
@@ -2022,6 +2030,9 @@ std::vector<RotateParam> MotionManager::ConvertMoveParamsToRotateParams(const st
         int16_t forwardSpeed = GetFinalSpeed(std::signbit(moveParams->distance), speed);
         float turningSpeed = 0.0f;
         if (hasAngle) {
+            if (moveTime == 0) {
+                return result;
+            }
             // 转弯速度（度/秒）= 角度（度） / 时间（秒）
             turningSpeed = moveParams->angle / (moveTime / 1000.0f);
         }
@@ -2116,8 +2127,9 @@ int32_t MotionManager::SendRotateCommand(
         }
     };
     std::string taskName = EVENT_THREAD_NAME + std::to_string(responseTaskId);
-    if (eventHandler_ && totalDuration + RESPONSE_TIMEOUT > 0) {
-        eventHandler_->PostTask(timeoutFunc, taskName, totalDuration + RESPONSE_TIMEOUT);
+    int64_t timeoutDelayMs = static_cast<int64_t>(totalDuration) + RESPONSE_TIMEOUT;
+    if (eventHandler_ && timeoutDelayMs > 0) {
+        eventHandler_->PostTask(timeoutFunc, taskName, timeoutDelayMs);
     }
     return ERR_OK;
 }
@@ -2666,8 +2678,9 @@ int32_t MotionManager::RotateBySpeedV2(std::shared_ptr<RotateBySpeedParam> rotat
         }
     };
     std::string taskName = EVENT_THREAD_NAME + std::to_string(responseTaskId);
-    if (eventHandler_ != nullptr && (rotateSpeedParam->duration + RESPONSE_TIMEOUT) > 0) {
-        eventHandler_->PostTask(timeoutFunc, taskName, rotateSpeedParam->duration + RESPONSE_TIMEOUT);
+    int64_t timeoutDelayMs = static_cast<int64_t>(rotateSpeedParam->duration) + RESPONSE_TIMEOUT;
+    if (eventHandler_ != nullptr && timeoutDelayMs > 0) {
+        eventHandler_->PostTask(timeoutFunc, taskName, timeoutDelayMs);
     }
     HILOGI("Rotate by speed end.");
     return ERR_OK;
