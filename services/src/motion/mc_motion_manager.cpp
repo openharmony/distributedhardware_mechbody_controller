@@ -2133,6 +2133,7 @@ int32_t MotionManager::SendRotateCommand(
     int64_t timeoutDelayMs = totalDuration + RESPONSE_TIMEOUT;
     if (eventHandler_ && timeoutDelayMs > 0) {
         eventHandler_->PostTask(timeoutFunc, taskName, timeoutDelayMs);
+    }
     return ERR_OK;
 }
 
