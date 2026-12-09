@@ -59,7 +59,7 @@ namespace {
     constexpr int32_t DEGREE_CONSTANT_360 = 360;
 
     constexpr int32_t TRACKING_STATE_TIME = 500;    // ms
- 
+
     constexpr float TRACKING_LOST_CHECK = 0.0001f;
     constexpr float OFFSET_VALUE_BASE = 0.02f;
     constexpr float OFFSET_VALUE_BASE_1 = 0.01f;
@@ -78,11 +78,11 @@ namespace {
     constexpr float DOWN_HORIZONTAL = -0.2f;
     static const std::set<int32_t> FOCUS_MODE_WHITELIST = { 1 };
     static const std::set<int32_t> SESSION_MODE_WHITELIST = {
-            static_cast<int32_t>(CameraStandard::SceneMode::NORMAL),    // 0
-            static_cast<int32_t>(CameraStandard::SceneMode::CAPTURE),   // 1
-            static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
-            static_cast<int32_t>(CameraStandard::SceneMode::PORTRAIT),  // 3
-            static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
+        static_cast<int32_t>(CameraStandard::SceneMode::NORMAL),    // 0
+        static_cast<int32_t>(CameraStandard::SceneMode::CAPTURE),   // 1
+        static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
+        static_cast<int32_t>(CameraStandard::SceneMode::PORTRAIT),  // 3
+        static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
     };
 
     const std::string SEND_CAMERA_INFO_TASK_NAME = "sendCameraInfoTaskName";
@@ -91,8 +91,8 @@ namespace {
     constexpr float OHOS_CAMERA_VIDEO_STABILIZATION_HIGH_CUT = 0.6f;
     constexpr float OHOS_CAMERA_VIDEO_STABILIZATION_AUTO_CUT = 0.8f;
     static const std::set<int32_t> VIDEO_STABILIZATION_WHITELIST = {
-            static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
-            static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
+        static_cast<int32_t>(CameraStandard::SceneMode::VIDEO),     // 2
+        static_cast<int32_t>(CameraStandard::SceneMode::CINEMATIC_VIDEO),   // 24
     };
 
     static constexpr const char* SEARCH_TARGET_TASK_NAME = "searchTargetTaskName";
@@ -344,7 +344,6 @@ void McCameraTrackingController::HandleCameraDisabledChangeCallback(bool isCamer
 {
     HILOGI("start, isCameraDisabled=%{public}d", isCameraDisabled);
     isCameraDisabled_.store(isCameraDisabled);
-    NotificationUtils::isCameraDisabled_.store(isCameraDisabled);
     if (isCameraDisabled) {
         NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
     }
@@ -401,7 +400,7 @@ void McCameraTrackingController::UpdateCurrentCameraInfoByCaptureSessionInfo(
     currentCameraInfo_->isCameraOn.store(captureSessionInfo.sessionStatus, std::memory_order_relaxed);
     cameraMode_.store(static_cast<uint8_t>(currentCameraInfo_->sessionMode), std::memory_order_relaxed);
 }
- 
+
 uint8_t McCameraTrackingController::GetCamereModeInfo()
 {
     return cameraMode_.load(std::memory_order_relaxed);
@@ -589,7 +588,7 @@ int32_t McCameraTrackingController::UpdateMotionManagers()
         eventHandler_->RemoveTask(SEND_CAMERA_INFO_TASK_NAME);
         eventHandler_->PostTask([]() {
             McCameraTrackingController::GetInstance().UpdateMotionManagers();
-        }, SEND_CAMERA_INFO_TASK_NAME, SEND_CAMERA_INFO_TASK_DELAY);
+            }, SEND_CAMERA_INFO_TASK_NAME, SEND_CAMERA_INFO_TASK_DELAY);
     }
     if (currentCameraInfo_ == nullptr) {
         HILOGE("currentCameraInfo_ is nullptr.");
@@ -634,10 +633,10 @@ void McCameraTrackingController::MechkitForecastDfxCurTime(int32_t ignoredFrameN
             std::chrono::system_clock::now()).time_since_epoch().count());
         HILOGI("MechkitForecastDfxCurTime isTracking: %{public}lu", trackingTimeCur_);
     }
- 
+
 #endif
 }
- 
+
 uint64_t McCameraTrackingController::GetPredictDfxCurTime()
 {
     return trackingTimeCur_;
@@ -754,7 +753,7 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
     HILOGI("trackingFrameParams param: %{public}s", trackingFrameParams->ToString().c_str());
     uint64_t lastTrackingTargetNum = currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed);
     currentCameraInfo_->trackingTargetNum.store(detectedObjects.size(), std::memory_order_relaxed);
-HandleSearchTargetStop();
+    HandleSearchTargetStop();
     HandleTrackingTargetDetected(lastTrackingTargetNum, currentTime);
     if (CinematicVideoModeTrackingTargetFilter(info, trackingFrameParams) != ERR_OK) {
         HILOGE("CinematicVideoMode check failed, ignore frame");
@@ -774,7 +773,7 @@ void McCameraTrackingController::HandleSearchTargetStop()
         SearchTargetRotateFinish(SEARCH_TARGET_TASK_NAME);
         eventHandler_->PostTask([this]() {
             SearchTargetStop();
-        }, SEARCH_TARGET_TASK_NAME);
+            }, SEARCH_TARGET_TASK_NAME);
     }
 }
 
@@ -788,7 +787,7 @@ void McCameraTrackingController::HandleTrackingTargetDetected(uint64_t lastTrack
         HILOGE("Tracking target detected, joystick disabled.");
         UpdateActionControl();
     }
-    }
+}
 
 int32_t McCameraTrackingController::CinematicVideoModeTrackingTargetFilter(
     CameraStandard::FocusTrackingMetaInfo &info, std::shared_ptr<TrackingFrameParams> &trackingParams)
@@ -1201,7 +1200,7 @@ int32_t McCameraTrackingController::GetTrackingLayout(CameraTrackingLayout &came
     cameraTrackingLayout = horizontal_ + MIDDLE_VALUE_HORIZONTAL > MIDDLE_MAX ? CameraTrackingLayout::RIGHT
         : (horizontal_ + MIDDLE_VALUE_HORIZONTAL < MIDDLE_MIN ? CameraTrackingLayout::LEFT
         : CameraTrackingLayout::MIDDLE);
-    
+
     currentCameraInfo_->currentCameraTrackingLayout = cameraTrackingLayout;
     return ERR_OK;
 }
@@ -1265,13 +1264,13 @@ void McCameraTrackingController::RunSearchTarget(std::string &napiCmdId, uint32_
     const std::shared_ptr<EulerAngles> &currentPosition)
 {
     float toLeft = std::min(std::abs(limit.negMax.yaw - (currentPosition->yaw - PI - PI)),
-                                std::abs(limit.negMax.yaw - currentPosition->yaw));
+        std::abs(limit.negMax.yaw - currentPosition->yaw));
     float toRight = std::min(std::abs(limit.posMax.yaw - (currentPosition->yaw + PI + PI)),
-                             std::abs(limit.posMax.yaw - currentPosition->yaw));
+        std::abs(limit.posMax.yaw - currentPosition->yaw));
     bool startFromNeg = (searchParams->direction == SearchDirection::DEFAULT && toLeft < toRight) ||
                         searchParams->direction == SearchDirection::RIGHTWARD;
     HILOGI("SEARCH_TARGET current position: %{public}s; limit: %{public}s; start search from: %{public}s",
-           currentPosition->ToString().c_str(), limit.ToString().c_str(), startFromNeg ? "NEG" : "POS");
+        currentPosition->ToString().c_str(), limit.ToString().c_str(), startFromNeg ? "NEG" : "POS");
     if (limit.negMax.yaw > ROTATE_LIMITED_MIN || limit.posMax.yaw < ROTATE_LIMITED_MAX) {
         HILOGI("SEARCH_TARGET device has limited position, start from: %{public}s", startFromNeg ? "NEG" : "POS");
         ExecSearchTaskWithLimit(napiCmdId, tokenId, startFromNeg, limit);
@@ -1642,13 +1641,13 @@ void McCameraTrackingController::AddYOffset(ROI &roi, CameraType cameraType,
     HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetY;
     float xOffset = -offsetX;
- 
+
     if (cameraType == CameraType::FRONT) {
         yOffset = -yOffset;
     }
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = roi.y + yOffset;
- 
+
     if (isFace) {
         xOffset += FACE_OFFSET;
     }
@@ -1659,14 +1658,14 @@ void McCameraTrackingController::AddYOffset(ROI &roi, CameraType cameraType,
     roi.x = roi.x + xOffset;
     HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
- 
+
 void McCameraTrackingController::AddXOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
     HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetX;
     float xOffset = -offsetY;
- 
+
     if (isFace) {
         if (cameraType == CameraType::FRONT) {
             yOffset -= FACE_OFFSET;
@@ -1685,7 +1684,7 @@ void McCameraTrackingController::AddXOffset(ROI &roi, CameraType cameraType,
 
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = roi.y + yOffset;
- 
+
     xOffset = xOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (xOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : xOffset);
     roi.x = roi.x + xOffset;
     HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
@@ -1697,7 +1696,7 @@ void McCameraTrackingController::AdjustYOffset(ROI &roi, CameraType cameraType,
     HILOGI("start offset before ROI: %{public}s", roi.ToString().c_str());
     float yOffset = offsetY;
     float xOffset = -offsetX;
- 
+
     float virtualCenterY = 0.0f;
     if (cameraType == CameraType::FRONT) {
         virtualCenterY = MIDDLE_VALUE_HORIZONTAL - yOffset;
@@ -1721,7 +1720,7 @@ void McCameraTrackingController::AdjustYOffset(ROI &roi, CameraType cameraType,
     roi.x = roi.x + xOffset;
     HILOGI("start offset after ROI: %{public}s", roi.ToString().c_str());
 }
- 
+
 void McCameraTrackingController::AdjustXOffset(ROI &roi, CameraType cameraType,
     float &offsetX, float &offsetY, bool &isFace, bool &isBody)
 {
@@ -1745,7 +1744,7 @@ void McCameraTrackingController::AdjustXOffset(ROI &roi, CameraType cameraType,
     }
     yOffset = yOffset > UP_HORIZONTAL ? UP_HORIZONTAL : (yOffset < DOWN_HORIZONTAL ? DOWN_HORIZONTAL : yOffset);
     roi.y = roi.y + yOffset;
-    
+
     float virtualCenterX = MIDDLE_VALUE_HORIZONTAL + xOffset;
     if (roi.x > virtualCenterX) {
         xOffset = (roi.x - virtualCenterX) / (UP_LIMIT - virtualCenterX) * (1 - MIDDLE_VALUE_HORIZONTAL);
@@ -1800,10 +1799,10 @@ void McCameraTrackingController::ExecSearchTaskWithLimit(std::string &napiCmdId,
         }
         std::unique_lock<std::mutex> lock(searchTargetMutex_);
         searchTargetCv_.wait_for(lock, std::chrono::seconds(SEARCH_TARGET_ROTATE_TO_START_WAIT_TME),
-                                 [this]() mutable {
-                                     return currentCameraInfo_ != nullptr &&
-                                         currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0;
-                                 });
+            [this]() mutable {
+                return currentCameraInfo_ != nullptr &&
+                    currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0;
+            });
 
         eventHandler_->PostTask([this, napiCmdId, taskId, tokenId, startFromNeg]() mutable {
             int32_t searchTimes = 0;
