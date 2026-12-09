@@ -42,7 +42,7 @@ class NotificationUtils {
 public:
     inline static std::atomic<bool> isTrackingEnabled_ = true;
     inline static std::atomic<bool> isCameraDisabled_{false};
-    inline static bool isSendConnectedCapsule_ = false;
+    inline static std::atomic<bool> isSendConnectedCapsule_ = false;
 
     inline static MechType mechType_ = MechType::PORTABLE_GIMBAL;
     
@@ -87,6 +87,7 @@ private:
 
 private:
     inline static bool isLocalLiveViewSubscriber_ = false;
+    inline static std::mutex localLiveViewSubscriberMutex_;
 
     inline static sptr<AppExecFwk::IConfigurationObserver> configChangeObserver_ = nullptr;
     inline static std::mutex configChangeObserverMutex_;

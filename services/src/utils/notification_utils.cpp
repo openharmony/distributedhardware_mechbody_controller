@@ -103,8 +103,8 @@ void NotificationUtils::CancelNotification(NotificationType notificationType)
 
 void NotificationUtils::OnLanguageChanged()
 {
-    HILOGI("enter OnLanguageChanged, isSendConnectedCapsule_: %{public}d", isSendConnectedCapsule_);
-    if (isSendConnectedCapsule_) {
+    HILOGI("enter OnLanguageChanged, isSendConnectedCapsule_: %{public}d", isSendConnectedCapsule_.load());
+    if (isSendConnectedCapsule_.load()) {
         SendNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
     }
 }
@@ -649,12 +649,18 @@ Notification::NotificationLocalLiveViewButton NotificationUtils::ParseLiveViewBu
 void NotificationUtils::SubscribeLocalLiveViewNotification()
 {
     HILOGI("start isLocalLiveViewSubscriber: %{public}d", isLocalLiveViewSubscriber_);
-    if (!isLocalLiveViewSubscriber_) {
+    std::lock_guard<std::mutex> lock(localLiveViewSubscriberMutex_);
+    if (isLocalLiveViewSubscriber_) {
+        return;
+    }
+    auto subscriber = std::make_shared<LocalLiveViewSubscriber>();
+    int32_t result = Notification::NotificationHelper::SubscribeLocalLiveViewNotification(*subscriber, true);
+    HILOGI("SubscribeLocalLiveViewNotification result : %{public}d", result);
+    if (result == ERR_OK) {
+        localLiveViewSubscriber_ = subscriber;
         isLocalLiveViewSubscriber_ = true;
-        localLiveViewSubscriber_ = std::make_shared<LocalLiveViewSubscriber>();
-        int32_t result = Notification::NotificationHelper::SubscribeLocalLiveViewNotification(
-            *localLiveViewSubscriber_, true);
-        HILOGI("SubscribeLocalLiveViewNotification result : %{public}d", result);
+    } else {
+        HILOGE("SubscribeLocalLiveViewNotification failed, keep flag false, result: %{public}d", result);
     }
 }
 
@@ -690,6 +696,7 @@ void NotificationUtils::RegisterConfigurationObserver()
     }
     if (appMgrClient->RegisterConfigurationObserver(observer) != ERR_OK) {
         HILOGE("Register configuration observer failed.");
+        std::lock_guard<std::mutex> lock(notificationMutex_);
         configChangeObserver_ = nullptr;
     }
 }

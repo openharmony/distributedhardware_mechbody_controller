@@ -223,7 +223,10 @@ int32_t AniMechClient::GetCameraTrackingEnabled(bool &isEnabled)
 int32_t AniMechClient::TrackingEventListenOn(sptr<AniMechManagerStub> callback)
 {
     sptr <IRemoteObject> remote = GetDmsProxy();
-    if (remote == nullptr || SubscribeMechAbility() != ERR_OK) {
+    if (remote == nullptr) {
+        return MECH_GET_SAMGR_EXCEPTION;
+    }
+    if (SubscribeMechAbility() != ERR_OK) {
         return MECH_GET_SAMGR_EXCEPTION;
     }
     systemAbilityStatusChangeListener_->SetTrackingEventCallback(callback);
@@ -307,7 +310,10 @@ int32_t AniMechClient::GetCameraTrackingLayout(CameraTrackingLayout &cameraTrack
 int32_t AniMechClient::RegisterCmdChannel(sptr<AniMechManagerStub> stub)
 {
     sptr<IRemoteObject> remote = GetDmsProxy();
-    if (remote == nullptr || SubscribeMechAbility() != ERR_OK) {
+    if (remote == nullptr) {
+        return MECH_GET_SAMGR_EXCEPTION;
+    }
+    if (SubscribeMechAbility() != ERR_OK) {
         return MECH_GET_SAMGR_EXCEPTION;
     }
     systemAbilityStatusChangeListener_->SetCmdChannel(stub);
@@ -631,7 +637,10 @@ int32_t AniMechClient::GetDeviceAdsorbState(int32_t mechId, AttachmentState &sta
 int32_t AniMechClient::RotationAxesStatusChangeListenOn(sptr<AniMechManagerStub> callback)
 {
     sptr <IRemoteObject> remote = GetDmsProxy();
-    if (remote == nullptr || SubscribeMechAbility() != ERR_OK) {
+    if (remote == nullptr) {
+        return MECH_GET_SAMGR_EXCEPTION;
+    }
+    if (SubscribeMechAbility() != ERR_OK) {
         return MECH_GET_SAMGR_EXCEPTION;
     }
     systemAbilityStatusChangeListener_->SetRotationAxesStatusCallback(callback);
@@ -862,7 +871,10 @@ int32_t AniMechClient::DoAction(const int32_t &mechId, const std::string &cmdId,
 int32_t AniMechClient::RegisterSubscribeChannel(sptr<AniMechManagerStub> &stub, MechEventType mechEventType)
 {
     sptr<IRemoteObject> remote = GetDmsProxy();
-    if (remote == nullptr || SubscribeMechAbility() != ERR_OK) {
+    if (remote == nullptr) {
+        return MECH_GET_SAMGR_EXCEPTION;
+    }
+    if (SubscribeMechAbility() != ERR_OK) {
         return MECH_GET_SAMGR_EXCEPTION;
     }
     int32_t res = systemAbilityStatusChangeListener_->SendSubscribeCallbackStub(stub, mechEventType);
@@ -904,8 +916,12 @@ int32_t AniMechClient::UnRegisterSubscribeChannel(MechEventType mechEventType)
 int32_t AniMechClient::RegisterBatteryChannel(sptr<AniMechManagerStub> &stub, int32_t mechId)
 {
     sptr<IRemoteObject> remote = GetDmsProxy();
-    if (remote == nullptr || SubscribeMechAbility() != ERR_OK) {
-        HILOGE("RegisterBatteryChannel failed, remote is null or SubscribeMechAbility failed");
+    if (remote == nullptr) {
+        HILOGE("RegisterBatteryChannel failed, remote is null");
+        return MECH_GET_SAMGR_EXCEPTION;
+    }
+    if (SubscribeMechAbility() != ERR_OK) {
+        HILOGE("RegisterBatteryChannel failed, SubscribeMechAbility failed");
         return MECH_GET_SAMGR_EXCEPTION;
     }
     int32_t res = systemAbilityStatusChangeListener_->SendBatteryLevelListenOn(stub, mechId);

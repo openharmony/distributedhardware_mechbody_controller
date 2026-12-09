@@ -147,6 +147,7 @@ struct MechFirstConnectPage {
                 .fontWeight(FontWeight.Regular)
                 .fontSize(10)
                 .lineHeight(12)
+                .copyOption(CopyOptions.InApp)
                 .maxFontScale(FontSizeScale.MD)
                 .margin({ top: $r('sys.float.padding_level8') })
 

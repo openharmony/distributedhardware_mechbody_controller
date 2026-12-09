@@ -62,9 +62,9 @@ AniMechManager::~AniMechManager()
     HILOGI("~AniMechManager.");
 }
 
-void AniMechManager::ProcessOnResultCode(int32_t &result)
+void AniMechManager::ProcessResultCode(int32_t &result)
 {
-    HILOGE("Register the callback function result code: %{public}d ", result);
+    HILOGE("result code: %{public}d ", result);
     if (result == MechNapiErrorCode::PARAMETER_CHECK_FAILED) {
         ::taihe::set_business_error(PARAM_CHECK_ERROR_CODE,
             "Parameter error. Possible causes: 2. Incorrect parameter types;");
@@ -99,7 +99,7 @@ void AniMechManager::OnAttachStateChange(const AttachStateCBTaihe &callback)
     }
     int32_t result = ExecuteOnForAttachStateChange(callback);
     HISTOGRAM_BOOLEAN("mechanicKit.onAttachStateChange.counts", result == ERR_OK ? 1 : 0);
-    ProcessOnResultCode(result);
+    ProcessResultCode(result);
 }
 
 void AniMechManager::OffAttachStateChange(const ::taihe::optional_view<AttachStateCBTaihe> &callback)
@@ -113,7 +113,7 @@ void AniMechManager::OffAttachStateChange(const ::taihe::optional_view<AttachSta
     }
     int32_t result = ExecuteOffForAttachStateChange(callback);
     HISTOGRAM_BOOLEAN("mechanicKit.offAttachStateChange.counts", result == ERR_OK ? 1 : 0);
-    ProcessOffResultCode(result);
+    ProcessResultCode(result);
 }
 
 ::taihe::array<MechInfoTaihe> AniMechManager::GetAttachedDevices()
@@ -185,17 +185,7 @@ void AniMechManager::SetCameraTrackingEnabled(bool isEnabled)
     int32_t result = mechClient_->SetCameraTrackingEnabled(isEnabled);
     HILOGI("result code: %{public}d ", result);
     HISTOGRAM_BOOLEAN("mechanicKit.setCameraTrackingEnabled.counts", result == ERR_OK ? 1 : 0);
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_SUPPORTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_SUPPORTED, "Device not supported");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
-    }
+    ProcessResultCode(result);
 }
 
 void AniMechManager::GetCameraTrackingEnabled(bool &isEnabled)
@@ -215,14 +205,7 @@ void AniMechManager::GetCameraTrackingEnabled(bool &isEnabled)
     int32_t result = mechClient_->GetCameraTrackingEnabled(isEnabled);
     HILOGI("result code: %{public}d ", result);
     HISTOGRAM_BOOLEAN("mechanicKit.getCameraTrackingEnabled.counts", result == ERR_OK ? 1 : 0);
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
-        return;
-    }
+    ProcessResultCode(result);
 }
 
 void AniMechManager::OnTrackingStateChange(const TrackingEventCBTaihe &callback)
@@ -236,7 +219,7 @@ void AniMechManager::OnTrackingStateChange(const TrackingEventCBTaihe &callback)
     }
     int32_t result = ExecuteOnForTrackingEvent(callback);
     HISTOGRAM_BOOLEAN("mechanicKit.onTrackingStateChange.counts", result == ERR_OK ? 1 : 0);
-    ProcessOnResultCode(result);
+    ProcessResultCode(result);
 }
 
 void AniMechManager::OffTrackingStateChange(const::taihe::optional_view<TrackingEventCBTaihe> &callback)
@@ -250,7 +233,7 @@ void AniMechManager::OffTrackingStateChange(const::taihe::optional_view<Tracking
     }
     int32_t result = ExecuteOffForTrackingEvent(callback);
     HISTOGRAM_BOOLEAN("mechanicKit.offTrackingStateChange.counts", result == ERR_OK ? 1 : 0);
-    ProcessOffResultCode(result);
+    ProcessResultCode(result);
 }
 
 void AniMechManager::GetMaxRotationTime(int32_t mechId, int32_t &maxTime)
@@ -314,18 +297,7 @@ void AniMechManager::SetCameraTrackingLayout(const CameraTrackingLayoutTaihe &la
     int32_t result = mechClient_->SetCameraTrackingLayout(layoutInner);
     HILOGI("result code: %{public}d ", result);
     HISTOGRAM_BOOLEAN("mechanicKit.setCameraTrackingLayout.counts", result == ERR_OK ? 1 : 0);
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_SUPPORTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_SUPPORTED, "Device not supported");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
-        return;
-    }
+    ProcessResultCode(result);
 }
 
 void AniMechManager::GetCameraTrackingLayout(CameraTrackingLayoutTaihe &layout)
@@ -345,12 +317,8 @@ void AniMechManager::GetCameraTrackingLayout(CameraTrackingLayoutTaihe &layout)
     int32_t result = mechClient_->GetCameraTrackingLayout(layoutInner);
     HILOGI("result code: %{public}d ", result);
     HISTOGRAM_BOOLEAN("mechanicKit.getCameraTrackingLayout.counts", result == ERR_OK ? 1 : 0);
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
     if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessResultCode(result);
         return;
     }
     layout = CameraTrackingLayoutTaihe::from_value(static_cast<int32_t>(layoutInner));
@@ -423,7 +391,7 @@ void AniMechManager::Rotate(int32_t mechId,
     if (result != ERR_OK) {
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_.erase(rotatePromiseParam->cmdId);
-        ProcessOnResultCode(result);
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -468,13 +436,7 @@ void AniMechManager::RotateToEulerAngles(int32_t mechId,
         if (it != promiseParams_.end()) {
             promiseParams_.erase(it);
         }
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -516,7 +478,7 @@ void AniMechManager::RotateBySpeed(
     if (result != ERR_OK) {
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_.erase(rotatePromiseParam->cmdId);
-        ProcessOnResultCode(result);
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -553,7 +515,7 @@ void AniMechManager::StopMoving(int32_t mechId, uintptr_t &promise)
                 promiseParams_.erase(it);
             }
         }
-        ProcessOnResultCode(result);
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -635,12 +597,8 @@ void AniMechManager::GetDeviceAdsorbState(int32_t mechId, AttachStateTaihe &out)
     AttachmentState state = AttachmentState::UNKNOWN;
     int32_t result = mechClient_->GetDeviceAdsorbState(mechId, state);
     HILOGE("result: %{public}d;", result);
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
     if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessResultCode(result);
         return;
     }
     out = AttachStateTaihe::from_value(static_cast<int32_t>(state));
@@ -657,7 +615,7 @@ void AniMechManager::OnRotationAxesStatusChange(const RotationAxesCBTaihe &callb
     }
     int32_t result = ExecuteOnForRotationAxesStatusChange(callback);
     HISTOGRAM_BOOLEAN("mechanicKit.onRotationAxesStatusChange.counts", result == ERR_OK ? 1 : 0);
-    ProcessOnResultCode(result);
+    ProcessResultCode(result);
 }
 
 void AniMechManager::OffRotationAxesStatusChange(const ::taihe::optional_view<RotationAxesCBTaihe> &callback)
@@ -671,7 +629,7 @@ void AniMechManager::OffRotationAxesStatusChange(const ::taihe::optional_view<Ro
     }
     int32_t result = ExecuteOffForRotationAxesStatusChange(callback);
     HISTOGRAM_BOOLEAN("mechanicKit.offRotationAxesStatusChange.counts", result == ERR_OK ? 1 : 0);
-    ProcessOffResultCode(result);
+    ProcessResultCode(result);
 }
 
 void AniMechManager::SearchTarget(const TargetInfoTaihe &target, const SearchParamsTaihe &params, uintptr_t &promise)
@@ -755,13 +713,7 @@ void AniMechManager::Move(int32_t mechId, const MoveParamsTaihe &moveParamsTaihe
         if (it != promiseParams_.end()) {
             promiseParams_.erase(it);
         }
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -806,13 +758,7 @@ void AniMechManager::MoveBySpeed(
         if (it != promiseParams_.end()) {
             promiseParams_.erase(it);
         }
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -850,13 +796,7 @@ void AniMechManager::TurnBySpeed(int32_t mechId, float angleSpeed, int32_t durat
         if (it != promiseParams_.end()) {
             promiseParams_.erase(it);
         }
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -873,14 +813,7 @@ void AniMechManager::IsSupportAction(int32_t mechId, const ActionTypeTaihe &acti
     ActionType localActionType = static_cast<ActionType>(actionTypeValue);
     int32_t result = mechClient_->IsSupportAction(mechId, localActionType, isSupport);
     HILOGI("result code: %{public}d ", result);
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
-        return;
-    }
+    ProcessResultCode(result);
 }
 
 void AniMechManager::DoAction(int32_t mechId, const ActionTypeTaihe &actionTypeTaihe, uintptr_t &promise)
@@ -917,13 +850,7 @@ void AniMechManager::DoAction(int32_t mechId, const ActionTypeTaihe &actionTypeT
         if (it != promiseParams_.end()) {
             promiseParams_.erase(it);
         }
-    }
-    if (result == MechNapiErrorCode::DEVICE_NOT_CONNECTED) {
-        ::taihe::set_business_error(MechNapiErrorCode::DEVICE_NOT_CONNECTED, "Device not connected");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -939,7 +866,7 @@ void AniMechManager::Subscribe(::taihe::array_view<MechEventTypeTaihe> mechEvent
         return;
     }
     int32_t result = ExecuteSubscribe(mechEventTypes, callback);
-    ProcessOffResultCode(result);
+    ProcessResultCode(result);
 }
 
 void AniMechManager::UnSubscribe(::taihe::array_view<MechEventTypeTaihe> mechEventTypes)
@@ -952,7 +879,7 @@ void AniMechManager::UnSubscribe(::taihe::array_view<MechEventTypeTaihe> mechEve
         return;
     }
     int32_t result = ExecuteUnSubscribe(mechEventTypes);
-    ProcessOffResultCode(result);
+    ProcessResultCode(result);
 }
 
 void AniMechManager::IsControlSupported(
@@ -1339,20 +1266,6 @@ int32_t AniMechManager::ExecuteUnSubscribe(
     }
     return registerResult;
 }
-void AniMechManager::ProcessOffResultCode(int32_t &result)
-{
-    HILOGE("UnRegister the callback function result code: %{public}d ", result);
-    if (result == MechNapiErrorCode::PARAMETER_CHECK_FAILED) {
-        ::taihe::set_business_error(PARAM_CHECK_ERROR_CODE,
-            "Parameter error. Possible causes: 2. Incorrect parameter types;");
-        return;
-    }
-    if (result != ERR_OK) {
-        ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
-        return;
-    }
-}
-
 bool AniMechManager::IsSystemApp()
 {
     static bool isSystemApp = []() {
@@ -1917,6 +1830,23 @@ int32_t AniMechManager::ConnectCallback(const std::string &cmdId, const Attachme
     return ERR_OK;
 }
 
+sptr<AniMechManagerStub> AniMechManager::GetTempCmdChannelStub()
+{
+    sptr<AniMechManagerStub> cmdChannelStub;
+    {
+        std::lock_guard<std::mutex> channelLock(cmdChannelMutex_);
+        cmdChannelStub = cmdChannel_;
+    }
+    if (cmdChannelStub == nullptr) {
+        cmdChannelStub = new (std::nothrow) AniMechManagerStub();
+        sptr<IRemoteObject::DeathRecipient> deathListener = new (std::nothrow) AniCmdChannelDeathListener();
+        if (cmdChannelStub != nullptr && deathListener != nullptr) {
+            cmdChannelStub->SetDeathRecipient(deathListener);
+        }
+    }
+    return cmdChannelStub;
+}
+
 void AniMechManager::ConnectDevice(const AddressInfoTaihe &addrInfoTaihe,
     const ConnectParamTaihe &connectParamTaihe, uintptr_t &promise)
 {
@@ -1944,15 +1874,10 @@ void AniMechManager::ConnectDevice(const AddressInfoTaihe &addrInfoTaihe,
         ::taihe::set_business_error(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY, "System exception");
         return;
     }
-    RegisterCmdChannel();
-    sptr<AniMechManagerStub> cmdChannelStub = cmdChannel_;
-    if (cmdChannelStub == nullptr) {
-        cmdChannelStub = new (std::nothrow) AniMechManagerStub();
-        sptr<IRemoteObject::DeathRecipient> deathListener = new (std::nothrow) AniCmdChannelDeathListener();
-        if (cmdChannelStub != nullptr && deathListener != nullptr) {
-            cmdChannelStub->SetDeathRecipient(deathListener);
-        }
+    if (!RegisterCmdChannel()) {
+        HILOGW("RegisterCmdChannel failed, use temporary cmd channel stub;");
     }
+    sptr<AniMechManagerStub> cmdChannelStub = GetTempCmdChannelStub();
     {
         std::lock_guard<std::mutex> lock(connectCallbackMutex_);
         connectCallback_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1963,7 +1888,7 @@ void AniMechManager::ConnectDevice(const AddressInfoTaihe &addrInfoTaihe,
     if (result != ERR_OK) {
         std::lock_guard<std::mutex> lock(connectCallbackMutex_);
         connectCallback_.erase(rotatePromiseParam->cmdId);
-        ProcessOnResultCode(result);
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -2000,7 +1925,7 @@ void AniMechManager::DisconnectDevice(int32_t mechId, uintptr_t &promise)
     if (result != ERR_OK) {
         std::lock_guard<std::mutex> lock(promiseParamsMutex_);
         promiseParams_.erase(rotatePromiseParam->cmdId);
-        ProcessOnResultCode(result);
+        ProcessResultCode(result);
         return;
     }
     promise = reinterpret_cast<uintptr_t>(rotatePromiseParam->promise);
@@ -2052,25 +1977,24 @@ void AniMechManager::OnRotationAxesStatusChangeRemoteDied(const wptr <IRemoteObj
     rotationAxesStatusChangeStub_ = nullptr;
 }
 
+std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> AniMechManager::CollectPendingPromiseParams(
+    std::map<std::string, std::shared_ptr<AniRotatePrimiseFulfillmentParam>> &params, std::mutex &paramsMutex)
+{
+    std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> pendingParams;
+    std::lock_guard<std::mutex> lock(paramsMutex);
+    for (auto &item : params) {
+        pendingParams.push_back(item.second);
+    }
+    params.clear();
+    return pendingParams;
+}
+
 void AniMechManager::OnCmdChannelRemoteDied(const wptr <IRemoteObject> &object)
 {
     HILOGE("CmdChannel RemoteObject dead; ");
-    std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> pendingParams;
-    std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> pendingSearchParams;
-    {
-        std::lock_guard<std::mutex> lock(promiseParamsMutex_);
-        for (auto &item : promiseParams_) {
-            pendingParams.push_back(item.second);
-        }
-        promiseParams_.clear();
-    }
-    {
-        std::lock_guard<std::mutex> lock(searchTargetPromiseParamMutex_);
-        for (auto &item : searchTargetPromiseParam_) {
-            pendingSearchParams.push_back(item.second);
-        }
-        searchTargetPromiseParam_.clear();
-    }
+    auto pendingParams = CollectPendingPromiseParams(promiseParams_, promiseParamsMutex_);
+    auto pendingSearchParams = CollectPendingPromiseParams(searchTargetPromiseParam_, searchTargetPromiseParamMutex_);
+    auto pendingConnectParams = CollectPendingPromiseParams(connectCallback_, connectCallbackMutex_);
     for (const auto &param : pendingParams) {
         auto task = [this, param]() {
             if (param == nullptr || param->env == nullptr) {
@@ -2091,6 +2015,16 @@ void AniMechManager::OnCmdChannelRemoteDied(const wptr <IRemoteObject> &object)
                 return;
             }
             SearchResultTaihePromise(param->env, param->deferred, 0);
+        };
+        AniSendEvent(task);
+    }
+    for (const auto &param : pendingConnectParams) {
+        auto task = [this, param]() {
+            if (param == nullptr || param->env == nullptr) {
+                return;
+            }
+            std::shared_ptr<MechInfo> mechInfo = std::make_shared<MechInfo>();
+            AttachStateChangeInfoPromise(param->env, param->deferred, AttachmentState::DETACHED, mechInfo);
         };
         AniSendEvent(task);
     }

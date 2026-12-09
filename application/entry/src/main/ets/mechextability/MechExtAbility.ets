@@ -27,16 +27,22 @@ export default class MechExtAbility extends UIExtensionAbility {
     logger.info(TAG, 'UIExtAbility onCreate');
     try {
       mechanicManager.on('trackingStateChange', (result: mechanicManager.TrackingEventInfo) => {
-        logger.info(TAG, `result.event = ${result.event}`);
-        if (result.event === mechanicManager.TrackingEvent.CAMERA_TRACKING_USER_ENABLED) {
-          AppStorage.set('isTrackingEnabled', true);
-        } else if (result.event === mechanicManager.TrackingEvent.CAMERA_TRACKING_USER_DISABLED) {
-          AppStorage.set('isTrackingEnabled', false);
-        } else if (result.event === mechanicManager.TrackingEvent.CAMERA_TRACKING_LAYOUT_CHANGED) {
-          let currentLayout = mechanicManager.getCameraTrackingLayout();
-          AppStorage.set('currentLayout', currentLayout);
+        try {
+          logger.info(TAG, `result.event = ${result.event}`);
+          if (result.event === mechanicManager.TrackingEvent.CAMERA_TRACKING_USER_ENABLED) {
+            AppStorage.setOrCreate('isTrackingEnabled', true);
+          } else if (result.event === mechanicManager.TrackingEvent.CAMERA_TRACKING_USER_DISABLED) {
+            AppStorage.setOrCreate('isTrackingEnabled', false);
+          } else if (result.event === mechanicManager.TrackingEvent.CAMERA_TRACKING_LAYOUT_CHANGED) {
+            let currentLayout = mechanicManager.getCameraTrackingLayout();
+            AppStorage.setOrCreate('currentLayout', currentLayout);
+          }
+          logger.info(TAG, 'trackingStateChange callback end');
+        } catch (error) {
+          let code: number = (error as BusinessError).code;
+          let message: string = (error as BusinessError).message;
+          logger.error(TAG, `trackingStateChange callback failed. error.code: ${code}, message: ${message}`);
         }
-        logger.info(TAG, 'trackingStateChange callback end');
       });
     } catch (error) {
       let code: number = error.code;
