@@ -75,8 +75,13 @@ int32_t JsMechManagerService::AttachStateChangeCallback(const AttachmentState &a
             napi_set_named_property(item.env, jsMechInfo, "mechName", jsMechName);
             napi_set_named_property(item.env, jsEvent, "mechInfo", jsMechInfo);
 
-            napi_value callback;
-            napi_get_reference_value(item.env, item.callbackRef, &callback);
+            napi_value callback = nullptr;
+            napi_status getRefStatus = napi_get_reference_value(item.env, item.callbackRef, &callback);
+            if (getRefStatus != napi_ok || callback == nullptr) {
+                HILOGE("get callback reference failed!");
+                napi_close_handle_scope(item.env, scope);
+                return;
+            }
 
             napi_value global;
             napi_get_global(item.env, &global);
@@ -117,8 +122,13 @@ int32_t JsMechManagerService::TrackingEventCallback(const int32_t &mechId,
             napi_create_int32(item.env, static_cast<int32_t>(trackingEvent), &jsTrackingEvent);
             napi_set_named_property(item.env, jsEvent, "event", jsTrackingEvent);
 
-            napi_value callback;
-            napi_get_reference_value(item.env, item.callbackRef, &callback);
+            napi_value callback = nullptr;
+            napi_status getRefStatus = napi_get_reference_value(item.env, item.callbackRef, &callback);
+            if (getRefStatus != napi_ok || callback == nullptr) {
+                HILOGE("get callback reference failed!");
+                napi_close_handle_scope(item.env, scope);
+                return;
+            }
 
             napi_value global;
             napi_get_global(item.env, &global);
@@ -186,8 +196,13 @@ int32_t JsMechManagerService::RotationAxesStatusChangeCallback(const int32_t &me
                 return;
             }
             napi_value jsEvent = CreateRotationAxesStatusEvent(item.env, mechId, rotationAxesStatus);
-            napi_value callback;
-            napi_get_reference_value(item.env, item.callbackRef, &callback);
+            napi_value callback = nullptr;
+            napi_status getRefStatus = napi_get_reference_value(item.env, item.callbackRef, &callback);
+            if (getRefStatus != napi_ok || callback == nullptr) {
+                HILOGE("get callback reference failed!");
+                napi_close_handle_scope(item.env, scope);
+                return;
+            }
             napi_value global;
             napi_get_global(item.env, &global);
             napi_value result;
@@ -307,8 +322,13 @@ void JsMechManagerService::InvokeCallbackTask(
     napi_set_named_property(item.env, jsMechEvent, "event", jsMechEventType);
 
     // // 获得回调方法
-    napi_value callback;
-    napi_get_reference_value(item.env, item.callbackRef, &callback);
+    napi_value callback = nullptr;
+    napi_status getRefStatus = napi_get_reference_value(item.env, item.callbackRef, &callback);
+    if (getRefStatus != napi_ok || callback == nullptr) {
+        HILOGE("get callback reference failed!");
+        napi_close_handle_scope(item.env, scope);
+        return;
+    }
 
     napi_value global;
     napi_get_global(item.env, &global);
@@ -430,8 +450,13 @@ int32_t JsMechManagerService::BatteryLevelChangeCallbackInvoke(
             napi_get_boolean(item.env, isCharging, &jsIsCharging);
             napi_set_named_property(item.env, jsEvent, "isCharging", jsIsCharging);
 
-            napi_value callback;
-            napi_get_reference_value(item.env, item.callbackRef, &callback);
+            napi_value callback = nullptr;
+            napi_status getRefStatus = napi_get_reference_value(item.env, item.callbackRef, &callback);
+            if (getRefStatus != napi_ok || callback == nullptr) {
+                HILOGE("get callback reference failed!");
+                napi_close_handle_scope(item.env, scope);
+                return;
+            }
 
             napi_value global;
             napi_get_global(item.env, &global);

@@ -212,6 +212,8 @@ void BleGattClientCallback::setRequestId(uint64_t requestId)
 void BleSendManager::Init()
 {
     HILOGI("Init start");
+    auto runner = AppExecFwk::EventRunner::Create("BleSenderManager");
+    eventHandler_ = std::make_shared<AppExecFwk::EventHandler>(runner);
     {
         std::lock_guard<std::mutex> lock(observerRegisterMutex_);
         if (observer_ == nullptr) {
@@ -230,8 +232,6 @@ void BleSendManager::Init()
             HILOGI("MECHBODY_EXEC_CONNECT host RegisterHostObserver registed");
         }
     }
-    auto runner = AppExecFwk::EventRunner::Create("BleSenderManager");
-    eventHandler_ = std::make_shared<AppExecFwk::EventHandler>(runner);
 
     auto samgrProxy = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
     if (samgrProxy == nullptr) {

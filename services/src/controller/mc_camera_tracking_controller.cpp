@@ -656,7 +656,7 @@ void McCameraTrackingController::LogDetectedObjects(CameraStandard::FocusTrackin
 
 int32_t McCameraTrackingController::OnFocusTracking(CameraStandard::FocusTrackingMetaInfo &info)
 {
-    HILOGI("Tracking mode: %{public}d; Tracking region: [x: %{public}f, y: %{public}f, width: %{public}f,"
+    HILOGD("Tracking mode: %{public}d; Tracking region: [x: %{public}f, y: %{public}f, width: %{public}f,"
            " height: %{public}f];  Tracking object ID: %{public}d",
            info.GetTrackingMode(), info.GetTrackingRegion().topLeftX, info.GetTrackingRegion().topLeftY,
            info.GetTrackingRegion().width, info.GetTrackingRegion().height, info.GetTrackingObjectId());
@@ -669,7 +669,7 @@ int32_t McCameraTrackingController::OnFocusTracking(CameraStandard::FocusTrackin
         return ERR_OK;
     }
     trackingParams->cameraType = currentCameraInfo_->cameraType;
-    HILOGI("tracking param: %{public}s", trackingParams->ToString().c_str());
+    HILOGD("tracking param: %{public}s", trackingParams->ToString().c_str());
 #ifdef MECHBODY_CONTROLLER_EXTENDED
     int32_t objectId = info.GetTrackingObjectId();
     if (trackingParams->roi.x > 0 || trackingParams->roi.y > 0) {
@@ -750,7 +750,7 @@ std::shared_ptr<TrackingFrameParams> McCameraTrackingController::BuildTrackingPa
         trackingRect_ = targetRect;
         UpdateROI(trackingFrameParams, targetRect);
     }
-    HILOGI("trackingFrameParams param: %{public}s", trackingFrameParams->ToString().c_str());
+    HILOGD("trackingFrameParams param: %{public}s", trackingFrameParams->ToString().c_str());
     uint64_t lastTrackingTargetNum = currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed);
     currentCameraInfo_->trackingTargetNum.store(detectedObjects.size(), std::memory_order_relaxed);
     HandleSearchTargetStop();
@@ -1822,6 +1822,11 @@ void McCameraTrackingController::ExecSearchTask(std::string &napiCmdId, uint32_t
     HILOGI("SEARCH_TARGET start.");
     if (eventHandler_ != nullptr) {
         eventHandler_->RemoveTask(SEARCH_TARGET_TASK_NAME);
+    }
+    if (currentCameraInfo_ == nullptr) {
+        HILOGE("SEARCH_TARGET currentCameraInfo_ is nullptr.");
+        SearchTargetStop();
+        return;
     }
     std::string taskId = SEARCH_TARGET_TASK_NAME;
     HILOGI("SEARCH_TARGET current camera info: %{public}s", currentCameraInfo_->ToString().c_str());

@@ -72,7 +72,12 @@ int32_t AniMechManager::ExecuteOnBatteryLevelChange(int32_t mechId, const Batter
         HILOGI("battery callback added, mechId: %{public}d, callback count: %{public}zu",
             mechId, batteryLevelCallback_[mechId].size());
     }
-    int32_t registerResult = mechClient_->RegisterBatteryChannel(batteryLevelStub_, mechId);
+    sptr<AniMechManagerStub> stub = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(batteryLevelStubMutex_);
+        stub = batteryLevelStub_;
+    }
+    int32_t registerResult = mechClient_->RegisterBatteryChannel(stub, mechId);
     HILOGI("RegisterBatteryChannel result: %{public}d, mechId: %{public}d", registerResult, mechId);
     if (registerResult != ERR_OK) {
         HILOGE("RegisterBatteryChannel failed.");
@@ -134,9 +139,6 @@ int32_t AniMechManager::ExecuteOffBatteryLevelChange(
  
 bool AniMechManager::InitBatteryLevelStub()
 {
-    if (batteryLevelStub_ != nullptr) {
-        return true;
-    }
     std::lock_guard<std::mutex> lock(batteryLevelStubMutex_);
     if (batteryLevelStub_ != nullptr) {
         return true;
