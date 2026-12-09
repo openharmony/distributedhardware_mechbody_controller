@@ -344,6 +344,7 @@ void McCameraTrackingController::HandleCameraDisabledChangeCallback(bool isCamer
 {
     HILOGI("start, isCameraDisabled=%{public}d", isCameraDisabled);
     isCameraDisabled_.store(isCameraDisabled);
+    NotificationUtils::isCameraDisabled_.store(isCameraDisabled);
     if (isCameraDisabled) {
         NotificationUtils::CancelNotification(NotificationType::NOTIFICATION_TYPE_CONNECTED_CAPSULE);
     }
