@@ -2031,6 +2031,8 @@ std::vector<RotateParam> MotionManager::ConvertMoveParamsToRotateParams(const st
         float turningSpeed = 0.0f;
         if (hasAngle) {
             if (moveTime == 0) {
+                HILOGE("Invalid move time: distance %{public}d, speed %{public}d",
+                    moveParams->distance, speed);
                 return result;
             }
             // 转弯速度（度/秒）= 角度（度） / 时间（秒）
@@ -2081,6 +2083,7 @@ std::vector<RotateParam> MotionManager::ConvertSpeedParamsToRotateParams(
             result.emplace_back(moveTime, speedParams->speed, 0);
         } else {
             if (moveTime == 0) {
+                HILOGE("Invalid move duration: %{public}d", moveDurationMs);
                 return result;
             }
             float turningSpeed = speedParams->angle / (moveTime / 1000.0f);
@@ -2110,7 +2113,7 @@ int32_t MotionManager::SendRotateCommand(
         std::unique_lock<std::mutex> lock(seqCallbackMutex_);
         seqCallbacks_.insert({responseTaskId, callbackInfo});
     }
-    uint32_t totalDuration = 0;
+    int64_t totalDuration = 0;
     for (const auto &p : rotateParams) totalDuration += p.duration;
     uint16_t rotateTaskId = CreateRotateTaskId();
     SendRotateCommandImpl(responseTaskId, rotateTaskId, rotateParams);
@@ -2127,10 +2130,9 @@ int32_t MotionManager::SendRotateCommand(
         }
     };
     std::string taskName = EVENT_THREAD_NAME + std::to_string(responseTaskId);
-    int64_t timeoutDelayMs = static_cast<int64_t>(totalDuration) + RESPONSE_TIMEOUT;
+    int64_t timeoutDelayMs = totalDuration + RESPONSE_TIMEOUT;
     if (eventHandler_ && timeoutDelayMs > 0) {
         eventHandler_->PostTask(timeoutFunc, taskName, timeoutDelayMs);
-    }
     return ERR_OK;
 }
 
@@ -2186,6 +2188,10 @@ int32_t MotionManager::Move(uint32_t tokenId, std::string &napiCmdId, const std:
     }
     CHECK_POINTER_RETURN_VALUE(moveParams, INVALID_PARAMETERS_ERR, "moveParams");
     std::vector<RotateParam> rotateParams = ConvertMoveParamsToRotateParams(moveParams);
+    if (rotateParams.empty() && (moveParams->distance != 0 || moveParams->angle != 0)) {
+        HILOGE("Convert move params failed, no rotate command generated.");
+        return INVALID_PARAMETERS_ERR;
+    }
     int32_t ret = CheckWheelSpeedLimit(rotateParams);
     if (ret != ERR_OK) {
         return ret;
@@ -2203,6 +2209,10 @@ int32_t MotionManager::MoveBySpeed(
     }
     CHECK_POINTER_RETURN_VALUE(speedParams, INVALID_PARAMETERS_ERR, "MoveBySpeedParam");
     std::vector<RotateParam> rotateParams = ConvertSpeedParamsToRotateParams(speedParams, duration);
+    if (rotateParams.empty() && (speedParams->speed != 0 || speedParams->angle != 0)) {
+        HILOGE("Convert speed params failed, no rotate command generated.");
+        return INVALID_PARAMETERS_ERR;
+    }
     int32_t ret = CheckWheelSpeedLimit(rotateParams);
     if (ret != ERR_OK) {
         return ret;
