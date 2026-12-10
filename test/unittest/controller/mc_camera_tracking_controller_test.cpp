@@ -58,6 +58,8 @@ void McCameraTrackingControllerTest::SetUp()
 // 返回原始值用于调用结束后恢复。
 struct InitGuardSnapshot {
     std::shared_ptr<ExtCommonEventSubscriber> commonEventMonitor;
+    std::shared_ptr<CameraDisablePolicyCallback> cameraDisableCallback;
+    std::shared_ptr<MechCameraMuteListener> cameraMuteListener;
     RecordSensorCallback sensorCallback;
 };
 
@@ -66,11 +68,19 @@ static InitGuardSnapshot PreSetInitGuards()
     InitGuardSnapshot snapshot;
     auto &subscribeUtils = SubscribeEventUtils::GetInstance();
     snapshot.commonEventMonitor = subscribeUtils.commonEventMonitor_;
+    snapshot.cameraDisableCallback = subscribeUtils.cameraDisablePolicyCallback_;
+    snapshot.cameraMuteListener = subscribeUtils.cameraMuteListener_;
     if (subscribeUtils.commonEventMonitor_ == nullptr) {
         EventFwk::MatchingSkills matchingSkills;
         matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
         EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
         subscribeUtils.commonEventMonitor_ = std::make_shared<ExtCommonEventSubscriber>(subscribeInfo);
+    }
+    if (subscribeUtils.cameraDisablePolicyCallback_ == nullptr) {
+        subscribeUtils.cameraDisablePolicyCallback_ = std::make_shared<CameraDisablePolicyCallback>();
+    }
+    if (subscribeUtils.cameraMuteListener_ == nullptr) {
+        subscribeUtils.cameraMuteListener_ = std::make_shared<MechCameraMuteListener>();
     }
     auto &cameraController = McCameraTrackingController::GetInstance();
     snapshot.sensorCallback = cameraController.user.callback;
@@ -84,6 +94,8 @@ static void RestoreInitGuards(const InitGuardSnapshot &snapshot)
 {
     auto &subscribeUtils = SubscribeEventUtils::GetInstance();
     subscribeUtils.commonEventMonitor_ = snapshot.commonEventMonitor;
+    subscribeUtils.cameraDisablePolicyCallback_ = snapshot.cameraDisableCallback;
+    subscribeUtils.cameraMuteListener_ = snapshot.cameraMuteListener;
     McCameraTrackingController::GetInstance().user.callback = snapshot.sensorCallback;
 }
 
@@ -91,6 +103,8 @@ static void RestoreInitGuards(const InitGuardSnapshot &snapshot)
 static void ClearInitGuards()
 {
     auto &subscribeUtils = SubscribeEventUtils::GetInstance();
+    subscribeUtils.cameraDisablePolicyCallback_ = nullptr;
+    subscribeUtils.cameraMuteListener_ = nullptr;
     subscribeUtils.commonEventMonitor_ = nullptr;
 }
 
@@ -641,7 +655,6 @@ HWTEST_F(McCameraTrackingControllerTest, ProcessTargetByType_001, TestSize.Level
         new CameraStandard::MetadataObject(CameraStandard::MetadataObjectType::HUMAN_HEAD, timestamp, headRect, 100, 0);
 
     std::vector<sptr<CameraStandard::MetadataObject>> detectedObjects;
-
 
     CameraStandard::Rect rect;
     rect.topLeftX = 0.3f;
@@ -3159,18 +3172,21 @@ HWTEST_F(McCameraTrackingControllerTest, HandleCameraDisabledChangeCallback_True
 {
     DTEST_LOG << "McCameraTrackingControllerTest HandleCameraDisabledChangeCallback_True_001 begin" << std::endl;
 
-    // Given: 重置控制器的相机禁用标志
+    // Given: 重置控制器和通知的相机禁用标志
     McCameraTrackingController &controller = McCameraTrackingController::GetInstance();
     controller.isCameraDisabled_.store(false);
+    NotificationUtils::isCameraDisabled_.store(false);
 
-    // When: 调用 HandleCameraDisabledChangeCallback(true)，应更新禁用标志并取消通知
+    // When: 调用 HandleCameraDisabledChangeCallback(true)，应更新两个禁用标志并取消通知
     controller.HandleCameraDisabledChangeCallback(true);
 
-    // Then: 控制器isCameraDisabled_更新为true
+    // Then: 控制器isCameraDisabled_和NotificationUtils::isCameraDisabled_均更新为true
     EXPECT_EQ(controller.isCameraDisabled_.load(), true);
+    EXPECT_EQ(NotificationUtils::isCameraDisabled_.load(), true);
 
     // Cleanup: 恢复状态
     controller.isCameraDisabled_.store(false);
+    NotificationUtils::isCameraDisabled_.store(false);
 
     DTEST_LOG << "McCameraTrackingControllerTest HandleCameraDisabledChangeCallback_True_001 end" << std::endl;
 }
@@ -3187,12 +3203,14 @@ HWTEST_F(McCameraTrackingControllerTest, HandleCameraDisabledChangeCallback_Fals
     // Given: 先设置禁用状态为 true，模拟相机被禁用
     McCameraTrackingController &controller = McCameraTrackingController::GetInstance();
     controller.isCameraDisabled_.store(true);
+    NotificationUtils::isCameraDisabled_.store(true);
 
     // When: 调用 HandleCameraDisabledChangeCallback(false)，仅更新状态标志，不取消通知
     controller.HandleCameraDisabledChangeCallback(false);
 
-    // Then: 禁用标志更新为 false
+    // Then: 两个禁用标志均更新为 false
     EXPECT_EQ(controller.isCameraDisabled_.load(), false);
+    EXPECT_EQ(NotificationUtils::isCameraDisabled_.load(), false);
 
     DTEST_LOG << "McCameraTrackingControllerTest HandleCameraDisabledChangeCallback_False_001 end" << std::endl;
 }

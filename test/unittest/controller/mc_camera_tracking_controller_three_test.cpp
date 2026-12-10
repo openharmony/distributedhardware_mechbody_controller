@@ -815,6 +815,139 @@ HWTEST_F(McCameraTrackingControllerThreeTest, RunSearchTarget_004, TestSize.Leve
 }
 
 /**
+ * @tc.name  : OnReceiveEvent_001
+ * @tc.number: OnReceiveEvent_001
+ * @tc.desc  : Test ExtCommonEventSubscriber::OnReceiveEvent with action != COMMON_EVENT_USER_SWITCHED.
+ *             curUserId_ should remain unchanged.
+ */
+HWTEST_F(McCameraTrackingControllerThreeTest, OnReceiveEvent_001, TestSize.Level1)
+{
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_001 begin" << std::endl;
+
+    EventFwk::MatchingSkills matchingSkills;
+    matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
+    EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
+    auto subscriber = std::make_shared<ExtCommonEventSubscriber>(subscribeInfo);
+    int32_t originalUserId = subscriber->curUserId_.load(std::memory_order_relaxed);
+
+    // When: action is not COMMON_EVENT_USER_SWITCHED
+    std::string action = "some.other.action";
+    AAFwk::Want want;
+    want.SetAction(action);
+    EventFwk::CommonEventData data(want);
+    data.SetCode(200);
+
+    subscriber->OnReceiveEvent(data);
+
+    // Then: curUserId_ should remain unchanged
+    EXPECT_EQ(subscriber->curUserId_.load(std::memory_order_relaxed), originalUserId);
+
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_001 end" << std::endl;
+}
+
+/**
+ * @tc.name  : OnReceiveEvent_002
+ * @tc.number: OnReceiveEvent_002
+ * @tc.desc  : Test ExtCommonEventSubscriber::OnReceiveEvent with COMMON_EVENT_USER_SWITCHED and curUserId_==-1.
+ *             This satisfies the inner condition (curUserId_==-1), so UserIdChangeCallback is called.
+ *             curUserId_ should be updated to the new userId.
+ */
+HWTEST_F(McCameraTrackingControllerThreeTest, OnReceiveEvent_002, TestSize.Level1)
+{
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_002 begin" << std::endl;
+
+    EventFwk::MatchingSkills matchingSkills;
+    matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
+    EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
+    auto subscriber = std::make_shared<ExtCommonEventSubscriber>(subscribeInfo);
+    // Given: curUserId_ is -1 (initial state)
+    subscriber->curUserId_.store(-1, std::memory_order_relaxed);
+    int32_t newUserId = 100;
+
+    // When: action is COMMON_EVENT_USER_SWITCHED
+    std::string action = EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED;
+    AAFwk::Want want;
+    want.SetAction(action);
+    EventFwk::CommonEventData data(want);
+    data.SetCode(newUserId);
+
+    subscriber->OnReceiveEvent(data);
+
+    // Then: curUserId_ should be updated to newUserId
+    EXPECT_EQ(subscriber->curUserId_.load(std::memory_order_relaxed), newUserId);
+
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_002 end" << std::endl;
+}
+
+/**
+ * @tc.name  : OnReceiveEvent_003
+ * @tc.number: OnReceiveEvent_003
+ * @tc.desc  : Test ExtCommonEventSubscriber::OnReceiveEvent with COMMON_EVENT_USER_SWITCHED and
+ *             curUserId_!=-1 but curUserId_!=userId.
+ *             This satisfies the inner condition (curUserId_!=userId), so UserIdChangeCallback is called.
+ *             curUserId_ should be updated to the new userId.
+ */
+HWTEST_F(McCameraTrackingControllerThreeTest, OnReceiveEvent_003, TestSize.Level1)
+{
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_003 begin" << std::endl;
+
+    EventFwk::MatchingSkills matchingSkills;
+    matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
+    EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
+    auto subscriber = std::make_shared<ExtCommonEventSubscriber>(subscribeInfo);
+    // Given: curUserId_ is 50 (not -1), and new userId is 100 (different)
+    subscriber->curUserId_.store(50, std::memory_order_relaxed);
+    int32_t newUserId = 100;
+
+    std::string action = EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED;
+    AAFwk::Want want;
+    want.SetAction(action);
+    EventFwk::CommonEventData data(want);
+    data.SetCode(newUserId);
+
+    subscriber->OnReceiveEvent(data);
+
+    // Then: curUserId_ should be updated to newUserId
+    EXPECT_EQ(subscriber->curUserId_.load(std::memory_order_relaxed), newUserId);
+
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_003 end" << std::endl;
+}
+
+/**
+ * @tc.name  : OnReceiveEvent_004
+ * @tc.number: OnReceiveEvent_004
+ * @tc.desc  : Test ExtCommonEventSubscriber::OnReceiveEvent with COMMON_EVENT_USER_SWITCHED and
+ *             curUserId_==userId!=-1.
+ *             The inner condition is false, so UserIdChangeCallback is NOT called.
+ *             curUserId_ should remain at the same value (store is unconditional but value is same).
+ */
+HWTEST_F(McCameraTrackingControllerThreeTest, OnReceiveEvent_004, TestSize.Level1)
+{
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_004 begin" << std::endl;
+
+    EventFwk::MatchingSkills matchingSkills;
+    matchingSkills.AddEvent(EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED);
+    EventFwk::CommonEventSubscribeInfo subscribeInfo(matchingSkills);
+    auto subscriber = std::make_shared<ExtCommonEventSubscriber>(subscribeInfo);
+    // Given: curUserId_ is 100 and new userId is also 100 (same user)
+    int32_t sameUserId = 100;
+    subscriber->curUserId_.store(sameUserId, std::memory_order_relaxed);
+
+    std::string action = EventFwk::CommonEventSupport::COMMON_EVENT_USER_SWITCHED;
+    AAFwk::Want want;
+    want.SetAction(action);
+    EventFwk::CommonEventData data(want);
+    data.SetCode(sameUserId);
+
+    subscriber->OnReceiveEvent(data);
+
+    // Then: curUserId_ should remain at sameUserId (inner condition false, no callback)
+    EXPECT_EQ(subscriber->curUserId_.load(std::memory_order_relaxed), sameUserId);
+
+    DTEST_LOG << "McCameraTrackingControllerThreeTest OnReceiveEvent_004 end" << std::endl;
+}
+
+/**
  * @tc.name  : HandleTrackingFrame_001
  * @tc.number: HandleTrackingFrame_001
  * @tc.desc  : Test HandleTrackingFrame with sensorRotation_=UP and non-BODY objectType.
@@ -1470,13 +1603,46 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_012, TestSize.
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_012 end" << std::endl;
 }
 
+namespace {
+constexpr uint8_t FOV_H_BASIC = 60;
+constexpr uint8_t FOV_V_BASIC = 40;
+
+void PrepareTrackingFrameState(McCameraTrackingController &controller, TrackingFrameParams &params,
+    uint64_t expectedTrackingDuration)
+{
+    controller.sensorRotation_ = MobileRotation::UP;
+    controller.currentCameraInfo_ = std::make_shared<CameraInfo>();
+    controller.currentCameraInfo_->fovHBasic = FOV_H_BASIC;
+    controller.currentCameraInfo_->fovVBasic = FOV_V_BASIC;
+    controller.currentCameraInfo_->zoomFactor = 1.0f;
+    controller.currentCameraInfo_->isRecording = false;
+    controller.isAutoCentering_.store(false);
+    controller.isCameraDisabled_.store(false);
+
+    params.roi.x = 0.3f;
+    params.roi.y = 0.4f;
+    params.roi.width = 0.2f;
+    params.roi.height = 0.2f;
+    params.objectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_FACE);
+    params.timeDelay = expectedTrackingDuration;
+}
+
+void RestoreTrackingFrameState(McCameraTrackingController &controller, MobileRotation origRotation,
+    std::shared_ptr<CameraInfo> origCameraInfo, bool origAutoCentering, bool origCameraDisabled,
+    int64_t origLastFrameTimeNs)
+{
+    controller.sensorRotation_ = origRotation;
+    controller.currentCameraInfo_ = origCameraInfo;
+    controller.isAutoCentering_.store(origAutoCentering);
+    controller.isCameraDisabled_.store(origCameraDisabled);
+    controller.lastTrackingFrameTimeNs_.store(origLastFrameTimeNs);
+}
+} // namespace
+
 /**
  * @tc.name  : HandleTrackingFrame_013
  * @tc.number: HandleTrackingFrame_013
- * @tc.desc  : Test HandleTrackingFrame snapshot traversal of motionManagers_. Verifies the
- *             lock-snapshot-then-iterate pattern: the manager present at snapshot time is
- *             safely invoked (guarding the C7 CFI/iterator-invalidation crash regression),
- *             and concurrent mutation of the original map during iteration cannot crash.
+ * @tc.desc  : Test HandleTrackingFrame snapshot traversal of motionManagers_.
  */
 HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.Level1)
 {
@@ -1487,27 +1653,21 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
     auto origCameraInfo = controller.currentCameraInfo_;
     bool origAutoCentering = controller.isAutoCentering_.load();
     bool origCameraDisabled = controller.isCameraDisabled_.load();
-
-    controller.sensorRotation_ = MobileRotation::UP;
-    controller.currentCameraInfo_ = std::make_shared<CameraInfo>();
-    controller.currentCameraInfo_->fovHBasic = 60;
-    controller.currentCameraInfo_->fovVBasic = 40;
-    controller.currentCameraInfo_->zoomFactor = 1.0f;
-    controller.currentCameraInfo_->isRecording = false;
-    controller.isAutoCentering_.store(false);
-    controller.isCameraDisabled_.store(false);
+    int64_t origLastFrameTimeNs = controller.lastTrackingFrameTimeNs_.load();
 
     TrackingFrameParams params;
-    params.roi.x = 0.3f;
-    params.roi.y = 0.4f;
-    params.roi.width = 0.2f;
-    params.roi.height = 0.2f;
-    params.objectType = static_cast<uint8_t>(TrackingObjectType::MSG_OBJ_FACE);
+    PrepareTrackingFrameState(controller, params, 0);
 
     int32_t mechId = 513;
     std::shared_ptr<MotionManager> motionMgr =
         std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
     MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
+    MechInfo mechInfo;
+    mechInfo.mechId = mechId;
+    mechInfo.mac = "00:11:22:33:44:55";
+    mechInfo.state = AttachmentState::ATTACHED;
+    MechConnectManager::GetInstance().AddMechInfo(mechInfo);
+    motionMgr->deviceStatus_->trackingStatus = MechTrackingStatus::MECH_TK_ENABLE_NO_TARGET;
 
     // Given: a concurrent thread erases the manager from the original map while
     // HandleTrackingFrame iterates its internal snapshot — this mirrors the crash
@@ -1525,18 +1685,64 @@ HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_013, TestSize.
 
     eraserThread.join();
 
-    // Then: no crash/CFI failure occurs; snapshot kept the shared_ptr alive during
-    // iteration even though the map entry was concurrently erased
-    EXPECT_FALSE(controller.isAutoCentering_.load());
+    EXPECT_GT(controller.lastTrackingFrameTimeNs_.load(), origLastFrameTimeNs);
 
     // Clean up
     MechBodyControllerService::GetInstance().motionManagers_.erase(mechId);
-    controller.sensorRotation_ = origRotation;
-    controller.currentCameraInfo_ = origCameraInfo;
-    controller.isAutoCentering_.store(origAutoCentering);
-    controller.isCameraDisabled_.store(origCameraDisabled);
+    std::string mockMac = "00:11:22:33:44:55";
+    MechConnectManager::GetInstance().RemoveMechInfoByMac(mockMac);
+    RestoreTrackingFrameState(controller, origRotation, origCameraInfo, origAutoCentering,
+        origCameraDisabled, origLastFrameTimeNs);
 
     DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_013 end" << std::endl;
+}
+
+/**
+ * @tc.name  : HandleTrackingFrame_014
+ * @tc.number: HandleTrackingFrame_014
+ * @tc.desc  : Test HandleTrackingFrame propagates frame timeDelay to controlInfo_.trackingDuration.
+ */
+HWTEST_F(McCameraTrackingControllerThreeTest, HandleTrackingFrame_014, TestSize.Level1)
+{
+    DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_014 begin" << std::endl;
+
+    McCameraTrackingController& controller = McCameraTrackingController::GetInstance();
+    MobileRotation origRotation = controller.sensorRotation_;
+    auto origCameraInfo = controller.currentCameraInfo_;
+    bool origAutoCentering = controller.isAutoCentering_.load();
+    bool origCameraDisabled = controller.isCameraDisabled_.load();
+    int64_t origLastFrameTimeNs = controller.lastTrackingFrameTimeNs_.load();
+
+    TrackingFrameParams params;
+    constexpr uint64_t expectedTrackingDuration = 777;
+    PrepareTrackingFrameState(controller, params, expectedTrackingDuration);
+
+    int32_t mechId = 513;
+    std::shared_ptr<MotionManager> motionMgr =
+        std::make_shared<MotionManager>(std::make_shared<TransportSendAdapter>(), mechId);
+    MechBodyControllerService::GetInstance().motionManagers_[mechId] = motionMgr;
+    MechInfo mechInfo;
+    mechInfo.mechId = mechId;
+    mechInfo.mac = "00:11:22:33:44:55";
+    mechInfo.state = AttachmentState::ATTACHED;
+    MechConnectManager::GetInstance().AddMechInfo(mechInfo);
+    motionMgr->deviceStatus_->trackingStatus = MechTrackingStatus::MECH_TK_ENABLE_NO_TARGET;
+    motionMgr->controlInfo_.trackingDuration = 0;
+
+    // When: call HandleTrackingFrame with a valid roi and attached manager
+    controller.HandleTrackingFrame(params);
+
+    // Then: frame timeDelay should be written to the manager's controlInfo_
+    EXPECT_EQ(motionMgr->controlInfo_.trackingDuration, expectedTrackingDuration);
+
+    // Clean up
+    MechBodyControllerService::GetInstance().motionManagers_.erase(mechId);
+    std::string mockMac = "00:11:22:33:44:55";
+    MechConnectManager::GetInstance().RemoveMechInfoByMac(mockMac);
+    RestoreTrackingFrameState(controller, origRotation, origCameraInfo, origAutoCentering,
+        origCameraDisabled, origLastFrameTimeNs);
+
+    DTEST_LOG << "McCameraTrackingControllerThreeTest HandleTrackingFrame_014 end" << std::endl;
 }
 
 } // namespace MechBodyController
