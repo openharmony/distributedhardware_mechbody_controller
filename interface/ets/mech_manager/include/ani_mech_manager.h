@@ -174,13 +174,15 @@ private:
     bool InitBaseChannel();
     bool InitBatteryLevelStub();
 
-    void ProcessOnResultCode(int32_t &result);
-    void ProcessOffResultCode(int32_t &result);
+    void ProcessResultCode(int32_t &result);
 
     bool IsSystemApp();
     bool InitMechClient();
     std::string GenerateUniqueID();
     bool RegisterCmdChannel();
+    sptr<AniMechManagerStub> GetTempCmdChannelStub();
+    std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> CollectPendingPromiseParams(
+        std::map<std::string, std::shared_ptr<AniRotatePrimiseFulfillmentParam>> &params, std::mutex &paramsMutex);
     static void ConvertConnectDeviceParams(const AddressInfoTaihe &addrInfoTaihe,
         const ConnectParamTaihe &connectParamTaihe, AddressInfo &addrInfo, ConnectParam &connectParam);
 
@@ -230,7 +232,7 @@ private:
     std::map<std::string, std::shared_ptr<AniRotatePrimiseFulfillmentParam>> connectCallback_;
     std::mutex mainHandlerMutex_;
     std::shared_ptr<OHOS::AppExecFwk::EventHandler> mainHandler_ { nullptr };
-
+    
     std::mutex subscribeCallbackMutex_;
     std::map<MechEventType, std::vector<SubscribeCBTaihe>> subscribeCallback_;
     std::mutex batteryLevelCallbackMutex_;
@@ -255,7 +257,7 @@ private:
     public:
         void OnRemoteDied(const wptr<IRemoteObject> &object) override;
     };
-
+    
     class AniBaseChannelDeathListener : public IRemoteObject::DeathRecipient {
     public:
         void OnRemoteDied(const wptr<IRemoteObject> &object) override;

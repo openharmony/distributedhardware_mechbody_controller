@@ -112,6 +112,27 @@ namespace {
         return "Parameter error. Incorrect parameter count. Expected: " + std::to_string(expectedCount) +
             ", Actual: " + std::to_string(actualCount);
     }
+
+    // Parse the first param of setUserOperation as a valid Operation value.
+    bool ParseOperationValue(napi_env env, napi_value arg, Operation &operation)
+    {
+        int32_t jsOperation = 0;
+        napi_valuetype operationType = napi_undefined;
+        napi_typeof(env, arg, &operationType);
+        if (operationType != napi_number || napi_get_value_int32(env, arg, &jsOperation) != napi_ok) {
+            napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
+                BuildParamTypeMismatchError(0, "number", NapiValueTypeToString(operationType)).c_str());
+            HILOGE("SetUserOperation param[0] invalid type");
+            return false;
+        }
+        if (jsOperation != 0 && jsOperation != 1) {
+            napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(),
+                "Operation error.");
+            return false;
+        }
+        operation = static_cast<Operation>(jsOperation);
+        return true;
+    }
 }
 
 std::mutex MechManager::attachStateChangeStubMutex_;
@@ -454,7 +475,9 @@ napi_value MechManager::Off(napi_env env, napi_callback_info info)
         result = ExecuteOff(eventType);
     }
 
-    if (result != ERR_OK && callbackRef != nullptr) {
+    // The ref from ParseOffParams is a temporary used only for matching; it is never
+    // stored, so release it regardless of the result to avoid leaking napi_refs.
+    if (callbackRef != nullptr) {
         napi_delete_reference(env, callbackRef);
     }
 
@@ -535,6 +558,9 @@ int32_t MechManager::ExecuteOff(std::string &eventType)
         int32_t unRegisterResult = mechClient_->AttachStateChangeListenOff();
         if (unRegisterResult == ERR_OK) {
             std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().attachStateChangeCallbackMutex_);
+            for (const auto &item : JsMechManagerService::GetInstance().attachStateChangeCallback_) {
+                napi_delete_reference(item.env, item.callbackRef);
+            }
             JsMechManagerService::GetInstance().attachStateChangeCallback_.clear();
         }
         return unRegisterResult;
@@ -544,6 +570,9 @@ int32_t MechManager::ExecuteOff(std::string &eventType)
         int32_t unRegisterResult = mechClient_->TrackingEventListenOff();
         if (unRegisterResult == ERR_OK) {
             std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().trackingEventCallbackMutex_);
+            for (const auto &item : JsMechManagerService::GetInstance().trackingEventCallback) {
+                napi_delete_reference(item.env, item.callbackRef);
+            }
             JsMechManagerService::GetInstance().trackingEventCallback.clear();
         }
         return unRegisterResult;
@@ -556,6 +585,9 @@ int32_t MechManager::ExecuteOff(std::string &eventType)
         int32_t unRegisterResult = mechClient_->RotationAxesStatusChangeListenOff();
         if (unRegisterResult == ERR_OK) {
             std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().rotateAxisStatusChangeCallbackMutex_);
+            for (const auto &item : JsMechManagerService::GetInstance().rotateAxisStatusChangeCallback) {
+                napi_delete_reference(item.env, item.callbackRef);
+            }
             JsMechManagerService::GetInstance().rotateAxisStatusChangeCallback.clear();
         }
         return unRegisterResult;
@@ -589,6 +621,9 @@ int32_t MechManager::ExecuteOffForAttachStateChange(CallbackFunctionInfo &callba
                                 callbackFunctionInfo)) {
         int32_t unRegisterResult = mechClient_->AttachStateChangeListenOff();
         if (unRegisterResult == ERR_OK) {
+            for (const auto &item : JsMechManagerService::GetInstance().attachStateChangeCallback_) {
+                napi_delete_reference(item.env, item.callbackRef);
+            }
             JsMechManagerService::GetInstance().attachStateChangeCallback_.clear();
         }
         return unRegisterResult;
@@ -608,6 +643,9 @@ int32_t MechManager::ExecuteOffForTrackingEvent(CallbackFunctionInfo &callbackFu
             callbackFunctionInfo)) {
         int32_t unRegisterResult = mechClient_->TrackingEventListenOff();
         if (unRegisterResult == ERR_OK) {
+            for (const auto &item : JsMechManagerService::GetInstance().trackingEventCallback) {
+                napi_delete_reference(item.env, item.callbackRef);
+            }
             JsMechManagerService::GetInstance().trackingEventCallback.clear();
         }
         return unRegisterResult;
@@ -632,6 +670,9 @@ int32_t MechManager::ExecuteOffForRotationAxesStatusChange(CallbackFunctionInfo 
                                 callbackFunctionInfo)) {
         int32_t unRegisterResult = mechClient_->RotationAxesStatusChangeListenOff();
         if (unRegisterResult == ERR_OK) {
+            for (const auto &item : JsMechManagerService::GetInstance().rotateAxisStatusChangeCallback) {
+                napi_delete_reference(item.env, item.callbackRef);
+            }
             JsMechManagerService::GetInstance().rotateAxisStatusChangeCallback.clear();
         }
         return unRegisterResult;
@@ -747,14 +788,10 @@ napi_value MechManager::SetUserOperation(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
-    int32_t jsOperation;
-    napi_get_value_int32(env, args[0], &jsOperation);
-    if (jsOperation != 0 && jsOperation != 1) {
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::PARAMETER_CHECK_FAILED).c_str(), "Operation error.");
+    Operation operation;
+    if (!ParseOperationValue(env, args[0], operation)) {
         return nullptr;
     }
-
-    auto operation = static_cast<Operation>(jsOperation);
 
     size_t macLength = 0;
     napi_get_value_string_utf8(env, args[1], nullptr, 0, &macLength);
@@ -2231,6 +2268,10 @@ napi_value MechManager::ConnectDevice(napi_env env, napi_callback_info info)
     }
     if (!InitMechClient()) {
         HILOGE("InitMechClient failed;");
+        {
+            std::lock_guard<std::mutex> eraseLock(JsMechManagerService::GetInstance().connectCallbackMutex_);
+            JsMechManagerService::GetInstance().connectCallback_.erase(rotatePromiseParam->cmdId);
+        }
         napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
         return nullptr;
     }
@@ -2752,6 +2793,7 @@ int32_t MechManager::ExecuteSubscribe(
     HILOGI("ExecuteSubscribe the callback function, mechEvents size: %{public}zu;", mechEventTypes.size());
 
     int32_t registerResult = ERR_OK;
+    std::vector<MechEventType> registeredEvents;
     std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().subscribeCallbackMutex_);
     for (const MechEventType& mechEventType : mechEventTypes) {
         std::set<CallbackFunctionInfo> callbackSet;
@@ -2764,24 +2806,41 @@ int32_t MechManager::ExecuteSubscribe(
             HILOGI("Init channel begin, mechEventType: %{public}d;", static_cast<int32_t>(mechEventType));
             if (!InitMechClient()) {
                 HILOGE("Init Mech Client failed.");
-                napi_delete_reference(callbackFunctionInfo.env, callbackFunctionInfo.callbackRef);
-                return MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY;
+                registerResult = MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY;
+                break;
             }
             if (!InitBaseChannel()) {
-                napi_delete_reference(callbackFunctionInfo.env, callbackFunctionInfo.callbackRef);
-                return false;
+                HILOGE("Init Base Channel failed.");
+                registerResult = MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY;
+                break;
             }
-            callbackSet.insert(callbackFunctionInfo);
-            JsMechManagerService::GetInstance().subscribeCallback_[mechEventType] = callbackSet;
+            // Register the channel first; only hand the ref over to the map after full success,
+            // otherwise a shared ref deleted on failure would leave earlier entries dangling.
             registerResult = mechClient_->RegisterSubscribeChannel(baseChannel_, mechEventType);
             if (registerResult != ERR_OK) {
                 HILOGE("RegisterSubscribeChannel failed.");
-                JsMechManagerService::GetInstance().subscribeCallback_.erase(mechEventType);
-                napi_delete_reference(callbackFunctionInfo.env, callbackFunctionInfo.callbackRef);
-                return registerResult;
+                break;
             }
+            callbackSet.insert(callbackFunctionInfo);
+            JsMechManagerService::GetInstance().subscribeCallback_[mechEventType] = callbackSet;
+            registeredEvents.push_back(mechEventType);
             HILOGI("Init channel end and add new callback.");
         }
+    }
+    if (registerResult != ERR_OK) {
+        // Roll back events registered in this call before deleting the ref once,
+        // so no map entry outlives the napi_ref it holds.
+        for (const MechEventType& registeredEvent : registeredEvents) {
+            auto registeredIt = JsMechManagerService::GetInstance().subscribeCallback_.find(registeredEvent);
+            if (registeredIt == JsMechManagerService::GetInstance().subscribeCallback_.end()) {
+                continue;
+            }
+            registeredIt->second.erase(callbackFunctionInfo);
+            if (registeredIt->second.empty()) {
+                JsMechManagerService::GetInstance().subscribeCallback_.erase(registeredIt);
+            }
+        }
+        napi_delete_reference(callbackFunctionInfo.env, callbackFunctionInfo.callbackRef);
     }
     return registerResult;
 }
@@ -2794,6 +2853,9 @@ void MechManager::ProcessUnsubscribeForEvent(MechEventType mechEventType, int32_
         callbackSet = it->second;   // 拷贝副本
         HILOGI("unSubscribe callback, remove callback, mechEventType: %{public}d; callback size: %{public}zu.",
             static_cast<int32_t>(mechEventType), callbackSet.size());
+        for (const auto &item : it->second) {
+            napi_delete_reference(item.env, item.callbackRef);
+        }
         JsMechManagerService::GetInstance().subscribeCallback_.erase(mechEventType);
     } else {
         HILOGE("not found callback mechEventType: %{public}d.", static_cast<int32_t>(mechEventType));
@@ -2956,15 +3018,25 @@ void MechManager::BatteryLevelStubDeathListener::OnRemoteDied(const wptr <IRemot
         std::lock_guard<std::mutex> lock(batteryLevelStubMutex_);
         batteryLevelStub_ = nullptr;
     }
-    // Clean up all battery callback references to avoid leaking napi_refs
-    std::lock_guard<std::mutex> cbLock(JsMechManagerService::GetInstance().batteryLevelCallbackMutex_);
-    auto &callbackMap = JsMechManagerService::GetInstance().batteryLevelCallback_;
-    for (auto &pair : callbackMap) {
-        for (const auto &item : pair.second) {
-            napi_delete_reference(item.env, item.callbackRef);
+    // Take the refs out of the map, then delete them on the JS thread owning each env:
+    // napi_delete_reference is not thread-safe and must not run on this binder thread.
+    std::vector<CallbackFunctionInfo> callbackInfos;
+    {
+        std::lock_guard<std::mutex> cbLock(JsMechManagerService::GetInstance().batteryLevelCallbackMutex_);
+        auto &callbackMap = JsMechManagerService::GetInstance().batteryLevelCallback_;
+        for (auto &pair : callbackMap) {
+            for (const auto &item : pair.second) {
+                callbackInfos.push_back(item);
+            }
         }
+        callbackMap.clear();
     }
-    callbackMap.clear();
+    for (const auto &item : callbackInfos) {
+        auto task = [item]() {
+            napi_delete_reference(item.env, item.callbackRef);
+        };
+        napi_send_event(item.env, task, napi_eprio_high, "BatteryRefCleanupTask");
+    }
 }
 
 bool MechManager::InitBaseChannel()
