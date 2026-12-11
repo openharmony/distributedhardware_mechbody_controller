@@ -1038,6 +1038,12 @@ napi_value MechManager::Rotate(napi_env env, napi_callback_info info)
             "create param failed.");
         return nullptr;
     }
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("InitMechClient or RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1046,11 +1052,6 @@ napi_value MechManager::Rotate(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("InitMechClient or RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1168,6 +1169,13 @@ napi_value MechManager::RotateToEulerAngles(napi_env env, napi_callback_info inf
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(),
+                         "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1177,12 +1185,6 @@ napi_value MechManager::RotateToEulerAngles(napi_env env, napi_callback_info inf
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(),
-                         "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1384,6 +1386,12 @@ napi_value MechManager::RotateBySpeed(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1393,11 +1401,6 @@ napi_value MechManager::RotateBySpeed(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1490,6 +1493,12 @@ napi_value MechManager::StopMoving(napi_env env, napi_callback_info info)
             BuildParamTypeMismatchError(0, "number", GetNapiValueTypeName(env, args[0])).c_str());
         return nullptr;
     }
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1499,11 +1508,6 @@ napi_value MechManager::StopMoving(napi_env env, napi_callback_info info)
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
     rotatePromiseParam->isReturnVoid = true;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1647,6 +1651,12 @@ napi_value MechManager::SearchTarget(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("InitMechClient or RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1659,16 +1669,6 @@ napi_value MechManager::SearchTarget(napi_env env, napi_callback_info info)
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().searchTargetCallbackMutex_);
         JsMechManagerService::GetInstance().searchTargetCallback_.insert(
             std::make_pair(searchTargetPromiseParam->cmdId, searchTargetPromiseParam));
-    }
-
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("InitMechClient or RegisterCmdChannel failed;");
-        {
-            std::lock_guard<std::mutex> eraseLock(JsMechManagerService::GetInstance().searchTargetCallbackMutex_);
-            JsMechManagerService::GetInstance().searchTargetCallback_.erase(searchTargetPromiseParam->cmdId);
-        }
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
     }
 
     int32_t result = mechClient_->SearchTarget(searchTargetPromiseParam->cmdId, targetInfo, searchParams);
@@ -1743,6 +1743,12 @@ napi_value MechManager::Move(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1752,11 +1758,6 @@ napi_value MechManager::Move(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1793,6 +1794,12 @@ napi_value MechManager::MoveBySpeed(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1802,11 +1809,6 @@ napi_value MechManager::MoveBySpeed(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1841,6 +1843,12 @@ napi_value MechManager::TurnBySpeed(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1850,11 +1858,6 @@ napi_value MechManager::TurnBySpeed(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -1959,6 +1962,12 @@ napi_value MechManager::DoAction(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -1968,11 +1977,6 @@ napi_value MechManager::DoAction(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -2253,6 +2257,12 @@ napi_value MechManager::ConnectDevice(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient()) {
+        HILOGE("InitMechClient failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -2265,15 +2275,6 @@ napi_value MechManager::ConnectDevice(napi_env env, napi_callback_info info)
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().connectCallbackMutex_);
         JsMechManagerService::GetInstance().connectCallback_[rotatePromiseParam->cmdId] = rotatePromiseParam;
-    }
-    if (!InitMechClient()) {
-        HILOGE("InitMechClient failed;");
-        {
-            std::lock_guard<std::mutex> eraseLock(JsMechManagerService::GetInstance().connectCallbackMutex_);
-            JsMechManagerService::GetInstance().connectCallback_.erase(rotatePromiseParam->cmdId);
-        }
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
     }
     RegisterCmdChannel();
     sptr<JsMechManagerStub> cmdChannelStub = cmdChannel_;
@@ -2364,6 +2365,12 @@ napi_value MechManager::DisconnectDevice(napi_env env, napi_callback_info info)
         return nullptr;
     }
 
+    if (!InitMechClient() || !RegisterCmdChannel()) {
+        HILOGE("RegisterCmdChannel failed;");
+        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
+        return nullptr;
+    }
+
     napi_deferred deferred;
     napi_value promise;
     napi_create_promise(env, &deferred, &promise);
@@ -2373,11 +2380,6 @@ napi_value MechManager::DisconnectDevice(napi_env env, napi_callback_info info)
     rotatePromiseParam->cmdId = GenerateUniqueID();
     rotatePromiseParam->deferred = deferred;
     rotatePromiseParam->env = env;
-    if (!InitMechClient() || !RegisterCmdChannel()) {
-        HILOGE("RegisterCmdChannel failed;");
-        napi_throw_error(env, std::to_string(MechNapiErrorCode::SYSTEM_WORK_ABNORMALLY).c_str(), "System exception");
-        return nullptr;
-    }
     {
         std::lock_guard<std::mutex> lock(JsMechManagerService::GetInstance().promiseParamsMutex_);
         JsMechManagerService::GetInstance().promiseParams_[rotatePromiseParam->cmdId] = rotatePromiseParam;
@@ -2800,6 +2802,7 @@ int32_t MechManager::ExecuteSubscribe(
         if (it != JsMechManagerService::GetInstance().subscribeCallback_.end()) {
             callbackSet = it->second;
             callbackSet.insert(callbackFunctionInfo);
+            JsMechManagerService::GetInstance().subscribeCallback_[mechEventType] = callbackSet;
             HILOGI("Add callback for existing mechEventType: %{public}d;", static_cast<int32_t>(mechEventType));
         } else {
             HILOGI("Init channel begin, mechEventType: %{public}d;", static_cast<int32_t>(mechEventType));

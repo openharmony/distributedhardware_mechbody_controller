@@ -1832,19 +1832,16 @@ int32_t AniMechManager::ConnectCallback(const std::string &cmdId, const Attachme
 
 sptr<AniMechManagerStub> AniMechManager::GetTempCmdChannelStub()
 {
-    sptr<AniMechManagerStub> cmdChannelStub;
-    {
-        std::lock_guard<std::mutex> channelLock(cmdChannelMutex_);
-        cmdChannelStub = cmdChannel_;
-    }
-    if (cmdChannelStub == nullptr) {
-        cmdChannelStub = new (std::nothrow) AniMechManagerStub();
+    std::lock_guard<std::mutex> channelLock(cmdChannelMutex_);
+    if (cmdChannel_ == nullptr) {
+        sptr<AniMechManagerStub> cmdChannelStub = new (std::nothrow) AniMechManagerStub();
         sptr<IRemoteObject::DeathRecipient> deathListener = new (std::nothrow) AniCmdChannelDeathListener();
         if (cmdChannelStub != nullptr && deathListener != nullptr) {
             cmdChannelStub->SetDeathRecipient(deathListener);
+            cmdChannel_ = cmdChannelStub;
         }
     }
-    return cmdChannelStub;
+    return cmdChannel_;
 }
 
 void AniMechManager::ConnectDevice(const AddressInfoTaihe &addrInfoTaihe,
@@ -1977,24 +1974,25 @@ void AniMechManager::OnRotationAxesStatusChangeRemoteDied(const wptr <IRemoteObj
     rotationAxesStatusChangeStub_ = nullptr;
 }
 
-std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> AniMechManager::CollectPendingPromiseParams(
-    std::map<std::string, std::shared_ptr<AniRotatePrimiseFulfillmentParam>> &params, std::mutex &paramsMutex)
-{
-    std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> pendingParams;
-    std::lock_guard<std::mutex> lock(paramsMutex);
-    for (auto &item : params) {
-        pendingParams.push_back(item.second);
-    }
-    params.clear();
-    return pendingParams;
-}
-
 void AniMechManager::OnCmdChannelRemoteDied(const wptr <IRemoteObject> &object)
 {
     HILOGE("CmdChannel RemoteObject dead; ");
-    auto pendingParams = CollectPendingPromiseParams(promiseParams_, promiseParamsMutex_);
-    auto pendingSearchParams = CollectPendingPromiseParams(searchTargetPromiseParam_, searchTargetPromiseParamMutex_);
-    auto pendingConnectParams = CollectPendingPromiseParams(connectCallback_, connectCallbackMutex_);
+    std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> pendingParams;
+    std::vector<std::shared_ptr<AniRotatePrimiseFulfillmentParam>> pendingSearchParams;
+    {
+        std::lock_guard<std::mutex> lock(promiseParamsMutex_);
+        for (auto &item : promiseParams_) {
+            pendingParams.push_back(item.second);
+        }
+        promiseParams_.clear();
+    }
+    {
+        std::lock_guard<std::mutex> lock(searchTargetPromiseParamMutex_);
+        for (auto &item : searchTargetPromiseParam_) {
+            pendingSearchParams.push_back(item.second);
+        }
+        searchTargetPromiseParam_.clear();
+    }
     for (const auto &param : pendingParams) {
         auto task = [this, param]() {
             if (param == nullptr || param->env == nullptr) {
@@ -2015,16 +2013,6 @@ void AniMechManager::OnCmdChannelRemoteDied(const wptr <IRemoteObject> &object)
                 return;
             }
             SearchResultTaihePromise(param->env, param->deferred, 0);
-        };
-        AniSendEvent(task);
-    }
-    for (const auto &param : pendingConnectParams) {
-        auto task = [this, param]() {
-            if (param == nullptr || param->env == nullptr) {
-                return;
-            }
-            std::shared_ptr<MechInfo> mechInfo = std::make_shared<MechInfo>();
-            AttachStateChangeInfoPromise(param->env, param->deferred, AttachmentState::DETACHED, mechInfo);
         };
         AniSendEvent(task);
     }
