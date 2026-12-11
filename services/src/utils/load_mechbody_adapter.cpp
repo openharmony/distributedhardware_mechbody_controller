@@ -25,7 +25,6 @@ namespace {
 
 std::mutex MechbodyAdapterUtils::mechAdapterMutex_;
 void* MechbodyAdapterUtils::mechAdapterHandle_ = nullptr;
-std::mutex MechbodyAdapterUtils::mechGimbalMutex_;
 void* MechbodyAdapterUtils::mechBackgroundHandle_ = nullptr;
 OHOS::MechBodyController::InitTrackingCore MechbodyAdapterUtils::initFunc_ = nullptr;
 OHOS::MechBodyController::RunTrackingCore MechbodyAdapterUtils::runFunc_ = nullptr;
@@ -150,7 +149,7 @@ int32_t MechbodyAdapterUtils::ResetTrackingCore()
 void MechbodyAdapterUtils::RegisterBackgroundTracking(const GetBackgroundXYFn& GetBackgroundXYFn, int8_t deviceType)
 {
     HILOGI("RegisterBackgroundTracking called");
-    std::lock_guard<std::mutex> lock(mechGimbalMutex_);
+    std::lock_guard<std::mutex> lock(mechAdapterMutex_);
     if (backgroundRegisterFunc_ == nullptr) {
         HILOGE("backgroundRegisterFunc_ is nullptr");
         return;
@@ -162,7 +161,7 @@ void MechbodyAdapterUtils::RegisterBackgroundTracking(const GetBackgroundXYFn& G
 void MechbodyAdapterUtils::UnRegisterBackgroundTracking()
 {
     HILOGI("UnRegisterBackgroundTracking called");
-    std::lock_guard<std::mutex> lock(mechGimbalMutex_);
+    std::lock_guard<std::mutex> lock(mechAdapterMutex_);
 
     if (backgroundUnRegisterFunc_ == nullptr) {
         HILOGE("backgroundUnRegisterFunc_ is nullptr");
@@ -175,7 +174,7 @@ void MechbodyAdapterUtils::UnRegisterBackgroundTracking()
 bool MechbodyAdapterUtils::IsSupportBackground()
 {
     HILOGI("IsSupportBackground called");
-    std::lock_guard<std::mutex> lock(mechGimbalMutex_);
+    std::lock_guard<std::mutex> lock(mechAdapterMutex_);
     if (isSupportBackgroundFunc_ == nullptr) {
         HILOGE("isSupportBackgroundFunc_ is null.");
         return false;

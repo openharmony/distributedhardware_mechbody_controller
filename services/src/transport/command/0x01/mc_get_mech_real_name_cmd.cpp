@@ -79,7 +79,7 @@ void GetMechRealNameCmd::TriggerResponse(std::shared_ptr<MechDataBuffer> data)
     offset++;
 
     char nameBuffer[resultLength + 1];
-    data->ReadString(offset, nameBuffer, resultLength);
+    CHECK_ERR_RETURN(data->ReadString(offset, nameBuffer, resultLength), "read real name");
     nameBuffer[resultLength] = '\0';
     realName_ = std::string(nameBuffer);
     if (responseCb_) {

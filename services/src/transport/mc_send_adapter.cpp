@@ -145,6 +145,7 @@ int32_t TransportSendAdapter::UnRegisterBluetoothListener()
     if (ret != ERR_OK) {
         HILOGE("get RegisterBluetoothEventListener failed, ret: %{public}d", ret);
     }
+    receviceListener_ = nullptr;
     HILOGI("end.");
     return ERR_OK;
 }
