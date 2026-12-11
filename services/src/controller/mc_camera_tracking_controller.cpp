@@ -1783,6 +1783,7 @@ void McCameraTrackingController::ExecSearchTaskWithLimit(std::string &napiCmdId,
         rotateParam->degree.pitch = 0;
         rotateParam->degree.roll = 0;
         rotateParam->degree.yaw = startFromNeg ? limit.negMax.yaw : limit.posMax.yaw;
+
         std::string taskId = SEARCH_TARGET_TASK_NAME;
         {
             std::lock_guard<std::mutex> lock(MechBodyControllerService::GetInstance().motionManagersMutex);
@@ -1805,17 +1806,18 @@ void McCameraTrackingController::ExecSearchTaskWithLimit(std::string &napiCmdId,
                 return currentCameraInfo_ != nullptr &&
                     currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) > 0;
             });
+
         eventHandler_->PostTask([this, napiCmdId, taskId, tokenId, startFromNeg]() mutable {
             int32_t searchTimes = 0;
             ExecSearchTask(napiCmdId, tokenId, startFromNeg, searchTimes);
             }, SEARCH_TARGET_TASK_NAME);
     };
+
     if (eventHandler_ != nullptr) {
         HILOGE("SEARCH_TARGET Post ExecSearchTaskWithLimit");
         eventHandler_->RemoveTask(SEARCH_TARGET_TASK_NAME);
         eventHandler_->PostTask(fun, SEARCH_TARGET_TASK_NAME);
     }
-    HILOGE("SEARCH_TARGET end.");
 }
 
 void McCameraTrackingController::ExecSearchTask(std::string &napiCmdId, uint32_t &tokenId, const bool &startFromNeg,
