@@ -649,14 +649,17 @@ Notification::NotificationLocalLiveViewButton NotificationUtils::ParseLiveViewBu
 void NotificationUtils::SubscribeLocalLiveViewNotification()
 {
     HILOGI("start isLocalLiveViewSubscriber: %{public}d", isLocalLiveViewSubscriber_);
-    std::lock_guard<std::mutex> lock(localLiveViewSubscriberMutex_);
-    if (isLocalLiveViewSubscriber_) {
-        return;
+    {
+        std::lock_guard<std::mutex> lock(localLiveViewSubscriberMutex_);
+        if (isLocalLiveViewSubscriber_) {
+            return;
+        }
     }
     auto subscriber = std::make_shared<LocalLiveViewSubscriber>();
     int32_t result = Notification::NotificationHelper::SubscribeLocalLiveViewNotification(*subscriber, true);
     HILOGI("SubscribeLocalLiveViewNotification result : %{public}d", result);
     if (result == ERR_OK) {
+        std::lock_guard<std::mutex> lock(localLiveViewSubscriberMutex_);
         localLiveViewSubscriber_ = subscriber;
         isLocalLiveViewSubscriber_ = true;
     } else {
@@ -686,18 +689,15 @@ void NotificationUtils::RegisterConfigurationObserver()
         HILOGE("Create config change observer failed.");
         return;
     }
-    {
-        std::lock_guard<std::mutex> lock(notificationMutex_);
-        if (configChangeObserver_ != nullptr) {
-            HILOGI("Config change observer already registered by another thread.");
-            return;
-        }
-        configChangeObserver_ = observer;
-    }
     if (appMgrClient->RegisterConfigurationObserver(observer) != ERR_OK) {
         HILOGE("Register configuration observer failed.");
+        return;
+    }
+    {
         std::lock_guard<std::mutex> lock(notificationMutex_);
-        configChangeObserver_ = nullptr;
+        if (configChangeObserver_ == nullptr) {
+            configChangeObserver_ = observer;
+        }
     }
 }
 
