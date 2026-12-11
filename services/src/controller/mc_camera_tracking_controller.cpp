@@ -1769,6 +1769,11 @@ void McCameraTrackingController::ExecSearchTaskWithLimit(std::string &napiCmdId,
 {
     HILOGI("SEARCH_TARGET start. ");
     auto fun = [this, startFromNeg, limit, tokenId, napiCmdId]() mutable {
+        if (currentCameraInfo_ == nullptr) {
+            HILOGE("SEARCH_TARGET currentCameraInfo_ is nullptr.");
+            MechBodyControllerService::GetInstance().SearchTargetEnd(tokenId, napiCmdId, 0);
+            return;
+        }
         currentCameraInfo_->searchingTarget.store(true, std::memory_order_relaxed);
         currentCameraInfo_->tokenId.store(tokenId, std::memory_order_relaxed);
         currentCameraInfo_->searchTargetNapiCmdId = napiCmdId;
@@ -1825,13 +1830,12 @@ void McCameraTrackingController::ExecSearchTask(std::string &napiCmdId, uint32_t
     }
     if (currentCameraInfo_ == nullptr) {
         HILOGE("SEARCH_TARGET currentCameraInfo_ is nullptr.");
-        SearchTargetStop();
+        MechBodyControllerService::GetInstance().SearchTargetEnd(tokenId, napiCmdId, 0);
         return;
     }
     std::string taskId = SEARCH_TARGET_TASK_NAME;
     HILOGI("SEARCH_TARGET current camera info: %{public}s", currentCameraInfo_->ToString().c_str());
-    if ((currentCameraInfo_ == nullptr ||
-         currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) == 0) &&
+    if (currentCameraInfo_->trackingTargetNum.load(std::memory_order_relaxed) == 0 &&
         searchTimes < SEARCH_TARGET_ROTATE_TIMES) {
         currentCameraInfo_->searchingTarget = true;
         currentCameraInfo_->tokenId.store(tokenId, std::memory_order_relaxed);
