@@ -16,8 +16,6 @@
 #include "mechbody_controller_service.h"
 
 #include "cJSON.h"
-#include <cmath>
-#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -956,14 +954,6 @@ int32_t MechBodyControllerService::RotateBySpeed(const int32_t &mechId, std::str
     }
     HILOGI("start, tokenId: %{public}s; mechId: %{public}d; rotate speed param: %{public}s",
         GetAnonymUint32(tokenId).c_str(), mechId, rotateBySpeedParam->ToString().c_str());
-
-    // duration 非负且不超出 wire 字段（int16）表示范围，防止窄化 UB 与符号翻转
-    if (std::isnan(rotateBySpeedParam->duration) ||
-        rotateBySpeedParam->duration < 0 ||
-        rotateBySpeedParam->duration > static_cast<float>(INT16_MAX)) {
-        HILOGE("Invalid duration: %{public}f", rotateBySpeedParam->duration);
-        return INVALID_ROTATE_PARAM;
-    }
 
     if (rotateBySpeedParam->duration == 0) {
         NotifyOperationResult(tokenId, cmdId, ExecResult::COMPLETED);

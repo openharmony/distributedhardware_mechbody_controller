@@ -25,7 +25,6 @@ namespace {
 
 std::mutex MechbodyAdapterUtils::mechAdapterMutex_;
 void* MechbodyAdapterUtils::mechAdapterHandle_ = nullptr;
-std::mutex MechbodyAdapterUtils::mechGimbalMutex_;
 void* MechbodyAdapterUtils::mechBackgroundHandle_ = nullptr;
 OHOS::MechBodyController::InitTrackingCore MechbodyAdapterUtils::initFunc_ = nullptr;
 OHOS::MechBodyController::RunTrackingCore MechbodyAdapterUtils::runFunc_ = nullptr;
